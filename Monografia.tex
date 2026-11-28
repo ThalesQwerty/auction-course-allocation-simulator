@@ -47,7 +47,7 @@
     \textbf{INSTITUTO DE COMPUTAÇÃO}
 }
 \autor{Thales Brito Rodrigues}
-\titulo{Modelagem e simulação computacional de mecanismos de leilão por créditos aplicadas à matrícula universitária}
+\titulo{Modelagem e simulação computacional de mecanismo de leilão por créditos aplicadas à matrícula universitária}
 \local{Salvador}
 \data{2026}
 
@@ -91,58 +91,57 @@
 \section{Tema}
 \label{sec:tema}
 
-O presente trabalho insere-se no escopo da Pesquisa Operacional e do Desenho de Mecanismos (\textit{mechanism design}), concentrando-se no problema de alocação de recursos escassos entre agentes que os disputam simultaneamente. O objeto específico de investigação é a comparação entre dois mecanismos de alocação de vagas em disciplinas universitárias: de um lado, um leilão por créditos com orçamentos finitos e discretos, cuja alocação é decidida por um modelo de Programação Linear Inteira (PLI); de outro, a ordenação linear por Coeficiente de Rendimento (CR), que predomina nos sistemas acadêmicos tradicionais \cite{sonmez2011} e que serve de linha de base para este estudo.
+O presente trabalho insere-se no escopo da Pesquisa Operacional e do Desenho de Mecanismos, concentrando-se no problema de alocação de recursos escassos entre agentes que os disputam simultaneamente. O objeto específico de investigação é a comparação entre dois mecanismos de alocação de vagas em disciplinas universitárias: de um lado, um leilão por créditos com orçamentos finitos e discretos, cuja alocação é decidida por um modelo de Programação Linear Inteira (PLI); de outro, a ordenação gulosa por Coeficiente de Rendimento (CR), que predomina nos sistemas acadêmicos tradicionais \cite{sonmez2011} e que serve de linha de base para este estudo.
 
-A fronteira desta pesquisa delimita-se à análise sistêmica desses mecanismos por meio de simulação computacional. Os bens alocados são as vagas das turmas universitárias, e a simulação acompanha ingressos sucessivos de estudantes ao longo de vários períodos letivos. Sobre as trajetórias dos alunos no curso, mensuram-se quantitativamente os \textit{trade-offs} entre métricas como eficiência e equidade (\textit{fairness}), e as diferenças observadas entre os resultados de alunos de diferentes comportamentos e desempenhos acadêmicos.
+A fronteira desta pesquisa delimita-se à análise sistêmica desses mecanismos por meio de simulação computacional. Os recursos escassos a serem alocados pelo sistema são são as vagas das turmas universitárias, e a simulação acompanha ingressos sucessivos de estudantes ao longo de vários períodos letivos. Sobre as trajetórias dos alunos no curso, avaliam-se métricas relacionadas ao bem-estar e à equidade (\textit{fairness}), e as diferenças observadas entre os resultados de alunos de diferentes comportamentos e desempenhos acadêmicos.
 
 \section{Justificativa}
 \label{sec:justificativa}
 
 \subsection{Contexto do trabalho}
 
-A matrícula em disciplinas constitui um problema recorrente de alocação de recursos escassos em instituições de ensino superior, dado que a quantidade de vagas disponíveis é frequentemente insuficiente para atender à demanda integral dos estudantes. Em grande parte dos sistemas acadêmicos tradicionais, a prioridade de acesso é determinada de forma sequencial por meio de um ordenamento linear baseado no Coeficiente de Rendimento (CR) dos estudantes \cite{sonmez2011}, normalmente definido pela média das notas obtidas nas disciplinas, ponderada pela carga horária. Embora esse modelo apresente simplicidade de implementação e incentivo ao desempenho acadêmico, ele impõe limitações estruturais que prejudicam a eficiência global da distribuição de vagas.
+A matrícula em disciplinas constitui um problema recorrente de alocação de recursos escassos em instituições de ensino superior, dado que a quantidade de vagas disponíveis é frequentemente insuficiente para atender à demanda integral dos estudantes. Em grande parte dos sistemas acadêmicos tradicionais, a prioridade de acesso é determinada de forma sequencial com base no Coeficiente de Rendimento (CR) dos estudantes \cite{sonmez2011}, normalmente definido pela média das notas obtidas nas disciplinas, ponderada pela carga horária de cada uma. Embora este modelo apresente simplicidade de implementação e incentivo ao desempenho acadêmico, ele impõe limitações estruturais que prejudicam a eficiência global da distribuição de vagas.
 
-A primeira deficiência reside na baixa expressividade de preferências permitida aos estudantes. Isso se dá devido à incapacidade dos algoritmos baseados em ordenação de processarem restrições acopladas globalmente \cite{kellerer2004}. Para mitigar essa limitação computacional, as plataformas baseadas em CR transferem as restrições de viabilidade (como, por exemplo, a carga horária máxima por período e a proibição de cursar múltiplas turmas da mesma disciplina) para o escopo local do estudante, aplicando-as de forma \textit{ex-ante} no ato da inscrição. Essa abordagem impede que o discente declare planos de contingência flexíveis, obrigando-o a realizar uma otimização local heurística sob incerteza, o que gera uma auto-restrição nas solicitações de matrículas \cite{sonmez2011}. Em alguns casos, o sistema tenta mitigar isso pela realização de rodadas de alocação de vagas remanescentes.
+A primeira deficiência reside na baixa expressividade de preferências permitida aos estudantes. Isso acontece devido à incapacidade dos algoritmos baseados em ordenação gulosa de processarem restrições acopladas globalmente \cite{kellerer2004}. Para mitigar essa limitação computacional, as plataformas baseadas em CR transferem as restrições de viabilidade (como, por exemplo, a carga horária máxima por período e a proibição de cursar múltiplas turmas da mesma disciplina) para o escopo local do estudante, aplicando-as de forma \textit{ex-ante} no ato da inscrição. Essa abordagem impede que o discente declare planos de contingência flexíveis, obrigando-o a realizar uma otimização local heurística sob incerteza, o que gera uma auto-restrição nas solicitações de matrículas \cite{sonmez2011}. Em alguns casos, o sistema tenta mitigar isso pela realização de rodadas de alocação de vagas remanescentes.
 
-Por consequência dessa baixa expressividade de preferências, surge o incentivo a solicitações especulativas de vagas, que configura a segunda ineficiência do sistema \cite{sonmez2011}. Diante do risco de rejeição e da ausência de um custo de oportunidade real para acrescentar demandas que não violem as restrições \textit{ex-ante}, o incentivo racional do estudante é maximizar suas solicitações até o limite permitido, planejando descartar o excedente \textit{ex-post}, caso haja. Esse comportamento estratégico, embora beneficie individualmente o aluno, promove uma escassez artificial de vagas no cenário coletivo e distorce a sinalização de demanda no sistema.
+Por consequência dessa baixa expressividade de preferências, surge o incentivo a solicitações especulativas de vagas, que configura a segunda ineficiência do sistema \cite{sonmez2011}. Diante do risco de rejeição e da ausência de um custo de oportunidade real para acrescentar demandas que não violem as restrições \textit{ex-ante}, o incentivo racional do estudante é maximizar suas solicitações até o limite permitido, planejando descartar o excedente \textit{ex-post}, caso haja. Esta estratégia, embora beneficie individualmente o aluno, promove uma escassez artificial de vagas no cenário coletivo e distorce a sinalização de demanda no sistema.
 
-Por fim, essa escassez artifical é agravada pela terceira limitação do sistema: o ordenamento puramente baseado no CR causa o efeito bola de neve (\textit{snowballing}) \cite{sonmez2011}. Trata-se de um ciclo de retroalimentação positiva no qual estudantes com rendimento inicial elevado possuem uma vantagem homogênea no acesso às disciplinas, que é indiferente à quantidade de solicitações e ao interesse real do aluno em cada uma delas. Como consequência, alunos com rendimento menor conseguem menos vagas, gerando uma barreira estrutural que dificulta a progressão curricular, fechando assim o ciclo de retroalimentação: o estudante precisa aumentar seu CR para cursar mais disciplinas, ao mesmo tempo em que precisa cursar mais disicplinas para aumentar seu CR.
+Por fim, tal escassez artifical é agravada pela terceira limitação do sistema: a ordenação baseada no CR causa um efeito bola de neve (\textit{snowballing}) \cite{sonmez2011}. Neste contexto, trata-se de um ciclo de retroalimentação positiva no qual estudantes com rendimento acadêmico elevado possuem uma vantagem hegemônica no acesso às disciplinas, indiferente à quantidade de solicitações e ao interesse real do aluno em cada uma delas, o que torna as solicitações especulativas ainda mais poderosas para estes estudantes. Como consequência, alunos com rendimento menor conseguem menos vagas, gerando uma barreira estrutural que dificulta a progressão curricular, fechando assim o ciclo de retroalimentação: o estudante precisa aumentar seu CR para cursar mais disciplinas, ao mesmo tempo em que precisa cursar mais disicplinas para aumentar seu CR.
 
 \subsection{Proposta de inovação}
 
-A introdução de um leilão de vagas baseado em orçamentos limitados de créditos reconfigura os incentivos do ecossistema ao impor um custo de oportunidade explícito a cada solicitação de matrícula \cite{cramton2006}. No modelo proposto, o orçamento limitado funciona como um recurso artificial escasso, denominado "créditos", de modo que a decisão de concentrar créditos em um lance para aumentar suas chances de obter vaga em uma disciplina reduz a competitividade do discente nas demais solicitações. Esse \textit{trade-off} orçamentário força os agentes a gerenciarem estrategicamente seus saldos de créditos; por consequência, a distribuição escolhida de créditos investidos nos lances tende a revelar suas reais preferências para o sistema, que poderá usar essa informação como um critério de alocação, de forma a desincentivar solicitações especulativas e aumentar o bem-estar gerado por cada solicitação atendida.
+A introdução de um leilão de vagas baseado em orçamentos limitados de créditos reconfigura os incentivos do ecossistema ao impor um custo de oportunidade explícito a cada solicitação de matrícula \cite{cramton2006}. No modelo proposto, o orçamento limitado funciona como um recurso artificial escasso e discreto, denominado "créditos", e cada solicitação de vaga é atrelada a um lance de um ou mais créditos inteiros. No sistema, as solicitações têm prioridade proporcional aos créditos investidos no lance, isto é, quanto mais créditos, maiores são as chances da solicitação ser deferida. 
 
-Além disso, tal abordagem equilibra a vantagem de alunos com maior prioridade dentro do sistema. Mesmo se os orçamentos forem proporcionais ao desempenho acadêmico de cada estudante, um aluno com maior orçamento é forçado a diluir a própria vantagem caso solicite múltiplas disciplinas, possibilitando que alguém com menor orçamento eventualmente ganhe uma disputa de vaga com este aluno ao concentrar seus créditos nos lances de maior utilidade para si. Este equilíbrio mitiga o problema de \textit{snowballing} discutido anteriormente.
+Devido à escassez do orçamento, a decisão de concentrar créditos em um lance reduz a competitividade do discente nas suas demais solicitações, caso haja. Esse \textit{trade-off} força os agentes a gerenciarem estrategicamente seus saldos de créditos; por consequência, espera-se que a distribuição escolhida de créditos investidos nos lances tenda a revelar suas reais preferências para o sistema, que usa essa informação como critério de alocação, de forma a desincentivar solicitações especulativas (que tenderão a ter lances menores e portanto serem despriorizadas) e aumentar o bem-estar gerado por cada solicitação atendida.
 
-O mesmo contraste se reproduz um nível abaixo, entre as turmas de uma mesma disciplina. Como o estudante pode ser contemplado em apenas uma delas, mas pode solicitar várias, a repartição do orçamento entre turmas irmãs é uma forma de proteção contra a incerteza que apenas o leilão consegue expressar: declarar o quanto se aposta em cada turma é diferente de declarar uma única turma como favorita. Essa escolha interna à disciplina tem consequência direta sobre o efeito bola de neve, visto que as turmas diferem entre si no horário em que são ofertadas. Sob a ordenação por CR, a vantagem é posicional e se acumula, pois quem tem CR elevado obtém sistematicamente a turma no horário que mais lhe convém, e assim preserva a própria posição; sob o leilão, a turma mais disputada tem preço, e a vantagem se dilui no ato de exercê-la.
+\textbf{[TO-DO: Mencionar universidades reputáveis que atualmente usam sistemas de leilão]}
 
-Paralelamente, a centralização do processo alocativo por meio de modelos de Programação Linear Inteira (PLI) altera a abordagem algorítmica do problema, uma vez que estes modelos são capazes de gerenciar as restrições de carga horária e de exclusão mútua entre turmas no resolvedor global \cite{wolsey1998}. O tratamento unificado de tais restrições evita que o sistema exija do estudante uma auto-restrição prévia das suas próprias demandas, o que reduz a necessidade de rodadas de alocação de vagas remanescentes. O orçamento de créditos, portanto, passa a ser o único fator limitador \textit{ex-ante} das solicitações de matrícula de cada estudante.
+Além disso, tal abordagem equilibra a vantagem de alunos com maior saldo dentro do sistema, uma vez que são forçados a diluir a própria vantagem caso solicitem múltiplas disciplinas, possibilitando que alguém com menor orçamento eventualmente ganhe uma disputa de vaga ao concentrar seus créditos em poucos lances que considere prioritários para si. Este equilíbrio é capaz de mitigar o problema de \textit{snowballing} discutido anteriormente.
 
-Diante deste cenário, a presente pesquisa justifica-se pela importância de projetar e avaliar um mecanismo alternativo que desloque o tratamento de restrições do plano local dos agentes para o plano global do resolvedor, utilizando o mercado de créditos como ferramenta de revelação de preferências reais e nivelamento de prioridades com base nestas. A análise quantitativa desse modelo visa fornecer subsídios para a elaboração de sistemas de alocação de vagas mais eficientes, de forma a ampliar o bem-estar e a percepção de justiça dos participantes, e reduzir atrasos de integralização curricular decorrentes de escassez de vagas.
+Paralelamente, a centralização do processo alocativo por meio de modelos de Programação Linear Inteira (PLI) altera a abordagem algorítmica do problema, pois estes modelos são capazes de gerenciar as restrições de carga horária e de exclusão mútua entre turmas no resolvedor global \cite{wolsey1998}. O tratamento unificado de tais restrições evita que o sistema exija do estudante uma auto-restrição prévia das suas próprias demandas, o que pode reduzir a necessidade de rodadas de alocação de vagas remanescentes. O orçamento de créditos, portanto, passa a ser o único fator limitador \textit{ex-ante} das solicitações de matrícula de cada estudante.
+
+A remoção da auto-restrição impacta, por exemplo, a escolha entre as turmas de uma mesma disciplina: como o estudante pode ser contemplado em apenas uma delas, mas pode solicitar várias, a repartição do orçamento entre turmas irmãs é uma forma de proteção contra a incerteza que apenas o leilão consegue expressar: declarar o quanto se aposta em cada turma é diferente de declarar uma única turma como favorita entre todas.
+
+Diante deste cenário, a presente pesquisa justifica-se pela importância de projetar e avaliar um mecanismo alternativo que desloque o tratamento de restrições do plano local dos agentes para o plano global do resolvedor, utilizando o mercado de créditos como ferramenta de revelação de preferências reais e nivelamento de prioridades com base nestas.
 
 \subsection{Simulação como instrumento de análise}
 
-A comparação empírica direta entre mecanismos de matrícula universitária é inviável no ambiente real. Uma instituição opera um único sistema por período letivo, de modo que não existe o cenário contrafactual contra o qual comparar o resultado observado: não há como saber que alocação a mesma população teria recebido sob outra regra. Submeter alunos reais a regras distintas, além de operacionalmente custoso, teria consequências permanentes sobre a trajetória acadêmica dos envolvidos. 
+A análise quantitativa do mecanismo proposto visa fornecer subsídios para a elaboração de sistemas de alocação de vagas mais eficientes, de forma a ampliar o bem-estar e a percepção de justiça dos participantes, e reduzir atrasos de integralização curricular decorrentes de escassez de vagas.
 
-A simulação computacional, entretanto, contorna essa limitação ao permitir que exatamente a mesma população, com as mesmas preferências, no mesmo modelo de universidade, encontre mecanismos de alocação diferentes, de forma a concentrar o nexo causal da diferença entre os resultados obtidos estritamente nos mecanismos analisados.
+A comparação empírica direta entre mecanismos de matrícula universitária é inviável no ambiente real. Uma instituição opera um único sistema por período letivo, de modo que não há como saber que alocação a mesma população de alunos, com as mesmas preferências de horários e disciplinas, teria recebido sob outra regra. Submeter alunos reais a regras distintas, além de operacionalmente custoso, teria consequências permanentes sobre a trajetória acadêmica dos envolvidos. 
 
-% Essa possibilidade é o que organiza a metodologia adotada. Os dois mecanismos são executados sobre um único modelo de universidade: a grade de disciplinas, a população de estudantes, suas preferências, seu desempenho acadêmico, os pré-requisitos, a matrícula garantida dos ingressantes e os critérios de conclusão são idênticos nos dois lados, e o que se substitui é apenas o núcleo decisório de cada rodada de alocação. Como toda a aleatoriedade do cenário é derivada de uma semente fixada antes da execução, rodar a mesma semente em ambos os mecanismos significa submeter literalmente os mesmos estudantes, com as mesmas preferências e as mesmas aptidões, a regras diferentes, e é essa construção pareada que torna a diferença observada atribuível ao mecanismo, e não à amostra sorteada. A repetição do experimento sobre múltiplas sementes separa, por sua vez, o efeito do mecanismo da variabilidade de uma população específica.
-
-% A dimensão temporal do modelo não é um refinamento acessório, mas condição para observar o fenômeno que motiva o trabalho. O efeito bola de neve é, por definição, cumulativo: ele se manifesta como divergência progressiva entre trajetórias, e uma única rodada de alocação, ou mesmo um único período letivo, não é capaz de exibi-lo. Pela mesma razão, métricas como o tempo médio até a integralização curricular e a fração de ingressantes que efetivamente concluem o curso só existem sobre um horizonte que acompanhe coortes do ingresso ao desligamento.
-
-% Por fim, o próprio simulador desenvolvido constitui contribuição secundária do trabalho. Implementado de modo que cada equação do modelo corresponda a uma função isolada e verificável, e acompanhado de uma interface de configuração que permite variar a grade curricular, o tamanho e a composição da população, a oferta de vagas e os parâmetros comportamentais, ele torna os resultados aqui apresentados reproduzíveis e permite que as conclusões sejam reexaminadas sob cenários distintos dos que foram adotados.
+A simulação computacional, por sua vez, contorna essa limitação ao permitir que exatamente a mesma população sintética, com as mesmas preferências, no mesmo modelo de universidade, encontre mecanismos de alocação diferentes. Desta forma, pode-se isolar as variáveis do ambiente e atribuir o nexo causal da diferença entre os resultados obtidos aos mecanismos de alocação analisados.
 
 \section{Hipótese}
 \label{sec:hipotese}
 
-A hipótese central desta pesquisa é que a substituição do mecanismo ordinal baseado em CR por um leilão por créditos de orçamentos limitados, resolvido globalmente via PLI \cite{wolsey1998}, produz uma alocação com as seguintes propriedades comparativas, medidas sobre o mesmo cenário e a mesma população:
+A hipótese central desta pesquisa é que a substituição do mecanismo ordinal baseado em CR por um leilão por orçamentos limitados de créditos, resolvido globalmente via PLI \cite{wolsey1998}, produz uma alocação com as seguintes propriedades comparativas, medidas sobre o mesmo cenário e a mesma população:
 
 \begin{itemize}
-    \item \textbf{Maior eficiência:} a satisfação média dos estudantes com as alocações é aumentada;
-    \item \textbf{Maior equidade:} a dispersão da satisfação entre os estudantes é reduzida;
-    \item \textbf{Menor influência do CR:} a inclinação da satisfação sobre o CR final é reduzida, isto é, o desempenho acadêmico deixa de ser vantagem posicional direta e passa a influir apenas de forma indireta, pelo retorno de créditos;
-    \item \textbf{Ocupação mais rápida:} a demanda é atendida em menos rodadas, reduzindo a rodada média das vagas alocadas;
-    \item \textbf{Menos vaga desperdiçada:} a fração da carga horária obtida que o estudante de fato cursa é aumentada;
+    \item \textbf{Maior bem-estar:} a satisfação média dos estudantes com o resultado das alocações é aumentada;
+    \item \textbf{Maior equidade:} a diferença de satisfação com a alocação entre os estudantes de maior e menor rendimento acadêmico é reduzida;
+    \item \textbf{Menos desperdício:} a carga horária obtida que o estudante efetivamente cursa é aumentada, ou seja, há menos solicitações especulativas deferidas;
+    \item \textbf{Mais eficiência:} os estudantes têm suas solicitações deferidas, em média, através de menos rodadas de alocação de vagas;
 \end{itemize}
 
 \section{Objetivo}
@@ -150,15 +149,15 @@ A hipótese central desta pesquisa é que a substituição do mecanismo ordinal 
 
 \subsection{Objetivo geral}
 
-Propor, formalizar e avaliar comparativamente um mecanismo de alocação de vagas em disciplinas universitárias baseado em leilão por créditos artificiais, medindo, por meio de modelagem matemática e simulação computacional multi-período, seus efeitos sobre eficiência, equidade, influência do desempenho acadêmico e progressão curricular, frente à ordenação por Coeficiente de Rendimento tomada como linha de base.
+Propor, formalizar e avaliar comparativamente um mecanismo de alocação de vagas em disciplinas universitárias baseado em leilão por créditos artificiais, medindo, por meio de modelagem matemática e simulação computacional multi-período, seus efeitos sobre o comportamento e o bem-estar dos agentes, frente à ordenação por Coeficiente de Rendimento tomada como linha de base.
 
 \subsection{Objetivos específicos}
 
 \begin{enumerate}[label=\Roman*.]
-    \item Formalizar matematicamente o problema de alocação subjacente e os dois mecanismos comparados, de modo que ambos operem sobre a mesma formulação e difiram apenas no critério de decisão;
-    \item Desenvolver um ambiente de simulação computacional que represente uma universidade ao longo de múltiplos períodos letivos, com grade curricular, pré-requisitos, turmas, heterogeneidade da população e oferta de vagas configuráveis;
-    \item Definir métricas de eficiência, equidade, influência do desempenho acadêmico, desperdício de vagas e progressão curricular, e um procedimento de comparação pareada que torne a diferença observada atribuível ao mecanismo;
-    \item Comparar os resultados obtidos, identificando vantagens, limitações e efeitos emergentes do mecanismo proposto, inclusive os que lhe sejam desfavoráveis.
+    \item Formalizar matematicamente o problema de alocação subjacente e os dois mecanismos comparados, de modo que ambos operem sobre a mesma formulação base e difiram apenas no critério de decisão;
+    \item Desenvolver um ambiente de simulação computacional reprodutível que represente uma universidade ao longo de múltiplos períodos letivos, com grade curricular, oferta de vagas e traços da população discente configuráveis;
+    \item Definir métricas relacionadas ao bem-estar dos alunos, à equidade da alocação, à eficiência do sistema, ao desperdício de vagas, ao desempenho acadêmico e à progressão curricular, e estruturar um procedimento de comparação determinístico que possibilite atribuir causalidade das diferenças entre as métricas às diferenças entre os mecanismos;
+    \item Comparar os resultados obtidos, identificando padrões e efeitos emergentes do mecanismo proposto, inclusive os que lhe sejam desfavoráveis, e a partir destas evidências coletadas, discutir o grau de sustentação empírica de cada uma das hipóteses levantadas.
 \end{enumerate}
 
 \chapter{Fundamentação teórica}
@@ -169,13 +168,13 @@ Propor, formalizar e avaliar comparativamente um mecanismo de alocação de vaga
 
 O Desenho de Mecanismos (\textit{Mechanism Design}) estuda a criação de regras e estruturas de incentivo para alcançar resultados sociais desejados quando os participantes possuem informações privadas \cite{sonmez2011}. No contexto de recursos escassos e indivisíveis em ambientes não monetários, essa teoria orienta a organização de mercados artificiais que buscam eficiência distributiva sem o uso de dinheiro real.
 
-Mecanismos baseados apenas em prioridades fixas ou ordenações ordinais, como a Ditadura Serial (\textit{Serial Dictatorship}), falham por não medir a intensidade das preferências dos agentes. Como esses sistemas não diferenciam o nível de urgência entre duas solicitações em uma mesma faixa de prioridade, os participantes tendem a pedir o máximo de itens permitido. A falta de um custo de oportunidade gera pedidos especulativos que saturam os recursos mais concorridos e impedem o sistema de identificar as demandas prioritárias \cite{sonmez2011}.
+Mecanismos baseados apenas em prioridades fixas ou ordenações ordinais, como a Ditadura Serial (\textit{Serial Dictatorship}), falham por não medir a intensidade das preferências dos agentes. Como esses sistemas não diferenciam o nível de urgência entre duas solicitações em uma mesma faixa de prioridade, os participantes tendem a pedir o máximo de itens permitido para maximizar seus ganhos. A falta de um custo de oportunidade gera pedidos especulativos que saturam os recursos mais concorridos e impedem o sistema de identificar as demandas prioritárias \cite{sonmez2011}.
 
-Para resolver esse problema através de lances, a literatura avalia o uso de leilões combinatórios de múltiplos itens com propostas fechadas e simultâneas. Na teoria econômica clássica, o mecanismo Vickrey-Clarke-Groves (VCG) representa o modelo ideal para essas alocações, pois garante que revelar a real utilidade de cada item seja uma estratégia dominante para o agente. O VCG alcança essa propriedade ao cobrar de cada vencedor o custo da externalidade que ele impõe aos demais participantes, alinhando o ganho individual ao bem-estar social global \cite{cramton2006}.
+Para resolver esse problema, a literatura avalia o uso de leilões combinatórios de múltiplos itens com lances fechados e simultâneos, nos quais os agentes não sabem os lances dos demais antes da alocação dos bens começar. Na teoria econômica clássica, o mecanismo Vickrey-Clarke-Groves (VCG) representa o modelo ideal para essas alocações, pois garante que revelar a real utilidade percebida em cada item seja uma estratégia dominante para o agente. O VCG alcança essa propriedade ao cobrar de cada vencedor o custo da externalidade que ele impõe aos demais participantes, alinhando o ganho individual ao bem-estar social global \cite{cramton2006}.
 
-O mecanismo VCG assume que os agentes possuem utilidades quase-lineares, o que exige orçamentos flexíveis onde o capital disponível não seja um limitante absoluto \cite{cramton2006}. No entanto, em mercados baseados em moedas artificiais (\textit{scrip markets}), os participantes normalmente enfrentam limites rígidos e explícitos nos seus saldos de créditos \cite{budish2011}. Esse teto orçamentário impede que os agentes deem lances equivalentes às suas reais utilidades caso estas superem a dotação disponível. Como consequência, as garantias teóricas de honestidade e eficiência do VCG deixam de valer. Sem a flexibilidade orçamentária, torna-se impossível calcular preços de equilíbrio por meio de equações econômicas clássicas, o que justifica modelar a alocação como um problema de otimização combinatória.
+O mecanismo VCG assume que os agentes possuem utilidades quase-lineares, o que exige orçamentos flexíveis onde o capital disponível não seja um limitante absoluto \cite{cramton2006}. No entanto, em mercados baseados em moedas artificiais (\textit{scrip markets}), os participantes normalmente enfrentam limites rígidos e explícitos nos seus saldos de créditos \cite{budish2011}. Esse teto orçamentário impede que os agentes deem lances equivalentes às suas reais utilidades caso estas superem a dotação disponível. Como consequência, as garantias teóricas de honestidade e eficiência do VCG deixam de valer. Sem a flexibilidade orçamentária, torna-se inviável calcular preços de equilíbrio por meio de equações econômicas clássicas, o que justifica modelar a alocação como um problema de otimização combinatória.
 
-Diante dessa limitação teórica, a determinação de preços de limpeza de mercado (\textit{market-clearing prices}) surge como uma abordagem heurística eficaz para estimular a honestidade nos lances \cite{budish2011, cramton2006}. Ao fixar um preço uniforme baseado no maior lance rejeitado para cada recurso, o mecanismo replica localmente a lógica de um leilão de segundo preço. Como o valor final pago pelo vencedor é determinado pela concorrência marginal e não pelo seu próprio lance, elimina-se a estratégia de subvalorizá-lo com o intuito de pagar menos pelo item, incentivando a revelação sincera das preferências dos agentes. 
+Diante dessa limitação teórica, a determinação de preços de limpeza de mercado (\textit{market-clearing prices}) surge como uma abordagem heurística eficaz para estimular a honestidade nos lances \cite{budish2011, cramton2006}. Por exemplo, ao fixar um preço uniforme baseado no maior lance rejeitado para cada recurso, o mecanismo replica a lógica de um leilão de segundo preço. Como o valor final pago pelo vencedor é determinado pela concorrência marginal e não pelo seu próprio lance, elimina-se a estratégia de subvalorizá-lo com o intuito de pagar menos pelo item, incentivando a revelação sincera das preferências dos agentes. Sendo assim, os itens mais disputados tenderão a exigir lances maiores para serem obtidos.
 
 A coordenação centralizada dessa alocação combinatória configura o Problema de Determinação de Vencedores (\textit{Winner Determination Problem} -- WDP) \cite{cramton2006}, resolvido por meio dos modelos de otimização detalhados a seguir.
 
@@ -186,26 +185,26 @@ A resolução algorítmica do Problema de Determinação de Vencedores (WDP) exi
 
 O Problema da Mochila Clássico 0-1 (\textit{0-1 Knapsack Problem}) funciona como a base para essa modelagem de capacidade \cite{kellerer2004}. Em sua forma pura, o problema consiste em selecionar um subconjunto de itens independentes para preencher uma única mochila de capacidade fixa. Cada item possui um peso e um benefício associados, e o objetivo matemático é maximizar o valor acumulado sem ultrapassar o limite do recipiente. Esse modelo introduz a estrutura básica de gerenciamento de restrições de escassez sob variáveis de decisão binárias.
 
-Para representar sistemas com múltiplos participantes e recursos, a modelagem evolui para o Problema da Mochila Múltipla 0-1 (\textit{0-1 Multiple Knapsack Problem}) \cite{kellerer2004}. O modelo analisado expande essa estrutura tradicional ao incorporar o compartilhamento de itens: enquanto a formulação clássica exige que cada item seja alocado a no máximo um recipiente, o cenário avaliado permite que um mesmo recurso receba atribuições de múltiplos agentes de forma simultânea, até que a disponibilidade intrínseca desse item seja esgotada. Essa modificação exige um gerenciamento síncrono e bidimensional das restrições de capacidade: de um lado, o limite de consumo de cada participante, e do outro lado, o limite de consumo de cada item disponível.
+Para representar sistemas com múltiplos participantes e recursos com múltiplas unidades disponíveis, a modelagem evolui para o Problema da Mochila Múltipla 0-1 com Itens Compartilhados (\textit{0-1 Multiple Knapsack Problem with Shared Items}) \cite{kellerer2004}. O modelo analisado expande essa estrutura tradicional ao incorporar o compartilhamento de itens: enquanto a formulação clássica exige que cada item seja alocado a no máximo um recipiente, o cenário avaliado permite que um mesmo recurso receba atribuições de múltiplos agentes de forma simultânea, até que as unidades disponíveis desse item sejam esgotadas. Essa modificação exige um gerenciamento síncrono e bidimensional das restrições de capacidade: de um lado, o limite de consumo de cada participante, e do outro lado, o limite de consumo de cada item disponível.
 
 Algumas situações podem criar relações de exclusão mútua entre os bens (por exemplo, cada participante poder obter no máximo um único item de cada categoria). Tais relações podem ser mapeadas por meio de um grafo de conflito, onde os vértices correspondem aos itens e as arestas indicam os pares mutuamente excludentes \cite{kellerer2004}, isto é, pares nos quais é proibido aos participantes obter ambos os itens. Nesses casos, a modelagem computacional evolui para o Problema da Mochila Múltipla 0-1 com Itens Compartilhados e Grafos de Conflito \cite{kellerer2004}.
 
 A determinação da classe de complexidade desse modelo é estabelecida por meio de redução polinomial. Como o Problema da Mochila Múltipla 0-1 clássico é sabidamente NP-difícil \cite{kellerer2004}, e o sistema analisado constitui uma generalização direta deste (ao incorporar compartilhamento de itens e restrições de exclusão em grafos), o problema em questão é classificado como também NP-difícil. Essa classificação teórica comprova a inexistência de algoritmos exatos em tempo polinomial para o pior caso, assumindo que $\text{P} \neq \text{NP}$.
 
-Essa intratabilidade justifica o colapso de heurísticas gulosas fundamentadas em ordenações decrescentes locais. Um contraexemplo clássico manifesta-se em cenários com acoplamento de restrições rígidas, onde um item de alto benefício individual consome uma fração crítica do orçamento de um agente. O algoritmo guloso, ao alocar este item, bloqueia a inclusão de múltiplos itens secundários que, combinados, gerariam um benefício agregado muito superior para o sistema. O acoplamento das restrições impede que heurísticas gulosas de ordenação simples garantam a otimalidade global \cite{kellerer2004}, deixando o gancho analítico para a aplicação de métodos exatos de programação matemática.
+Nota-se que algoritmos gulosos fundamentados em ordenações decrescentes locais falham em garantir uma solução ótima, devido ao acoplamento de restrições. Um contraexemplo consiste em um item de alto benefício que consome uma fração crítica da capacidade do agente: o algoritmo guloso, ao alocar este item, bloqueia irreversivelmente a inclusão de múltiplos itens secundários que, combinados, gerariam um benefício agregado superior.
 
 \section{Programação Linear Inteira (PLI) e viabilidade computacional}
 \label{sec:pli_viabilidade}
 
-A modelagem do Problema de Determinação de Vencedores (WDP) como uma generalização do problema da mochila múltipla favorece o emprego da Programação Linear Inteira (PLI) como ferramenta de resolução exata. Visto que o problema é NP-difícil e que abordagens gulosas não garantem a otimalidade global, a PLI traduz a função de bem-estar social e as restrições bidimensionais de capacidade em um sistema de equações lineares com variáveis de decisão estritamente binárias \cite{wolsey1998}.
+Visto que o problema é NP-difícil e que abordagens gulosas não garantem a otimalidade global, a modelagem do Problema de Determinação de Vencedores (WDP) como uma generalização do problema da mochila múltipla favorece o emprego da Programação Linear Inteira (PLI) como ferramenta de resolução exata. A PLI traduz a função de bem-estar social e as restrições bidimensionais de capacidade em um sistema de equações lineares com variáveis de decisão estritamente inteiras \cite{wolsey1998}. Mais especificamente, no caso do problema estudado, as variáveis de decisão são binárias: para cada lance dado, pode-se aceitá-lo ($1$) ou recusá-lo ($0$).
 
-Para resolver sistemas de PLI, os algoritmos modernos partem da relaxação linear, que remove temporariamente a restrição de integridade das variáveis, permitindo que elas assumam qualquer valor contínuo no intervalo entre zero e um. O conjunto de todas as soluções que atendem a essas restrições lineares contínuas define geometricamente um espaço multidimensional denominado politopo viável \cite{wolsey1998}. O Teorema Fundamental da Programação Linear garante que a solução ótima da relaxação contínua estará localizada em um dos vértices desse politopo, o qual pode ser encontrado rapidamente através de algoritmos eficientes, como o Simplex ou métodos de pontos interiores.
+Para resolver sistemas de PLI, os algoritmos modernos partem da relaxação linear, que remove temporariamente a restrição de integridade das variáveis, permitindo que elas assumam qualquer valor contínuo no intervalo entre zero e um. O conjunto de todas as soluções que atendem a essas restrições lineares contínuas define geometricamente um espaço multidimensional denominado politopo viável \cite{wolsey1998}. O Teorema Fundamental da Programação Linear garante que a solução ótima da relaxação contínua estará localizada em um dos vértices desse politopo, o qual pode ser encontrado através de algoritmos como o Simplex ou métodos de pontos interiores.
 
 Quando o vértice ótimo encontrado pela relaxação linear apresenta valores fracionários, o algoritmo \textit{Branch-and-Bound} atua para tornar as variáveis inteiras novamente \cite{wolsey1998}. Esse método executa uma busca sistemática dividindo o politopo original em subproblemas por meio de ramificações, criando restrições adicionais que excluem a solução fracionária atual sem eliminar nenhuma combinação inteira viável. O algoritmo utiliza os limites numéricos fornecidos pelas relaxações lineares de cada subproblema para podar ramos inteiros do espaço de busca que comprovadamente não contêm uma solução superior à melhor solução inteira já conhecida, reduzindo o esforço computacional necessário para cravar o ótimo global.
 
 % Para garantir a unicidade da solução ótima em problemas de PLI, uma aborgagem comum é o uso de perturbações estocásticas nos coeficientes da função objetivo \cite{wolsey1998}, isto é, valores infinitesimais de uma distribuição aleatória uniforme que são adicionados aos coeficientes de forma a anular, para fins práticos, a possibilidade de duas configurações de decisões geraram o exato mesmo valor na função objetivo, impedindo que haja múltiplas soluções ótimas para o problema.
 
-Embora o pior caso teórico do \textit{Branch-and-Bound} permaneça exponencial devido à natureza NP-difícil do problema, a viabilidade computacional prática é facilitada pela dinâmica do próprio modelo de leilão com orçamentos artificiais: em grande parte dos cenários reais, o teto rígido desses orçamentos restringe severamente a quantidade de lances que cada agente consegue efetuar simultaneamente, e o mecanismo adota a premissa de que nenhum recurso é alocado a um participante que não o tenha explicitamente solicitado; devido a isso, as matrizes de alocação viáveis tornam-se altamente esparsas nesses casos, o que reduz drasticamente os graus de liberdade do modelo matemático aplicado. O encolhimento do politopo viável possibilita um tempo de execução altamente eficiente na prática, apesar da elevada complexidade temporal teórica do algoritmo.
+Embora o pior caso teórico do \textit{Branch-and-Bound} permaneça exponencial devido à natureza NP-difícil do problema, a viabilidade computacional prática é facilitada pela dinâmica do próprio modelo de leilão com orçamentos artificiais: em grande parte dos cenários reais, o teto rígido desses orçamentos restringe severamente a quantidade de lances que cada agente consegue efetuar simultaneamente, e o mecanismo adota a premissa de que nenhum recurso é alocado a um participante que não o tenha solicitado; devido a isso, as matrizes de alocação viáveis tornam-se altamente esparsas nesses casos, o que reduz drasticamente os graus de liberdade do modelo matemático aplicado. O encolhimento do politopo viável possibilita um tempo de execução da solução ótima aceitável para fins práticos, apesar da elevada complexidade temporal teórica do algoritmo.
 
 \chapter{Objeto de estudo}
 
@@ -215,11 +214,11 @@ Embora o pior caso teórico do \textit{Branch-and-Bound} permaneça exponencial 
 \subsection{Problema central}
 \label{sec:formalizacao}
 
-Sob a ótica computacional, o problema central mapeado neste trabalho classifica-se como uma extensão do \textit{0-1 Multiple Knapsack Problem with Shared Items and Conflict Graphs} (Problema da Mochila Múltipla 0-1 com Itens Compartilhados e Grafos de Conflito) \cite{kellerer2004}. Nesta abordagem, cada agente funciona como uma mochila 0-1, limitada por capacidade máxima e por exclusão mútua entre itens incompatíveis; as mochilas competem simultaneamente por um inventário limitado e discreto de bens. O problema é NP-difícil, já que contém o problema da mochila 0-1 como caso particular \cite{kellerer2004}. A estrutura formal do modelo é detalhada a seguir.
+Sob a ótica computacional, o problema central mapeado neste trabalho classifica-se como uma extensão do Problema da Mochila Múltipla 0-1 com Itens Compartilhados e Grafos de Conflito (\textit{0-1 Multiple Knapsack Problem with Shared Items and Conflict Graphs}) \cite{kellerer2004}. Nesta abordagem, cada agente funciona como uma mochila binária, limitada por capacidade máxima e por exclusão mútua entre itens incompatíveis. As mochilas competem simultaneamente por um inventário limitado e discreto de bens. A estrutura formal do modelo é detalhada a seguir.
 
 \subsubsection{Conjuntos principais}
 
-O problema consiste na otimização da alocação de bens escassos e discretos $x \in B$ para agentes $a \in A$ interessados em recebê-los. O interesse dos agentes é modelado como pares ordenados de demanda $(a, x)$, que significam "o agente $a$ demanda o bem $x$". Formaliza-se, portanto, o conjunto de demandas $D$ como um subconjunto do produto cartesiano entre agentes e bens: $D \subseteq A \times B$.
+O problema consiste na otimização da alocação de bens escassos e discretos, $x \in B$, para agentes, $a \in A$, interessados em recebê-los. O interesse dos agentes é modelado como pares ordenados de demanda $(a, x)$, que significam "o agente $a$ demanda o bem $x$". Formaliza-se, portanto, o conjunto de demandas $D$ como um subconjunto do produto cartesiano entre agentes e bens: $D \subseteq A \times B$.
 
 \subsubsection{Variáveis de decisão}
 
@@ -240,7 +239,7 @@ O problema possui uma restrição relacionada à oferta dos bens. Existe uma qua
     \sum_{a \in A} z_{a, x} \leq q_x \quad \forall x \in B
 \end{equation}
 
-Há também uma restrição relacionada à capacidade máxima dos agentes. Cada bem $x$ tem um peso numérico $w_x \in \mathbb{R}_{>0}$, e a soma dos pesos dos bens recebidos por cada agente $a$ não pode ultrapassar sua capacidade máxima $W_a \in \mathbb{R}_{\geq0}$:
+Há também uma restrição relacionada à capacidade máxima dos agentes. Cada bem $x$ tem um peso numérico, $w_x \in \mathbb{R}_{>0}$, e a soma dos pesos dos bens recebidos por cada agente $a$ não pode ultrapassar sua capacidade máxima, $W_a \in \mathbb{R}_{\geq0}$:
 \begin{equation} \label{eq:capacidade}
     \sum_{x \in B} z_{a, x} \cdot w_x \leq W_a \quad \forall a \in A
 \end{equation}
@@ -250,7 +249,10 @@ A terceira e última restrição a ser formalizada é a possível exclusão mút
     \sum_{x \in X} z_{a, x} \leq 1 \quad \forall a \in A, \forall X \in E
 \end{equation}
 
-Nota-se que o conjunto $E$ é uma representação dos cliques do grafo de conflito entre bens.
+Nota-se que o conjunto $E$ é uma representação dos cliques maximais do grafo de conflito entre bens.
+\begin{equation} \label{eq:exclusao}
+    \nexists E_1, E_2 \in E : E_1 \subset E_2
+\end{equation}
 
 \subsubsection{Parâmetros de entrada}
 
@@ -281,9 +283,9 @@ Por fim, o problema central é representado por uma tupla $P$ de seus conjuntos 
 P = (A, B, D, p, q, w, W, E)
 \end{equation}
 
-Define-se uma função resolvedora abstrata, $O$, que encontra uma matriz de decisões, $z_{\max}$, que maximiza o valor de $Z$:
+Define-se uma função resolvedora abstrata, $O$, que encontra uma matriz de decisões, $z^{[\max]}$, que maximiza o valor de $Z$:
 \begin{equation}
-O(P) = z_{\max}
+O(P) = z^{[\max]}
 \end{equation}
 
 \subsection{Alocação multi-rodadas}
@@ -303,12 +305,18 @@ Nota-se que uma dimensão temporal é introduzida às variáveis que podem modif
 
 \subsubsection{Comportamento entre-rodadas}
 
-As rodadas não são independentes entre si: a alocação resultante de cada rodada influencia as demandas e restrições das próximas.
+As rodadas não são independentes entre si: a alocação resultante de cada rodada influencia as demandas e restrições das próximas, conforme detalhado nas equações a seguir.
 
 Unidades alocadas de cada bem tornam-se indisponíveis em rodadas futuras:
 \begin{equation}
     q_{x}^{(r + 1)} = q_x^{(r)} - \sum_{a \in A} z_{a,x}^{(r)}
     \quad \forall x \in B
+\end{equation}
+
+Bens que esgotaram-se não podem mais ser solicitados:
+\begin{equation} \label{bens-esgotados}
+    q_{x}^{(r)} = 0 \implies (a, x) \notin D^{(r)}
+    \quad \forall (a, x) \in A \times B
 \end{equation}
 
 A cada rodada subsequente, o peso total dos bens recebidos na rodada anterior é descontado da capacidade máxima dos agentes:
@@ -324,10 +332,10 @@ Um agente não pode demandar novamente um bem já recebido por ele em alguma rod
 \end{equation}
 
 A restrição de exclusão mútua da equação \eqref{eq:exclusao} atua dentro de uma mesma rodada e, isoladamente, não impediria que um agente recebesse um bem na primeira rodada e um bem mutuamente excludente com ele na segunda. Estende-se, portanto, o impedimento acima a todo o conjunto excludente:
-\begin{equation}
+\begin{equation} \label{exclusao-mutua-entre-rodadas}
 \begin{aligned}
-    z_{a, y}^{(r)} = 1 \implies (a, x) \notin D^{(r')} \\
-    \forall a \in A, \forall X \in E, \forall x, y \in X, \forall r, r'\in \mathbb{N}^*_{\leq |R|} : r < r'
+    z_{a, x}^{(r)} = 1 \implies (a, y) \notin D^{(r')} \\
+    \forall a \in A, \forall E_1 \in E, \forall x, y \in E_1, \forall r, r'\in \mathbb{N}^*_{\leq |R|} : r < r'
 \end{aligned}
 \end{equation}
 
@@ -335,16 +343,12 @@ A restrição de exclusão mútua da equação \eqref{eq:exclusao} atua dentro d
 
 A alocação final agregada após o término de todas as rodadas, denotada por $z^{(*)}$, indica quais bens foram alocados para quais agentes em ao menos uma rodada:
 \begin{equation}
-    z_{a, x}^{(*)} =
-    \begin{cases}
-        1 & \text{, se } \exists r \in \mathbb{N}^*_{\leq |R|}, z_{a, x}^{(r)} = 1 \\
-        0 & \text{, caso contrário}
-    \end{cases}
+    z_{a, x}^{(*)} = \sum_{r = 1}^{|R|} z_{a, x}^{(r)}
     \quad
     \forall (a, x) \in A \times B
 \end{equation}
 
-A demanda agregada, $D^{(*)}$, de todas as rodadas é expressa por:
+A demanda agregada de todas as rodadas, $D^{(*)}$, é expressa por:
 \begin{equation}
     D^{(*)} = \bigcup_{r = 1}^{|R|} D^{(r)}
 \end{equation}
@@ -358,6 +362,7 @@ A proposta deste trabalho consiste em um mecanismo de leilão multi-estágio par
 Cada rodada de alocação possui uma matriz de lances, $c^{(r)}$, na qual cada elemento, $c_{a, x}^{(r)} \in \mathbb{N}$, representa o valor em créditos do lance dado por $a$ para demandar uma unidade do bem $x$. Quando não há lance, $c_{a, x}^{(r)} = 0$:
 \begin{equation}
     c_{a, x}^{(r)} > 0 \iff (a, x) \in D^{(r)}
+    \quad \forall a \in A, \forall x \in B
 \end{equation}
 
 A soma total dos lances dados por cada agente não pode ultrapassar o seu orçamento, denotado por $C_a^{(r)} \in \mathbb{N}$:
@@ -383,7 +388,7 @@ Em cada rodada, o preço do bem $x$, denotado por $\pi_x^{(r)}$, é igual ao val
     \forall a \in A
 \end{equation}
 
-Os agentes que recebem bens terão um consumo de créditos, denotado por $\delta_{a, x}^{(r)}$, dado por:
+Os agentes que recebem bens sofrem um consumo de créditos, denotado por $\delta_{a, x}^{(r)}$, dado por:
 \begin{equation}
     \delta_{a, x}^{(r)} = z_{a, x}^{(r)} \cdot \min\left(c_{a, x}^{(r)}, \pi_{x}^{(r)}\right)
     \quad
@@ -397,7 +402,7 @@ O consumo total de créditos, $\Delta_a^{(r)}$, de cada rodada, por sua vez, é 
     \forall a \in A
 \end{equation}
 
-Na rodada subsequente, o total de créditos consumidos será descontado do orçamento do agente:
+Na rodada subsequente, o total de créditos consumidos é descontado do orçamento do agente:
 \begin{equation}
     C_a^{(r + 1)} = C_a^{(r)} - \Delta_a^{(r)}
     \quad \forall a \in A
@@ -421,11 +426,11 @@ O consumo de créditos agregado de todas as rodadas dá-se por:
 \label{tab:exemplo-preco}
 \begin{tabular}{lcccc}
 \toprule
-\textbf{Agente} & $c_{a, x}^{(r)}$ & $z_{a, x}^{(r)}$ & $\pi_{x}^{(r)}$ & $\delta_{a, x}^{(r)}$ \\
+ & $c_{a, x}^{(r)}$ & $z_{a, x}^{(r)}$ & $\pi_{x}^{(r)}$ & $\delta_{a, x}^{(r)}$ \\
 \midrule
-$a_1$ & 2 & 1 & 1 & 1 \\
-$a_2$ & 3 & 1 & 1 & 1 \\
-$a_3$ & 1 & 0 & 1 & 0 \\
+$a_1$ & 5 & 1 & 4 & 4 \\
+$a_2$ & 4 & 0 &   & 0 \\
+$a_3$ & 3 & 1 &   & 3 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -446,7 +451,7 @@ Na qual $C^{(1)}$ é o orçamento inicial dos agentes, $R$ são as rodadas de al
 \section{Simulação do ambiente de matrícula universitária}
 \label{sec:instanciacao}
 
-A formalização do problema central é agnóstica ao domínio. A Tabela \ref{tab:instanciacao} apresenta a correspondência entre seus elementos e os do problema de matrícula.
+A formalização do problema central é agnóstica ao domínio. Para montar uma simulação em torno do problema e interpretar os resultados no contexto da proposta do trabalho, é necessário estabelecer uma correspondência entre seus elementos principais e os do problema de matrícula.
 
 \begin{table}[H]
 \centering
@@ -458,72 +463,112 @@ A formalização do problema central é agnóstica ao domínio. A Tabela \ref{ta
 \midrule
 $a \in A$        & Agente                        & Estudante \\
 $x \in B$        & Bem escasso e discreto        & Turma ofertada \\
-$(a,x) \in D$    & Par de demanda                & Solicitação de vaga \\
+$(a,x) \in D$    & Par de demanda                & Solicitação de vaga no sistema \\
 $q_x$            & Unidades disponíveis          & Vagas da turma \\
 $w_x$            & Peso do bem                   & Carga horária da turma \\
 $W_a$            & Capacidade do agente          & Carga horária máxima do estudante \\
 $X \in E$        & Bens mutuamente excludentes & Turmas de uma mesma disciplina ou de um mesmo horário \\
-$p_{a,x}$        & Prioridade de alocação         & Valor do lance de créditos \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Os conjuntos de bens mutuamente excludentes têm duas origens na simulação. A primeira é a \textbf{disciplina}, formalizada pelo conjunto $M \subseteq E$: suas turmas são excludentes entre si, pois o estudante pode cursar ao máximo uma delas por período. A segunda é o \textbf{horário}: cada turma ocupa um único horário, e o conjunto $Q \subseteq E$ reúne, para cada horário, as turmas nele ofertadas, que também são excludentes entre si, pois o estudante não pode ter duas aulas no mesmo horário em sua rotina. Ambos os conjuntos, $M$ e $Q$, caracterizam uma partição cada do conjunto de exclusões mútuas, $E$; ou seja, todas as turmas pertencem necessariamente a uma única disciplina e a um único horário.
+Os conjuntos de bens mutuamente excludentes têm duas origens na simulação. A primeira é a \textbf{disciplina}, formalizada pelo conjunto $M \subseteq E$: suas turmas são excludentes entre si, pois o estudante pode cursar ao máximo uma delas por período. A segunda é o \textbf{horário}: cada turma ocupa um único horário, e o conjunto $Q \subseteq E$ reúne, para cada horário, as turmas nele ofertadas, que também são excludentes entre si, pois o estudante não pode ter múltiplas aulas no mesmo horário em sua rotina. Ambos os conjuntos, $M$ e $Q$, caracterizam uma partição cada do conjunto de exclusões mútuas, $E$; ou seja, todas as turmas pertencem necessariamente a uma única disciplina e a um único horário.
 \begin{equation}
     E = M \cup Q
 \end{equation}
-
-\subsection{Dimensão temporal}
-
-As simulações dos mecanismos de alocação ocorrerão no decorrer de múltiplos períodos letivos. Define-se $\mathcal{L} = \{L_1, L_2, L_3, \dots, L_{|\mathcal{L}|}\}$ como o conjunto de todos os leilões realizados, isto é, em cada período $t \in \{1, 2, 3, \dots, |\mathcal{L}|\}$, realiza-se um leilão de vagas $L_t$.
-
-Para fins de clareza na notação, algumas variáveis podem receber um sobrescrito $^{(t)}$ para indicar que se referem ao \textbf{período letivo} do leilão $L_t \in \mathcal{L}$. O conjunto dos alunos matriculados no quinto período, por exemplo, é expresso por $A^{(5)} \subseteq A$. Para variáveis que já possuem um sobrescrito referente à rodada de alocação, este sobrescrito passa a ser $^{(t, r)}$, onde $t$ indica o período letivo e $r$ indica a rodada de alocação. Por exemplo, o orçamento inicial de um estudante no leilão do terceiro período é expresso por $C_a^{(3, 1)}$.
-
-A cada período, novos alunos poderão ingressar na universidade, e alunos matriculados poderão sair, por conclusão do curso ou jubilamento. Cada estudante, $a \in A$, possui dois valores associados a tais eventos: $T_a \in \mathbb{N}_{\geq 1}$, o período em que entrou; e $T^{\prime}_a  \in \mathbb{N}_{\geq 2}$, o período em que saiu:
 \begin{equation}
-    T^{\prime}_a > T_a \quad \forall a \in A
+    \exists! M_1 \in M : x \in M_1
+    \quad \forall x \in B
 \end{equation}
 \begin{equation}
-    a \in A^{(t)} \iff T_a \leq t < T^{\prime}_a \quad \forall a \in A 
+    \exists! Q_1 \in Q : x \in Q_1
+    \quad \forall x \in B
 \end{equation}
 
-O subconjunto de \textbf{calouros} de um período é denotado por $A^{(t)}_\text{cal} \subseteq A^{(t)}$, e construído como:
+Além disso, cada combinação de horário e disciplina tem no máximo uma turma: nenhuma disciplina oferta múltiplas turmas no mesmo horário.
+\begin{equation} \label{disciplina-horario-define-turma}
+    |M_1 \cap Q_1| \leq 1 \quad \forall M_1 \in M, \forall Q_1 \in Q
+\end{equation}
+
+\subsection{Dimensão temporal} \label{sec:dimensao-temporal}
+
+As simulações dos mecanismos de alocação ocorrerão no decorrer de múltiplos períodos letivos, visando captar fenômenos acumulativos dos mecanismos. Define-se $T = \{L_1, L_2, L_3, \dots, L_{|T|}\}$ como o conjunto de todos os leilões realizados, isto é, em cada período $t \in \mathbb{N}^*_{\leq |T|}$, realiza-se um leilão de vagas $L_t$.
+
+Para fins de clareza na notação, algumas variáveis podem receber um sobrescrito $^{(t)}$ para indicar que se referem ao \textbf{período letivo} do leilão $L_t \in T$. O conjunto dos alunos matriculados no quinto período, por exemplo, é expresso por $A^{(5)} \subseteq A$. Para variáveis que já possuem um sobrescrito referente à rodada de alocação, este sobrescrito passa a ser $^{(t, r)}$, onde $t$ indica o período letivo e $r$ indica a rodada de alocação. Por exemplo, o orçamento inicial de um estudante no leilão do terceiro período é expresso por $C_a^{(3, 1)}$.
+
+\subsubsection{Fluxo de alunos}
+
+A cada período, novos alunos ingressam na universidade, e alunos matriculados podem sair, por conclusão do curso ou jubilamento. O subconjunto dos calouros de um período é denotado por $A_{\text{cal}}^{(t)} \subseteq A^{(t)}$, e denominado a \textbf{coorte} daquele período. Por exemplo, a segunda coorte é composta pelos calouros do período 2, $A^{\text{cal}(2)}$.
 \begin{equation}
-    A^{(t)}_\text{cal} = \{a \in A^{(t)} \mid T_a = t\}
+    \exists! t \in \mathbb{N}^*_{\leq |T|} : a \in A_{\text{cal}}^{(t)}
+    \quad \forall a \in A
 \end{equation}
 
-O aluno é jubilado quando não consegue concluir o curso antes do tempo máximo de permanência, denotado por $j \in \mathbb{N}^*$:
+Todas as coortes possuem a mesma quantidade de alunos:
 \begin{equation}
-    T^{\prime}_a - T_a \leq j \quad \forall a \in A
+    |A_{\text{cal}}^{(t)}| = \frac{|A|}{|T|}
+    \quad \forall t \in \mathbb{N}^*_{\leq |T|}
 \end{equation}
 
-Enquanto $t$ representa o período global da simulação, a variável $t_a \in \mathbb{N}^{*}_{\leq j}$, por sua vez, representa o período local de cada aluno ativo, isto é, a quantidade de períodos letivos em que esteve matriculado na universidade. Por exemplo, para os calouros, $t_a = 1$:
+A coorte do aluno é denotada por $G_a \in \mathbb{N}^*$:
 \begin{equation}
-    t_a = 1 + t - T_a \quad \forall a \in A^{(t)}
+    G_a = t \iff a \in A_{\text{cal}}^{(t)}
+    \quad \forall a \in A
 \end{equation}
 
-O ingresso é contínuo: uma quantidade fixa de alunos entra em todo período letivo, inclusive nos períodos finais, nos quais ninguém mais chega a concluir. A simulação é dividida em duas fases, e mede \textbf{uma única coorte}.
-
-Os primeiros $j$ períodos constituem o \textbf{aquecimento}: são simulados integralmente, com o mesmo mecanismo, porém ficam fora da medição. A \textbf{observação} começa em $t = j$, quando a coorte medida ingressa, e termina quando o último membro dela conclui ou é jubilado, do que decorre o horizonte:
+A \textbf{idade} do aluno na universidade é denotada por $g_a^{(t)} \in \mathbb{N}^*$:
 \begin{equation}
-    |\mathcal{L}| = 2j - 1
+    g_a^{(t)} = 1 + t - G_a
+    \quad \forall a \in A^{(t)}
 \end{equation}
-
-O aquecimento é igual ao tempo máximo de permanência, e não é um valor livre. Com ingresso de $N$ alunos por período e permanência máxima $j$, no período $t$ estão matriculadas as coortes que ingressaram em $t, t-1, \dots, t-j+1$; antes de $t = j$ nenhuma coorte é antiga o bastante para sair, de modo que a população cresce $N$ a cada período. A partir de $t = j$ entra uma coorte e sai outra, e a população estabiliza-se em exatamente $N \cdot j$:
 \begin{equation}
-    \left| A^{(t)} \right| \leq N \cdot \min(t, j)
-    \quad \forall t \in \{1, \dots, |\mathcal{L}|\}
+    g_a^{(t)} > 1 \iff a \in A^{(t - 1)}
+    \quad \forall a \in A^{(t)}
 \end{equation}
 
-Medir antes disso seria medir o regime transitório em que a universidade ainda se enche, e não o estado estacionário. A distinção não é cosmética: as métricas de alocação são sensíveis ao tamanho da população que disputa as mesmas vagas, e uma curva ao longo de um horizonte que ainda cresce mostra o enchimento da universidade em vez do comportamento do mecanismo. O jubilamento, além de regra institucional, é o que faz o estado estacionário existir, pois com ingresso contínuo e sem prazo de permanência a população só deixaria de crescer se todos os alunos concluíssem em tempo esperado finito, o que não se pode supor num cenário de escassez.
+O aluno é \textbf{jubilado} quando não consegue concluir o curso antes do tempo máximo de permanência, denotado por $j \in \mathbb{N}^*$:
+\begin{equation}
+    1 \leq g_a^{(t)} \leq j
+    \quad \forall a \in A^{(t)}
+\end{equation}
 
-Medir uma coorte única, e não uma janela de períodos, é o que torna as séries \textbf{longitudinais}. Com várias coortes medidas, um mesmo período contém calouros e veteranos, e a série resultante é um corte transversal da universidade; um corte transversal não exibe efeito cumulativo, que é divergência progressiva das mesmas pessoas. Com uma coorte, o $k$-ésimo período da medição é o $k$-ésimo período de todo estudante medido, e a série passa a ser trajetória. Pelo mesmo motivo, o índice de equidade sobre a coorte mensura a desigualdade entre quem ingressou junto, em vez de confundir progressão com desigualdade.
+O subconjunto dos alunos que já concluíram o curso é denotado por $A_\text{fim}^{(t)} \subseteq A \setminus A^{(t)}$, e não inclui os jubilados.
 
-O ingresso permanece ativo até o fim do horizonte porque, do contrário, a coorte medida viveria numa universidade em esvaziamento, e a satisfação das idades mais velhas sairia inflada por uma folga que o mecanismo não produziu. As coortes que ingressam depois da medida não chegam a concluir e não são medidas: elas existem para manter a concorrência estacionária.
+\subsubsection{Fases da simulação}
 
-Vale ressaltar o preço dessa escolha: conforme a coorte envelhece, quem concluiu ou foi jubilado sai da amostra, de modo que uma métrica que sobe pode estar subindo porque os estudantes com pior desempenho saíram. Por esse motivo, cada série é publicada ao lado da contagem de sobreviventes.
+A simulação é dividida em três fases: pré-população, observação e finalização. 
 
-\subsection{Notas e retorno de créditos}
+Enquanto $t < j$, os períodos constituem a primeira fase, a \textbf{pré-população}: são simulados normalmente, porém ficam fora das medições. A razão por trás disso é que as primeiras $j - 1$ coortes de alunos ingressam em uma universidade ainda não totalmente preenchida, o que enviesaria os resultados: por exemplo, a primeira coorte da simulação teria uma vantagem irreprodutível pelas coortes subsequentes, pois ingressou em uma universidade com zero alunos. 
+
+O teto máximo de alunos matrículados, por consequência do fluxo de alunos, dá-se por:
+\begin{equation}
+    |A^{(t)}| \leq |A| \cdot \frac{t}{|T|}
+    \quad \forall t \in \mathbb{N}^*_{\leq |T|} : t < j
+\end{equation}
+
+A partir do período $j$, este teto para de crescer ao longo dos períodos e estabiliza-se em uma constante, pois o jubilamento garante que a coorte $t - j$ e todas as anteriores já saíram completamente.
+\begin{equation}
+    |A^{(t)}| \leq |A| \cdot \frac{j}{|T|}
+    \quad \forall t \in \mathbb{N}^*_{\leq |T|} : t \geq j
+\end{equation}
+
+A segunda fase, a \textbf{observação}, portanto, começa em $t = j$; a partir deste período, um total de $m \in \mathbb{N}^*$ coortes passam a ser medidas. Os alunos pertencentes a essas $m$ cortes são agrupados no subconjunto $A_\text{obs} \subseteq A$, dos alunos observados.
+\begin{equation}
+    A_\text{obs} = \bigcup_{t = j}^{j + m - 1} A_\text{cal}^{(t)}
+\end{equation}
+
+A partir do período $t = j + m$, a simulação entra na terceira e última fase, a \textbf{finalização}; as novas coortes não são medidas, apenas as que entraram na fase anterior. Quando não resta mais alunos observados na universidade, a simulação se encerra.
+\begin{equation}
+    A_\text{obs} \cap A^{(t)} \neq \emptyset 
+    \quad \forall t \in \mathbb{N}^*_{\leq |T|} : t \geq j
+\end{equation}
+\begin{equation}
+    j \leq |T| \leq 2 \cdot (j - 1) + m
+\end{equation}
+
+\subsection{Desempenho acadêmico}
+
+\subsubsection{Notas}
 
 Ao final de cada período, os alunos recebem notas entre 0 e 10 nas disciplinas cursadas, expressas pela matriz $n^{(t)}$, onde cada elemento, $n_{a, X}^{(t)} \in \{\frac{k}{10} \mid k \in \mathbb{N}_{\leq100}\}$, representa a nota obtida pelo aluno $a$ na disciplina $X$ no período $t$. Se o aluno não cursou a disciplina, a nota é considerada zero por padrão. 
 
@@ -533,18 +578,22 @@ A partir de $n^{(t)}$, cria-se a matriz $n^{[\max](t)}$, que indica a maior nota
     \quad \forall a \in A^{(t)}, \forall X \in M
 \end{equation}
 
-Se um aluno obtém uma nota igual ou superior ao limiar de aprovação, $n_\text{apr} \in \{\frac{k}{10} \mid k \in \mathbb{N}^*_{\leq100}\}$, ele é considerado aprovado na disciplina. Isso é representado pelo conjunto das disciplinas aprovadas de cada aluno, $H^{(t)}_a \subseteq M$:
+Denota-se por $H_a^{(t)} \subseteq M$ o conjunto das \textbf{disciplinas cursadas} pelo aluno até o período $t$. Se um aluno obtém uma nota igual ou superior ao limiar de aprovação, $n_\text{apr} \in \{\frac{k}{10} \mid k \in \mathbb{N}^*_{\leq100}\}$, ele é considerado aprovado na disciplina. Isso é representado pelo conjunto das disciplinas aprovadas de cada aluno, $H_a^{[\text{apr}](t)} \subseteq H_a^{(t)}$:
 \begin{equation}
-    H^{(t)}_a = \{X \in M \mid n^{[\max](t)}_{a, X} \geq n_\text{apr} \}
+    H_a^{[\text{apr}](t)} = \{X \in H_a^{(t)} \mid n^{[\max](t)}_{a, X} \geq n_\text{apr} \}
     \quad
     \forall (a, X) \in A^{(t)} \times M
 \end{equation}
 
 Por consequência, dá-se que o conjunto das aprovadas de um aluno nunca perde elementos no decorrer dos períodos:
 \begin{equation}
-    X \in H^{(t)}_a \implies X \in H^{(t + 1)}_a 
+    X \in H_a^{[\text{apr}](t)} \implies X \in H_a^{[\text{apr}](t + 1)} 
     \quad \forall X \in M, \forall a \in A^{(t)}
 \end{equation}
+
+\textbf{[TO-DO: Talvez mover a equação do CR para aqui]}
+
+\subsubsection{Retorno de créditos}
 
 Cada disciplina cursada retorna uma quantidade de créditos, $\gamma_{a, x}^{(t)} \in \mathbb{N}$, definida em função do preço pago e da nota obtida:
 \begin{equation} \label{eq:retorno}
@@ -552,8 +601,8 @@ Cada disciplina cursada retorna uma quantidade de créditos, $\gamma_{a, x}^{(t)
 \quad
 \forall a \in A^{(t)}, \forall x \in X, \forall X \in M
 \end{equation}
-ä
-O fator $2$ torna o retorno simétrico nos extremos: o estudante que investe $\delta_{a, x}$ créditos numa vaga perde exatamente esse valor no pior caso, em que obtém nota mínima ou exclui a disciplina, e ganha exatamente esse valor no melhor, em que obtém nota máxima. Nenhum outro fator apresenta tal propriedade. Como consequência, o ponto neutro da conta é a nota $5$, que coincide com o limiar de aprovação adotado.
+
+O coeficiente $2$ torna o retorno simétrico nos extremos: o estudante que investe $\delta_{a, x}$ créditos numa vaga perde exatamente esse valor no pior caso, em que obtém nota mínima, e ganha exatamente esse valor no melhor, em que obtém nota máxima. Nenhum outro coeficiente apresenta tal propriedade.
 
 O retorno total de créditos, $\Gamma_{a}^{(t)}$, é dado por:
 \begin{equation}
@@ -561,6 +610,8 @@ O retorno total de créditos, $\Gamma_{a}^{(t)}$, é dado por:
 \quad
 \forall a \in A^{(t)}
 \end{equation}
+
+\subsubsection{Orçamento mínimo e máximo}
 
 Ao início de cada próximo período letivo, o orçamento restante do período anterior será somado ao retorno total de crédtios. Para garantir que os alunos nunca fiquem com orçamento zerado (o que os impediriam de solicitar vagas), o orçamento inicial de cada período é sempre igual ou superior a $C_{\min} \in \mathbb{N}^*$; e para evitar acúmulo excessivo de créditos, o orçamento nunca pode superar $C_{\max} \in \mathbb{N}^*$:
 \begin{equation}\label{creditos_inicio_semestre}
@@ -570,11 +621,13 @@ Ao início de cada próximo período letivo, o orçamento restante do período a
 \end{aligned}
 \end{equation}
 
+\textbf{[TO-DO: Talvez falar sobre a explosão de complexidade quando o máximo não existe ou é muito permissivo]}
+
 No primeiro período matriculado de cada aluno, seu orçamento inicial é $C_{\min}$:
 \begin{equation}
 C_a^{(t, 1)} = C_{\min}
 \quad
-\forall a \in A^{(t)}_\text{cal}
+\forall a \in A_{\text{cal}}^{(t)}
 \end{equation}
 
 
@@ -603,9 +656,9 @@ Cada disciplina, $X \in M$, é composta por suas turmas, $x \in X$. Por razões 
 
 O estudante precisa ser aprovado em todas as disciplinas obrigatórias e em uma carga horária total mínima de optativas, denotada por $W_\text{opt}$, para concluir o curso e, consequentemente, sair da universidade no período seguinte:
 \begin{equation} \label{eq:conclusao}
-M_\text{obg} \subseteq H_a^{(t)} 
-\land \sum_{X \in M_\text{opt} \cup H_a^{(t)}} w_{X} \geq W_\text{opt} 
-\implies t + 1 = T^{\prime}_a
+M_\text{obg} \subseteq H_a^{[\text{apr}](t)} 
+\land \sum_{X \in M_\text{opt} \cup H_a^{[\text{apr}](t)}} w_{X} \geq W_\text{opt} 
+\implies a \in A_\text{fim}^{(t + 1)}
 \quad \forall a \in A^{(t)}
 \end{equation}
 
@@ -625,14 +678,16 @@ Denomina-se \textbf{disciplina elegível} toda aquela na qual o estudante está 
 Quando o aluno já foi aprovado em uma disciplina, ela torna-se inelegível para os próximos períodos:
 \begin{equation}
     X \notin M_a^{(t + 1)} 
-    \quad \forall a \in A^{(t)}, \forall X \in H_a^{(t)}
+    \quad \forall a \in A^{(t)}, \forall X \in H_a^{[\text{apr}](t)}
 \end{equation}
 
 Quando o aluno cumpre a carga horária optativa exigida para a conclusão, todas as disciplinas optativas tornam-se inelegíveis nos períodos subsequentes:
 \begin{equation}
-    \sum_{X \in M_\text{opt} \cap H_a^{(t)}} w_{X} \geq W_\text{opt} \implies M_\text{opt} \cap M_a^{(t + 1)} = \emptyset
+    \sum_{X \in M_\text{opt} \cap H_a^{[\text{apr}](t)}} w_{X} \geq W_\text{opt} \implies M_\text{opt} \cap M_a^{(t + 1)} = \emptyset
     \quad \forall a \in A^{(t)}, \forall X \in M
 \end{equation}
+
+Denomina-se \textbf{turma elegível} toda turma das disciplinas elegíveis que ainda possui ao menos uma vaga restante, e que não está bloqueada por razões de exclusão mútua (conforme as equações \ref{bens-esgotados} e \ref{exclusao-mutua-entre-rodadas}).
 
 \subsubsection{Pré-requisitos e pós-requisitos}
 
@@ -643,7 +698,7 @@ Uma disciplina não pode ser pré-requisito de si mesma.
     X \notin \mathrm{pre}(X) \quad \forall X \in M
 \end{equation}
 
-A função gera um fecho transitivo.
+A função gera um fecho transitivo dos pré-requisitos.
 \begin{equation}
      \mathrm{pre}(X) \subset \mathrm{pre}(Y) \quad \forall X, Y \in M : X \in  \mathrm{pre}(Y)
 \end{equation}
@@ -655,7 +710,7 @@ Toda disciplina possui ao menos uma disciplina sem pré-requisitos em sua cadeia
 
 Disciplinas com pré-requisitos só tornam-se elegíveis uma vez que o aluno é aprovado em todos eles.
 \begin{equation}
-    \exists Y \in \mathrm{pre}(X) : Y \notin H^{(t - 1)}_a
+    \exists Y \in \mathrm{pre}(X) : Y \notin H^{\text{[apr]}(t - 1)}_a
     \implies x \notin M_a^{(t)}
     \quad \forall X, Y \in M, \forall x \in X, \forall a \in A^{(t)}
 \end{equation}
@@ -669,14 +724,14 @@ A função $\mathrm{pos}: M \xrightarrow{} \mathcal{P}(M)$, por sua vez, obtém 
 Ambas as funções podem ser estendidas para conjuntos de múltiplas disciplinas a partir da seguinte propriedade distributiva definida sobre o operador de união:
 \begin{equation}
     \mathrm{pre}(X \cup Y) = \mathrm{pre}(X) \cup \mathrm{pre}(Y)
-    \quad \forall X, Y \in M
+    \quad \forall X, Y \in \mathcal{P}(M)
 \end{equation}
 \begin{equation}
     \mathrm{pos}(X \cup Y) = \mathrm{pos}(X) \cup \mathrm{pos}(Y)
-    \quad \forall X, Y \in M
+    \quad \forall X, Y \in \mathcal{P}(M)
 \end{equation}
 
-Disciplinas optativas não possuirão pré-requisitos na grade da simulação:
+Disciplinas optativas não possuem pré-requisitos na grade da simulação:
 \begin{equation}
     \mathrm{pre}(X) = \emptyset \quad \forall X \in M_\text{opt} 
 \end{equation}
@@ -694,45 +749,33 @@ Para as disciplinas obrigatórias, o nível da disciplina, denotado pela funçã
 
 \subsubsection{Disciplinas de entrada}
 
-Dentre as disciplinas obrigatórias, haverá disciplinas de entrada, representadas pelo subconjunto $M_\text{cal} \subseteq \{X \in M_\text{obg} \mid \mathrm{niv}(X) = 1\}$. Os calouros de cada período recebem vagas garantidas nestas disciplinas:
-\begin{equation}
+Dentre as disciplinas obrigatórias, haverá as \textbf{disciplinas de entrada}, representadas pelo subconjunto $M_\text{cal} \subseteq \{X \in M_\text{obg} \mid \mathrm{niv}(X) = 1\}$. Os calouros de cada período recebem vagas garantidas nestas disciplinas:
+\begin{equation} \label{eq:vaga-garantida}
     \exists! x \in X : z^{(t, 1)}_{a, x} = 1
-    \quad \forall a \in A^{(t)}_\text{cal}, \forall  X \in M_\text{cal}
+    \quad \forall a \in A_{\text{cal}}^{(t)}, \forall  X \in M_\text{cal}
 \end{equation}
 
-A vaga garantida é contabilizada na própria oferta da turma, $q_x$, e a única diferença em relação às demais é entrar na primeira rodada com $z^{(t, 1)}_{a, x} = 1$ fixado. Como o mecanismo não aloca bem que não tenha sido solicitado, o sistema lança em nome do calouro, em cada vaga garantida, a divisão inteira do seu orçamento inicial entre as disciplinas de entrada:
+A vaga garantida é contabilizada na própria oferta da turma, $q_x$, e a única diferença em relação às demais é entrar na primeira rodada com $z^{(t, 1)}_{a, x} = 1$ fixado. Como o mecanismo não aloca itens não solicitados, o sistema lança em nome do calouro, em cada vaga garantida, a divisão inteira do seu orçamento inicial entre as disciplinas de entrada:
 \begin{equation} \label{eq:lance-de-entrada}
     c_{a, x}^{(t, 1)} = \left\lfloor \frac{C_{\min}}{\left| M_\text{cal} \right|} \right\rfloor
-    \quad \forall a \in A^{(t)}_\text{cal},
+    \quad \forall a \in A_{\text{cal}}^{(t)},
     \forall x \in B : z^{(t, 1)}_{a, x} = 1
 \end{equation}
 
-O resto da divisão permanece no saldo, ao passo que na ordenação por CR, onde não há crédito a lançar, registra-se a solicitação sem valor associado. É este lance que dá preço pago à vaga de entrada, sem o qual o retorno de créditos da equação \eqref{eq:retorno} não teria sobre o que incidir no primeiro período do estudante.
+O resto da divisão permanece no saldo, e pode ser usado pelo calouro para solicitar outras disciplinas além das de entrada.
 
-Determina-se, por fim, o \textbf{ingresso por turma de entrada}, $q^\text{cal} \in \mathbb{N}^*$, do qual decorre o tamanho da coorte:
-\begin{equation} \label{eq:coorte}
-    \left| A^{(t)}_\text{cal} \right| = q^\text{cal} \cdot \left| X \right|
-    \quad \forall X \in M_\text{cal}
-\end{equation}
-\begin{equation} \label{eq:vagas-de-entrada}
-    q_x \geq q^\text{cal}
-    \quad \forall X \in M_\text{cal}, \forall x \in X
-\end{equation}
-
-A equação \eqref{eq:coorte} exige que todas as disciplinas de entrada tenham o mesmo número de turmas, visto que, do contrário, cada uma delas implicaria uma coorte de tamanho distinto. A restrição \eqref{eq:vagas-de-entrada}, por sua vez, é o que torna a garantia exequível, dado que a matrícula garantida não escolhe quem a recebe.
-
-A garantia vale somente no ingresso: o estudante que reprova uma disciplina de entrada volta a disputá-la como qualquer outra. Por consequência, $q_x = q^\text{cal}$ numa turma de entrada implica que o reprovado jamais tornará a cursá-la, o que é configuração admissível, porém indesejável.
+\textbf{[TO-DO: Averigurar a afirmação acima, e ver se no sistema de CR os calouros também conseguem solicitar outras matérias]}
 
 \subsubsection{Horários}
 
-A grade de horários, por sua vez, é igualitária, isto é, as turmas são distribuídas igualmente entre os horários existentes:
+As turmas da grade são distribuídas igualmente entre os horários existentes:
 \begin{equation}
     \left||Q_1| - |Q_2|\right| \leq 1 \quad \forall Q_1, Q_2 \in Q
 \end{equation}
 
-Além disso, para todos os níveis da grade obrigatória, há ao menos uma combinação de turmas de disciplinas distintas sem choque de horários; ou seja, a distribuição de horários nunca impede, por si somente, que um estudante curse todas as disciplinas de um nível no mesmo período.
+Para todos os níveis da grade obrigatória, há ao menos uma combinação de turmas de disciplinas distintas sem choque de horários; ou seja, a distribuição de horários nunca impede, por si somente, que um estudante curse todas as disciplinas de um nível no mesmo período.
 \begin{equation}
-    \exists x \in X, y \in Y : \left(\nexists Q_1 \in Q : \{x, y\} \subseteq Q_1 \right)
+    \exists x \in X : \left(\nexists y \in Y : \left(\exists Q_1 \in Q : \{x, y\} \subseteq Q_1 \right)\right)
     \quad \forall X, Y \in M_\text{obg} : \mathrm{niv}(X) = \mathrm{niv}(Y)
 \end{equation}
 
@@ -742,6 +785,8 @@ A carga horária máxima também não impede, por si somente, que um estudante c
     \quad \forall a \in A, \forall k \in \mathbb{N^*}
 \end{equation}
 
+Estas restrições existem para garantir que as regras da universidade não acabem impedindo o estudante de percorrer o "caminho ideal", que consiste em cursar todas as obrigatórias de um nível por período letivo.
+
 \section{Simulação do comportamento dos estudantes}
 
 \subsection{Comportamento ex-ante}
@@ -749,19 +794,26 @@ A carga horária máxima também não impede, por si somente, que um estudante c
 \subsubsection{Interesse}
 \label{sec:interesse}
 
-O comportamento dos alunos \textit{ex-ante}, isto é, anterior ao término das alocações, é governado primariamente por duas matrizes sorteadas. A primeira, $I^{(t)}$, representa o interesse dos alunos nas \textbf{disciplinas}: cada elemento $I^{(t)}_{a, X} \in \mathbb{R}_{>0}$ é a intensidade do interesse do aluno $a$ pela matéria $X$ no período $t$. A segunda, $h^{(t)}$, representa o interesse pelos \textbf{horários}: cada elemento $h^{(t)}_{a, Q_j} \in \mathbb{R}_{>0}$ é o quanto o aluno aprecia o horário $Q_j \in Q$.
+\textbf{[TO-DO: Melhorar notação para os elementos do conjunto de horários]}
 
-O \textbf{interesse pela turma} é o produto dos dois. Denotando por $\mathrm{hor}(x) \in Q$ o horário em que a turma $x$ é ofertada, tem-se que:
+O comportamento dos alunos \textit{ex-ante}, isto é, anterior ao término das alocações, é governado primariamente por duas matrizes sorteadas. A primeira, $I^{(t)}$, representa o interesse dos alunos pelas \textbf{disciplinas}: cada elemento $I^{(t)}_{a, X} \in \mathbb{R}_{>0}$ é a intensidade do interesse do aluno $a$ pela disciplina $X$ no período $t$. A segunda, $h^{(t)}$, representa o interesse pelos \textbf{horários}: cada elemento $h^{(t)}_{a, Q_1} \in \mathbb{R}_{>0}$ é o quanto o aluno aprecia o horário $Q_1 \in Q$.
+
+O \textbf{interesse pela turma}, por sua vez, é definido pelo produto dos dois.
 \begin{equation} \label{eq:interesse-turma}
-    i^{(t)}_{a, x} = I^{(t)}_{a, X} \cdot h^{(t)}_{a, \mathrm{hor}(x)}
-    \quad \forall X \in M, \forall x \in X
+    i^{(t)}_{a, x} = I^{(t)}_{a, X} \cdot h^{(t)}_{a, Q_1}
+    \quad \forall X \in M, \forall Q_1 \in Q, \forall x \in X \cap Q_1
 \end{equation}
 
-Dado que o fator da matéria é comum a todas as turmas de $X$, o que distingue uma turma da outra para o aluno é exclusivamente o horário dela. Essa construção faz emergir a preferência de rotina sem que seja preciso declarar turnos: quem desgosta de um horário desgosta dele em toda disciplina, pois o fator de horário é compartilhado por toda a grade.
+Dado que o fator da disciplina é comum a todas as turmas de $X$, o que distingue uma turma da outra para o aluno é o horário dela, que, conforme definido na equação \ref{disciplina-horario-define-turma}, é único entre as turmas da disciplina. Essa construção visa emular os dois principais fatores que geralmente influenciam a escolha de matrícula dos alunos nos cenários reais. \cite{???}
+
+O interesse do horário favorito do aluno é denotado por $h^{[\max](t)}_{a} \in \mathbb{R}_{>0}$:
+\begin{equation}
+    h^{[\max](t)}_{a} = \max_{Q_1 \in Q} h^{(t)}_{a, Q_1}
+\end{equation}
 
 \subsubsection{Utilidade}
 
-A partir dos valores da matriz de interesses em disciplinas, $I^{(t)}$, e das disciplinas elegíveis, $M_a^{(t)}$, constroi-se a matriz de utilidade das disciplinas, $U^{(t)} \in [0, 1]^{|A| \times |M|}$, na qual todas as suas linhas somam 1 (para fins de normalização de escala dos valores), e as disciplinas inelegíveis têm utilidade nula. Na construção desta matriz, o valor numérico do interesse por uma disciplina inelegível é herdado por seus pré-requisitos elegíveis, repartido igualmente entre eles; ou seja, disciplinas que desbloqueiam muitas outras tendem a ter maior utilidade para o aluno.
+A partir dos valores da matriz de interesses em disciplinas, $I^{(t)}$, e das disciplinas elegíveis, $M_a^{(t)}$, constroi-se a matriz de \textbf{utilidade das disciplinas}, $U^{(t)} \in [0, 1]^{|A| \times |M|}$, na qual todas as suas linhas somam 1 (para fins de normalização de escala dos valores), e as disciplinas inelegíveis têm utilidade nula. Na construção desta matriz, o valor numérico do interesse por uma disciplina inelegível é herdado por seus pré-requisitos elegíveis, repartido igualmente entre eles; ou seja, disciplinas que desbloqueiam muitas outras tendem a ter maior utilidade para o aluno.
 \begin{equation}
     \sum_{X \in M} U_{a, X}^{(t)} = 1
     \quad \forall{a \in A^{(t)}}
@@ -784,13 +836,14 @@ A partir dos valores da matriz de interesses em disciplinas, $I^{(t)}$, e das di
     \forall a \in A^{(t)}, \forall X \in M_a^{(t)}
 \end{equation}
 
-Com base em $U^{(t)}$, a matriz de utilidades de turmas, $u^{(t)}$, é construída repartindo a utilidade da disciplina pelo interesse do aluno nos horários das turmas dela, tomado relativamente ao melhor horário dele:
+Com base em $U^{(t)}$, a matriz de \textbf{utilidade das turmas}, $u^{(t)}$, é construída repartindo a utilidade da disciplina pelo interesse do aluno nos horários das turmas dela, tomado relativamente ao horário favorito do aluno:
 \begin{equation}
-    u_{a, x}^{(t)} = U_{a, X}^{(t)} \cdot \frac{h_{a, \mathrm{hor}(x)}^{(t)}}{\max_{Q_j \in Q} h_{a, Q_j}^{(t)}}
-    \quad \forall a \in A^{(t)}, \forall X \in M, \forall x \in X
+    u_{a, x}^{(t)} = U_{a, X}^{(t)} \cdot \frac{h_{a, Q_1}^{(t)}}
+    {h^{[\max](t)}_{a}}
+    \quad \forall X \in M, \forall Q_1 \in Q, \forall x \in X \cap Q_1
 \end{equation}
 
-O denominador é o melhor horário \textbf{do aluno}, e não o melhor horário em que $X$ é ofertada. A escolha é deliberada: assim o fator fica comparável entre períodos, visto que o melhor horário é propriedade do gosto dele e não da oferta daquele semestre. Com o máximo tomado por disciplina, a mesma turma valeria coisas diferentes em semestres distintos sem que o gosto houvesse mudado.
+% O denominador é o melhor horário do aluno, não o melhor horário em que $X$ é ofertada. A escolha é deliberada: assim o fator fica comparável entre períodos, visto que o melhor horário é propriedade do gosto dele e não da oferta do período. Com o máximo tomado por disciplina, a mesma turma valeria números diferentes em semestres distintos sem que o gosto houvesse necessariamente mudado.
 
 Por consequência, dá-se que:
 \begin{equation}
@@ -798,9 +851,9 @@ Por consequência, dá-se que:
     \quad \forall a \in A^{(t)}, \forall X \in M, \forall x \in X
 \end{equation}
 
-A igualdade vale apenas para a turma que cai no horário favorito do aluno. Por isso a soma das melhores turmas de cada disciplina elegível é, no máximo, 1, e alcança esse teto somente para quem encontra toda disciplina elegível ofertada no horário que mais aprecia.
+A motivação por trás deste método de construção se dá pelo fato de que, como não é possível ao aluno obter múltiplas turmas de uma mesma disciplina, a utilidade máxima obtível de cada disciplina é equivalente à utilidade de obter uma turma dela no horário favorito dele, o melhor caso possível.
 
-A motivação por trás desse método de construção se dá pelo fato de que, como não é possível ao aluno obter múltiplas turmas de uma mesma disciplina, a utilidade máxima obtível de cada disciplina é equivalente à utilidade da turma dela no melhor horário dele.
+\textbf{[TO-DO: Reformular a tabela 3 para incluir coluna de horário Q]}
 
 \begin{table}[htbp]
 \centering
@@ -808,7 +861,7 @@ A motivação por trás desse método de construção se dá pelo fato de que, c
 \label{tab:exemplo-utilidade}
 \begin{tabular}{lcccc}
 \toprule
-\textbf{Disciplina} & $\mathrm{pre}(X)$ & $I_{a, X}^{(t)}$ &  $U_{a, X}^{(t)}$ & $u_{a, x}^{(t)}$ \\
+X & $\mathrm{pre}(X)$ & $I_{a, X}^{(t)}$ &  $U_{a, X}^{(t)}$ & $u_{a, x}^{(t)}$ \\
 \midrule
 $A$ & $\emptyset$ & 3 & $\left(3 + \frac{I_{a, C}}{2} \right)\div 10 = 0,4$ & 0,4; 0,2 \\
 $B$ & $\emptyset$ & 3 & $\left(3 + \frac{I_{a, C}}{2} + \frac{I_{a, D}}{1}\right) \div 10 = 0,6$ & 0,6; 0,3 \\
@@ -824,10 +877,9 @@ Soma & & 10 & 1 & \\
 
 Os lances dados pelos alunos em suas solicitações são definidos através da resolução local de um subproblema da mochila, mais especificamente, uma \textbf{Mochila Côncava}, na qual é possível alocar múltiplas unidades dos itens a um mesmo recipiente, com ganho decrescente a cada unidade adicional. O orçamento, $C_a^{(t, r)}$, atua como capacidade, cada crédito tem peso $1$, e o ganho de investir o $k$-ésimo crédito em uma disciplina decresce com $k$, emulando o fenômeno da utilidade marginal decrescente \cite{???}: o primeiro crédito é o que mais compra chance de vaga (é a diferença entre ter e não ter chances, pois é o mínimo necessário para solicitar a vaga), e quanto mais créditos o aluno já tem investidos, acrescentar um tende a aumentar cada vez menos as suas chances.
 
-A repartição dos créditos ocorre em dois níveis. No primeiro, sobre as disciplinas elegíveis, decide-se quantos créditos cada disciplina receberá no total, $c_{a, X}^{(t, r)}$. O algoritmo da mochila usará como ganho a utilidade da disciplina, $U_{a, X}^{(t)}$, dividida por quantos créditos ela terá no total se o aluno investir mais um: o ganho de investir o primeiro crédito é $U_{a, X}^{(t)}$, o do segundo, $\frac{U_{a, X}^{(t)}}{2}$, o do terceiro, $\frac{U_{a, X}^{(t)}}{3}$, por diante; ou seja, o ganho sofre um decaimento hiperbólico em função de cada crédito adicional investido. $\frac{1}{k}$ foi escolhida como função de decaimento para que os créditos investidos reflitam aproximadamente as mesmas proporções das utilidades.
+A repartição dos créditos ocorre em dois níveis. No primeiro, sobre as disciplinas elegíveis, decide-se quantos créditos cada disciplina receberá no total, $c_{a, X}^{(t, r)}$. O algoritmo da mochila usará como ganho a maior utilidade dentre as turmas obtíveis da disciplina, denotada por $u_{a, X}^{[\max](t)}$, dividida por quantos créditos ela terá no total se o aluno investir mais um: o ganho de investir o primeiro crédito é $u_{a, X}^{[\max](t)}$, o do segundo, $\frac{u_{a, X}^{[\max](t)}}{2}$, o do terceiro, $\frac{u_{a, X}^{[\max](t)}}{3}$, por diante; ou seja, o ganho sofre um decaimento hiperbólico em função de cada crédito adicional investido. $\frac{1}{k}$ foi escolhida como função de decaimento para que os créditos investidos reflitam aproximadamente as mesmas proporções das utilidades.
 
-No segundo nível, uma vez por disciplina, o mesmo algoritmo reparte esses créditos entre as turmas dela, usando a utilidade da turma, $u_{a, x}^{(t)}$, no lugar da utilidade da disciplina, e $c_{a, X}^{(t, r)}$ no lugar do orçamento geral, $C_a^{(t, r)}$. A divisão em dois níveis é implementada para evitar que disciplinas concentrem mais créditos que outras apenas por terem mais turmas.
-
+No segundo nível, uma vez por disciplina, o mesmo algoritmo reparte esses créditos entre as turmas dela, usando a utilidade de cada turma, $u_{a, x}^{(t)}$, como numerador da função de decaimento do ganho, e $c_{a, X}^{(t, r)}$ no lugar do orçamento geral, $C_a^{(t, r)}$. A divisão em dois níveis é implementada para evitar que disciplinas concentrem mais créditos que outras apenas por terem mais turmas.
 \begin{equation}
     c_{a, X}^{(t, r)} = \sum_{x \in X} c_{a, x}^{(t, r)}
     \quad \forall X \in M, \forall a \in A^{(t)}
@@ -835,7 +887,7 @@ No segundo nível, uma vez por disciplina, o mesmo algoritmo reparte esses créd
 
 \subsubsection{Seletividade}
 
-A quantidade de disciplinas solicitadas é limitada pela \textbf{seletividade} do estudante no período, denotada por $S_a^{(t)} \in \mathbb{R}_{\geq 0}$. Ela representa o valor da opção externa do agente (o seu interesse em não cursar disciplinas), e dela deriva-se a \textbf{utilidade de reserva}\cite{???} do período, $s_a^{(t)} \in [0, 1]$, pelo seu valor relativo ao interesse total das disciplinas elegíveis:
+A quantidade de disciplinas solicitadas é limitada pela \textbf{seletividade} do estudante no período, denotada por $S_a^{(t)} \in \mathbb{R}_{> 0}$. Ela representa o valor da opção externa do agente (o seu interesse em não cursar disciplinas), e dela deriva-se a \textbf{utilidade de reserva}\cite{???} do período, $s_a^{(t)} \in [0, 1]$, pelo seu valor relativo ao interesse total das disciplinas elegíveis:
 \begin{equation}
     s_a^{(t)} = \frac{S_a^{(t)}}{S_a^{(t)} + \sum_{X \in M_a^{(t)}} I_{a, X}^{(t)}}
     \quad \forall a \in A^{(t)}
@@ -843,110 +895,129 @@ A quantidade de disciplinas solicitadas é limitada pela \textbf{seletividade} d
 
 A utilidade de reserva atua como ganho mínimo exigido de cada crédito investido: o estudante só solicita a turma $x$ se $u_{a, x}^{(t)} \geq s_a^{(t)}$, e só investe nela o $k$-ésimo crédito se $\frac{u_{a, x}^{(t)}}{k} \geq s_a^{(t)}$. Por consequência, a partir da seletividade, emerge o comportamento de poupança de créditos: alunos com maior seletividade tenderão a poupar mais créditos que os seus colegas que possuem menor seletividade.
 
-Vale ressaltar que a seletividade entra tanto no numerador quanto no denominador do cálculo da utilidade de reserva para mantê-la na mesma escala que as demais utilidades (das turmas e das disciplinas), isto é, entre $0$ e $1$. Sem essa suavização, valores de $s_a^{(t)}$ acima de $1$ seriam possíveis e degenerariam o sistema causando situações recorrentes nas quais alunos não solicitam nenhuma vaga, até mesmo quando só possuem uma única disciplina elegível, que necessariamente teria utilidade $1$, o máximo possível.
+Vale ressaltar que a seletividade entra tanto no numerador quanto no denominador do cálculo da utilidade de reserva para mantê-la na mesma escala que as demais utilidades (das turmas e das disciplinas): entre $0$ e $1$. Sem essa suavização, valores de $s_a^{(t)}$ acima de $1$ seriam possíveis e degenerariam o sistema causando situações recorrentes nas quais alunos não solicitam nenhuma vaga, até mesmo quando só possuem uma única disciplina elegível, que necessariamente teria utilidade $1$, o máximo possível.
 
 \subsection{Comportamento ex-post}
 
 Encerradas as rodadas de alocação do período, entra-se na fase \textit{ex-post} do mecanismo. 
 
-\subsubsection{Exclusão}
-O estudante não necessariamente cursa tudo que obteve. A \textbf{disponibilidade} de cada aluno, $W_a^{[\text{pos}](t)} \in \mathbb{N}$, define a carga horária máxima que ele verdadeiramente está disposto a cursar no período, mesmo que tenha solicitado ou obtido na alocação uma carga horária agregada maior. Ela é, portanto, uma informação privada de cada agente, e independente da carga horária máxima institucional, $W_a^{(t, 1)}$.
+\subsubsection{Disponibilidade e exclusão}
+O estudante não necessariamente cursa tudo que obteve. A \textbf{disponibilidade} de cada aluno, $W_a^{[\text{pos}](t)} \in [0, W_a]$, define a carga horária máxima que ele está efetivamente disposto a cursar no período, mesmo que tenha solicitado ou obtido na alocação uma carga horária agregada maior. Ela é, portanto, uma informação privada de cada agente, cujo valor não é necessariamente igual à carga horária máxima institucional, $W_a$.
 
-O estudante retém o subconjunto de maior utilidade das turmas obtidas que cabe na sua disponibilidade, e exclui o excedente: esta é a simulação do comportamento especulativo abordado na introdução do trabalho (o sobreescrito $^{[\text{pos}]}$ indica que é um limite aplicado posteriormente à alocação). Trata-se de mais um subproblema da mochila resolvido localmente, desta vez uma Mochila 0-1, na qual a carga horária, $w_x$, atua como peso, a utilidade, $u_{a, x}^{(t)}$, atua como ganho, e a disponibilidade, $W_a^{[\text{pos}](t)}$, atua como capacidade máxima; os itens que ficam de fora da mochila são as turmas a serem excluídas pelo estudante ao final das alocações.
+O estudante retém o subconjunto de maior utilidade das turmas obtidas que cabe na sua disponibilidade, e exclui o excedente: esta é a simulação do \textbf{comportamento especulativo} abordado na introdução do trabalho (o sobreescrito $^{[\text{pos}]}$ indica que é um limite aplicado posteriormente à alocação). Trata-se de mais um subproblema da mochila resolvido localmente, desta vez uma Mochila 0-1 comum, na qual a carga horária, $w_x$, atua como peso, a utilidade, $u_{a, x}^{(t)}$, atua como ganho, e a disponibilidade, $W_a^{[\text{pos}](t)}$, atua como capacidade máxima; os itens que ficam de fora da mochila são as turmas a serem \textbf{excluídas} pelo estudante ao final das alocações.
 
 Como a exclusão ocorre somente após o término das alocações, cada uma é essencialmente uma vaga que foi desperdiçada, e que só voltará a ficar disponível no próximo período.
 
 Dado que o estudante não cursa as disciplinas que ele excluiu, o valor correspondente na matriz de notas não sofre alterações. No mecanismo do leilão, entretanto, ele é penalizado pois perde seus créditos investidos para obter a vaga, uma vez que não cursou a disciplina para obter retornos.
 
-A matriz binária $z^{[pos](t)} \in \{0, 1\}^{|A| \times |B|}$ representa quais turmas cada aluno efetivamente cursou no período, onde $1$ indica que o aluno recebeu a turma e a cursou, e $0$ indica que o aluno não recebeu a turma, ou então a excluiu depois de ter recebido.
+A matriz binária $z^{[pos](t)} \in \{0, 1\}^{|A| \times |B|}$ representa quais turmas cada aluno efetivamente cursou no período, onde $1$ indica que o aluno recebeu a turma e a cursou, e $0$ indica que o aluno não recebeu a turma, ou então a excluiu depois de a ter recebido.
+\begin{equation}
+    z^{[pos](t)}_{a, x} \leq z^{(t, *)}_{a, x}
+    \quad \forall (a, x) \in A \times B
+\end{equation}
 
 \subsection{Heterogeneidade da população}
 
-A população não é homogênea: os alunos terão diversos valores de interesse ($i^{(t)}$), seletividade ($S$) e disponibilidade ($W^{[\text{pos}](t)}$). O desempenho acadêmico, por sua vez, é homogêneo: a probabilidade de aprovação é parâmetro de cenário, igual para todos, e o quantil da nota é sorteado novamente a cada vez que o aluno cursa a disciplina.
-
-Essa assimetria é deliberada. Como a nota é sorteada independentemente da seletividade, do interesse e da disponibilidade, o CR final do aluno fica independente, por construção, de todo o restante do perfil dele; por consequência, qualquer inclinação observada entre o CR e a satisfação é atribuível ao mecanismo, sem confundidor a descartar. O preço é que o CR passa a medir realização de nota, e não capacidade, e que a dispersão dele entre alunos decresce com a raiz do número de disciplinas aprovadas.
-
-\subsubsection{Perturbações e estabilidade}
-
-Os valores que flutuam entre períodos são o interesse e a disponibilidade. Cada aluno carrega uma \textbf{âncora} $q_a \in (0, 1)$, que é a posição permanente dele naquele eixo, e a cada período ela sofre um abalo gaussiano $\varepsilon_a^{(t)}$, cujo resultado é refletido de volta para dentro do intervalo. Denotando por $\mathrm{ref}: \mathbb{R} \rightarrow [0, 1]$ a reflexão, de período 2 e par, tem-se que:
-\begin{equation}\label{eq:perturbacoes}
-    q_a^{(t)} = \mathrm{ref}\left( q_a + \varepsilon_a^{(t)} \right)
-\end{equation}
-
-A reflexão preserva a marginal uniforme \textbf{exatamente}: se a âncora é uniforme em $(0, 1)$ e o abalo é simétrico e independente dela, o resultado também é uniforme em $(0, 1)$, qualquer que seja a dispersão do abalo. A demonstração decorre de desdobrar o uniforme de $(0, 1)$ para o círculo de perímetro 2, no qual somar qualquer variável independente devolve um uniforme, e projetar de volta pela onda triangular. É essa propriedade que faz a distribuição realizada de cada eixo ser a declarada, já que o valor do período é obtido aplicando-se a inversa da acumulada ao quantil refletido.
-
-O abalo incide sempre sobre a âncora, e nunca sobre o resultado do período anterior: encadear perturbações produziria um passeio aleatório, cuja posição difunde para o uniforme e esquece a origem, de modo que o nível permanente desapareceria e deixaria de haver aluno sistematicamente mais interessado que outro. A \textbf{estabilidade} $\alpha \in [0, 1]$ governa a escala do abalo: em 1 não há abalo e a âncora vale em todo período; em 0 o abalo é grande o bastante para a posição recomeçar. Vale ressaltar que ela não é a correlação de Pearson entre dois períodos, visto que a reflexão não admite forma fechada para essa grandeza.
-
-A seletividade, por sua vez, não flutua: ela é sorteada uma vez e vale para o curso inteiro. A utilidade de reserva que dela deriva já flutua pelo denominador, dado que o interesse é resorteado a cada período e o conjunto elegível muda conforme o aluno progride.
+A população é heterogênea nos eixos de interesse ($I^{(t)}$, $h^{(t)}$), seletividade ($S$) e disponibilidade ($W^{[\text{pos}](t)}$), ao passo que o desempenho acadêmico é homogêneo: a probabilidade de aprovação é parâmetro de cenário, igual para todos, e o quantil da nota é resorteado a cada tentativa. A assimetria é deliberada, visto que deixa o CR independente, por construção, de todo o restante do perfil do aluno, de modo que qualquer inclinação observada entre o CR e a satisfação é atribuível ao mecanismo.
 
 \subsubsection{Desempenho acadêmico}
 
-A distribuição das notas é uma \textbf{normal}, parametrizada por duas grandezas de cenário: o desvio padrão $\sigma \in \mathbb{R}_{>0}$ e a \textbf{probabilidade de aprovação} $P_\text{apr} \in (0, 1)$, isto é, a chance de a nota alcançar o limiar $n_\text{apr}$. A média não é parâmetro, e sim consequência das duas, por inversão direta de $P(v \geq n_\text{apr}) = P_\text{apr}$:
-\begin{equation} \label{eq:media-nota}
-    \mu = n_\text{apr} + \sigma \cdot \Phi^{-1}(P_\text{apr})
-\end{equation}
+A distribuição das notas é uma normal com área fixada em $1$, representando a densidade de probabilidade das notas dos alunos. A distribuição é parametrizada por duas grandezas de cenário: o desvio padrão $\sigma_n \in \mathbb{R}_{>0}$ e a \textbf{probabilidade de aprovação} $P_\text{apr} \in (0, 1)$, isto é, a chance de a nota alcançar o limiar $n_\text{apr}$: $P(n_{a, x} \geq n_\text{apr})$. A média é definida indiretamente a partir destes parâmetros.
 
-Parametrizar pela aprovação, e não pela média, é o que torna o número declarado igual ao realizado. A nota é truncada em décimos e presa ao intervalo $[0, 10]$, e nenhuma das duas operações desloca a taxa: quem obteria 11 recebe 10 e continua aprovado, quem obteria $-1$ recebe 0 e continua reprovado, e o truncamento alcança $n_\text{apr}$ exatamente quando o latente o alcança, visto que $10 \cdot n_\text{apr}$ é inteiro. Assumindo $v$ como o valor sorteado da distribuição, a nota correspondente é:
+\textbf{[TO-DO: Verificar se vale a pena criar um traço permanente de desempenho no aluno]}
+
+Assumindo $V_n$ como um valor sorteado da distribuição, a nota correspondente é truncada em décimos e presa ao intervalo $[0, 10]$:
 \begin{equation}
-    n_{a, X}^{(t)} = \mathrm{clamp}_{[0, 10]}\frac{\lfloor v \cdot 10 \rfloor}{10}
+    n_{a, X}^{(t)} = \mathrm{clamp}_{[0, 10]}\frac{\lfloor V_n \cdot 10 \rfloor}{10}
 \end{equation}
 
-O clipe é o que torna as notas 0 e 10 alcançáveis. Numa distribuição contínua, o último décimo da escala tem probabilidade desprezível, de modo que a nota máxima jamais sairia; censurar na borda concentra ali toda a massa que o instrumento não consegue distinguir, o que é coerente com o fato de o limite da escala ser do instrumento, e não do aluno.
-
-Quando um aluno reprova e precisa recursar uma disciplina, ele terá mais chances de aprovar na próxima tentativa, pois estará cursando um conteúdo que já estudou. Assumindo $k \in \mathbb{N}$ como quantas vezes o aluno já cursou a disciplina anteriormente (na primeira vez, $k = 0$) e $\omega \in \mathbb{R}_{\geq 0}$ como o \textbf{ganho por repetição}, a chance daquela tentativa é:
+Quando um aluno recursa uma disciplina, ele terá mais chances de aprovar, pois estará cursando um conteúdo que já estudou. Assumindo $k \in \mathbb{N}$ como quantas vezes ele já cursou a disciplina anteriormente (na primeira vez, $k = 0$) e $\omega_n \in \mathbb{R}_{\geq 0}$ como o \textbf{ganho por repetição}, a chance daquela tentativa é:
 \begin{equation} \label{eq:aprovacao-tentativa}
-    P_k = P_\text{apr}^{\frac{1}{1 + \omega \cdot k}}
+    P_k = \sqrt[1 + \omega_n \cdot k]{P_\text{apr}}
 \end{equation}
 
-O denominador é a experiência acumulada, que começa em 1 e soma $\omega$ a cada repetição. Como $P_\text{apr}$ está em $(0, 1)$, elevá-lo a um expoente menor que 1 o aumenta, de modo que repetir sempre ajuda e nunca atrapalha. Os dois extremos de $\omega$ significam algo: em 0 não se aprende nada com repetir, e a aprovação é geométrica; em 1 cada tentativa soma uma unidade inteira. Vale ressaltar que a alavanca é fraca quando a aprovação é alta: com $P_\text{apr} = 0{,}7$, a faixa inteira de $\omega$ move cerca de 5\% nas tentativas esperadas até aprovar, ao passo que com $P_\text{apr} = 0{,}35$ ela move 43\%. Quem governa a cauda de retidos, portanto, é a probabilidade de aprovação.
-
-As disciplinas não têm dificuldade própria: o gargalo na progressão dos alunos decorre do afunilamento da oferta ao longo dos níveis da grade obrigatória, descrito na Subseção \ref{sec:grade-oferta}, e a reprovação homogênea de $1 - P_\text{apr}$ basta para alimentá-lo.
+Como $0 < P_\text{apr} < 1$, tem-se que:
+\begin{equation} \label{eq:aprovacao-tentativa}
+    \lim_{k \rightarrow \infty} P_k = 1
+\end{equation}
 
 \subsubsection{Interesse, seletividade e disponibilidade}
 
-No caso das demais matrizes, a distribuição usada para a densidade de probabilidade é a log-normal, pois isso garante que os valores serão sempre positivos.
+O interesse pelas disciplinas, o interesse pelos horários e a seletividade são três sorteios independentes de distribuições log-normais, o que garante valores sempre positivos, cada uma parametrizada pela média e pelo desvio padrão do logaritmo.
 
-Para o interesse e a seletividade, a distribuição é parametrizada pela média e pelo desvio padrão do logaritmo. Já para a disponibilidade, a parametrização ocorre pela moda ($0 < m \leq W_a$) e pela chance de o aluno ter disponibilidade igual ou superior à carga horária máxima institucional, $P(W^{[pos]}_a \geq W_a)$.
+A disponibilidade, por sua vez, é sorteada de uma normal, por uma parametrização similar à nota: declaram-se o desvio padrão $\sigma_W \in \mathbb{R}_{>0}$ e a chance de o aluno estar disposto a cursar toda a carga horária máxima institucional, $P(W^{[\text{pos}]}_a \geq W_a)$.
 
-O interesse por uma turma, conforme a Subseção \ref{sec:interesse}, é o produto de dois fatores sorteados: o interesse pela disciplina e o interesse pelo horário. Cada um deles tem âncora e abalo próprios, pela Equação \eqref{eq:perturbacoes}, e a turma em si não tem sorteio. Por consequência, o que distingue duas turmas de uma mesma disciplina para o aluno é exclusivamente o horário delas, e um aluno que desgosta de um horário desgosta dele em toda disciplina, do que emerge a preferência de rotina sem que exista turno.
+O valor sorteado é truncado em horas inteiras e preso ao intervalo $[0, W_a]$, e, como $W_a$ também é inteiro na universidade simulada, a chance declarada é também a realizada. O clipe é bilateral porque nenhuma das duas pontas tem significado fora do intervalo, de modo que a massa além do teto descreve exatamente o aluno que usaria toda a carga disponível (não vai excluir nada), e a massa abaixo de zero descreve o aluno sem disponibilidade de tempo para cursar aquele período (vai excluir tudo que obter).
 
 % Para o recorte dos resultados, a população é dividida em \textbf{faixas de quantil} sobre o nível basilar de cada eixo. O corte é teórico, e não amostral: como o nível basilar é normal padrão por construção, a sua acumulada é uniforme e as fronteiras das faixas são as mesmas em toda execução. Cortar nos quantis amostrais produziria faixas exatamente equilibradas dentro de cada simulação, mas fronteiras distintas a cada semente, e a média sobre múltiplas execuções estaria somando faixas que não designam o mesmo conjunto de estudantes.
+
+\subsubsection{Flutuação dos valores}
+
+\textbf{[TO-DO: Avaliar se vale a pena mudar de flutuação para deriva]}
+
+Como seria irrealista o perfil do aluno ser exatamente o mesmo em todos os períodos, flutuam entre períodos o interesse em disciplinas, o interesse em horários, a disponibilidade e a seletividade. Cada aluno carrega uma \textbf{âncora} $v_a \in [0, 1]$, que é o quantil base dele naquele eixo, e a cada período ela sofre um ruído gaussiano $\varepsilon_a^{(t)}$, refletido de volta para dentro do intervalo $[0, 1]$ pela função par e de período 2, $\mathrm{ref}: \mathbb{R} \rightarrow [0, 1]$:
+\begin{equation}\label{eq:perturbacoes}
+    v_a^{(t)} = \mathrm{ref}\left(v_a + \varepsilon_a^{(t)} \right)
+\end{equation}
+
+A \textbf{flutuação} $\sigma_v \in \mathbb{R}_{\geq 0}$ é o desvio padrão do ruído, declarada em separado para cada eixo (quando igual a $0$, o valor nunca flutua). A Tabela \ref{tab:exemplo-flutuacao} acompanha seis períodos de um mesmo aluno, entre os quais um abalo que estoura o teto do intervalo e volta refletido.
+
+\begin{table}[htbp]
+\centering
+\caption{Exemplo de flutuação em um valor $V_a$ que é obtido a partir de uma distribuição normal padrão (média 0, desvio padrão 1), para um aluno de quantil ancorado em $v_a = 0{,}841$ e flutuação $\sigma_v = 0{,}10$}
+\label{tab:exemplo-flutuacao}
+\begin{tabular}{ccccccc}
+\toprule
+$t$ & $v_a$ & $V_a$ & $\varepsilon_a^{(t)}$ & $v_a + \varepsilon_a^{(t)}$ & $v_a^{(t)}$ & $V_a^{(t)}$ \\
+\midrule
+1 & 0,841 & 1,00 & $+$0,05 & 0,891 & 0,891 & 1,23 \\
+2 & & & $-$0,05 & 0,791 & 0,791 & 0,81 \\
+3 & & & $+$0,07 & 0,911 & 0,911 & 1,35 \\
+4 & & & $-$0,14 & 0,701 & 0,701 & 0,53 \\
+5 & & & $+$0,17 & 1,011 & 0,989 & 2,29 \\
+6 & & & $-$0,02 & 0,821 & 0,821 & 0,92 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Comparação com o modelo tradicional baseado em CR}
 
 
-O mecanismo tradicional baseado em coeficiente de rendimento (CR) será simulado como linha de base para a verificação da hipótese. A partir desta linha de base, verifica-se como as tendências e padrões emergentes do modelo de leilão diferem do modelo tradicional de CR, e se o comportamento reflete o que é esperado do modelo proposto.
+O mecanismo tradicional baseado em coeficiente de rendimento (CR) será simulado como linha de base para a verificação da hipótese. A partir desta linha de base, analisa-se como as métricas e padrões emergentes do modelo de leilão diferem do modelo tradicional de CR, e se o comportamento reflete o que é esperado do modelo proposto.
 
 \subsection{Simulação da linha de base}
 
 Na linha de base, as inovações propostas não estarão presentes: não haverá leilão por créditos, e o resolvedor não usuará PLI; ao invés disso, a distribuição das vagas disponíveis se dará por uma ordenação decrescente das solicitações de matrícula baseada no CR dos estudantes. O CR de cada período, denotado por $N_a^{(t)}$, é calculado a partir da média das maiores notas obtidas pelo aluno, $n^{[\max](t)}$, ponderada pela carga horária das disciplinas, $w_X$:
 \begin{equation}
-    N_a^{(t)} = \frac{\sum_{X \in H_a} w_X \cdot n_{a, X}^{[\max](t)}}{\sum_{X \in H_a} w_X}
+    N_a^{(t)} = \frac{\sum_{X \in H_a^{(t)}} w_X \cdot n_{a, X}^{[\max](t)}}{\sum_{X \in H_a^{(t)}} w_X}
     \quad \forall a \in A^{(t)}
 \end{equation}
 
-As restrições de carga horária e choque de horários serão resolvidas localmente \textit{ex-ante} por cada estudante dentro de suas próprias solicitações. A carga horária máxima do estudante, $W_a^{(t, r)}$, por consequência, atuará como um orçamento, substituindo os créditos para este propósito.
+Além disso, as restrições de carga horária e choque de horários serão resolvidas localmente \textit{ex-ante} por cada estudante dentro de suas próprias solicitações. A carga horária máxima do estudante, $W_a^{(t, r)}$, por consequência, atuará como um orçamento, substituindo os créditos para este propósito.
 
 A estratégia de solicitações do estudante se dará pela otimização local de um Problema da Mochila 0-1 com Grafos de Conflito, no qual a carga horária, $w_x$, atua como peso; a utilidade percebida, $u_{a, x}^{(t)}$, atua como ganho; a carga horária máxima restante, $W_a^{(t, r)}$, como capacidade; e o conjunto $E$, das exclusões mútuas, atua como cliques dos grafos de conflito \cite{kellerer2004}. As turmas inclusas na mochila serão as turmas solicitadas pelo aluno.
 
-As demais características do modelo de simulação, como valores de interesse, seletividade, disponibilidade, notas e afins, serão mantidas, além da grade curricular, para que as diferenças entre os resultados obtidos possam ser atribuídas causalmente às diferenças entre os mecanismos. Por esta mesma razão, para a geração de valores aleatórios, toda comparação entre os mecanismos usará as mesmas \textit{seeds} em ambas as simulações.
+Os calouros continuam recebendo vagas garantidas nas disciplinas de entrada, conforme estabelecido na Equação \ref{eq:vaga-garantida}, porém não há lance associado, apenas a solicitação automática do sistema para fins de consistência:
+\begin{equation} \label{eq:lance-de-entrada}
+    (a, x) \in D^{(t)}
+    \quad \forall a \in A_{\text{cal}}^{(t)},
+    \forall x \in B : z^{(t, 1)}_{a, x} = 1
+\end{equation}
+
+As demais características do modelo de simulação, como a grade curricular, e os valores de interesse, seletividade, disponibilidade, notas e afins, serão mantidas, para que as diferenças entre os resultados obtidos possam ser atribuídas causalmente às diferenças entre os mecanismos. Por esta mesma razão, para a geração de valores aleatórios, toda comparação entre os mecanismos usará as mesmas \textit{seeds} em ambas as simulações, tornando os valores sorteados iguais em ambos os modelos.
 
 \subsection{Métricas de comparação}
 
-Para a avaliação dos resultados obtidos das simulações, será analisado como que diferentes métricas do modelo evoluem no decorrer dos períodos da simulação. As métricas a serem utilizadas são especificadas a seguir.
-
-Todas elas são medidas sobre o subconjunto dos \textbf{alunos medidos} do período, $A_\text{med}^{(t)} \subseteq A^{(t)}$, que exclui os calouros:
-\begin{equation} \label{eq:medidos}
-    A_\text{med}^{(t)} = A^{(t)} \setminus A_\text{cal}^{(t)}
+Para a avaliação dos resultados obtidos das simulações, será analisado como que diferentes métricas do modelo evoluem no decorrer dos períodos da simulação. As métricas a serem utilizadas são especificadas a seguir. Todas elas são medidas sobre o subconjunto dos \textbf{alunos observados}, $A_\text{obs} \subseteq A$, conforme definido na Seção \ref{sec:dimensao-temporal}.
+\begin{equation}
+    A_\text{obs}^{(t)} = A_\text{obs} \cap A^{(t)}
 \end{equation}
-
-O ingressante recebe um pacote fixo de vagas reservadas e não disputa coisa alguma, de modo que ele conta como pessoa e não como observação. Por consequência, o primeiro período letivo da simulação não publica métrica nenhuma.
 
 Para toda grandeza definida por estudante, $f_a^{(t)}$, denota-se por $\bar{f}^{(t)}$ a sua média sobre esse subconjunto. A fórmula é a mesma em todas, e por isso não se repete em cada uma delas:
 \begin{equation} \label{eq:media}
     \bar{f}^{(t)} =
-    \frac{1}{\left| A_\text{med}^{(t)} \right|} \cdot
-    \sum_{a \in A_\text{med}^{(t)}} f_a^{(t)}
+    \frac{1}{\left| A_\text{obs}^{(t)} \right|} \cdot
+    \sum_{a \in A_\text{obs}^{(t)}} f_a^{(t)}
 \end{equation}
 
 Caso o subconjunto esteja vazio, nenhuma métrica é publicada para o período, e a média não chega a ser calculada.
@@ -959,7 +1030,9 @@ Primeiro, determina-se a \textbf{satisfação}, $\psi_a^{(t)} \in [0, 1]$, de ca
     \quad \forall a \in A^{(t)}
 \end{equation}
 
-A satisfação média dos estudantes, $\bar{\psi}^{(t)} \in [0, 1]$, segue a equação \eqref{eq:media}.
+A satisfação é a principal métrica para avaliar o \textbf{bem-estar} dos alunos no sistema.
+
+\textbf{[TO-DO: Rever se o nome bem-estar é realmente adequado aqui]}
 
 \subsubsection{Aproveitamento}
 
@@ -969,33 +1042,27 @@ Determina-se o \textbf{aproveitamento}, $\theta_a^{(t)} \in [0, 1]$, como a fra�
     \quad \forall a \in A^{(t)} : \sum_{x \in B} z_{a, x}^{(t, *)} > 0
 \end{equation}
 
-O complemento é a vaga que o aluno recebeu e excluiu, que para a universidade é tão perdida quanto a vaga que ninguém pediu, visto que só retorna à oferta no período seguinte.
-
-A grandeza é medida em \textbf{carga horária}, e não em contagem de vagas, e a escolha da unidade não é detalhe: ela pode inverter qual mecanismo parece melhor. Tomando dez vagas que somam 25 h, o estudante que exclui uma turma de 6 h retém nove das dez vagas (0,90) mas apenas 19 das 25 horas (0,76), ao passo que o que exclui três turmas de 1 h retém sete vagas (0,70) e 22 horas (0,88). Como as cargas da grade variam de 1 a 6 h, contar vagas apagaria na leitura justamente o contraste que esse espalhamento existe para expor. Ademais, a carga é a unidade do que de fato se aloca, pois a restrição do estudante é a equação \eqref{eq:capacidade}, em horas, e a mochila que decide o descarte pesa horas.
-
-Vale ressaltar que a razão não existe para quem nada obteve, e esses estudantes saem da amostra, não aleatoriamente mas por terem perdido a disputa, de modo que $\theta$ condiciona em ter obtido alguma coisa. Por esse motivo, publica-se junto a contagem de quem entrou nela.
+O complemento é a vaga que o aluno recebeu e excluiu, que para a universidade é tão perdida quanto a vaga que ninguém recebeu, visto que só retorna à oferta no período seguinte.
 
 \subsubsection{Rodada média}
 
-Determina-se a \textbf{rodada média}, $\bar{r}^{(t)} \in [1, |R|]$, como a rodada de alocação média das vagas alocadas no período:
+Determina-se a \textbf{rodada média}, $\bar{r}^{(t)} \in [1, |R|]$, como a rodada de alocação média das vagas deferidas no período:
 \begin{equation}
-    \bar{r}^{(t)} = \frac{\sum_{r = 1}^{|R|} r \cdot \sum_{(a, x) \in D} z_{a, x}^{(t, r)}}{\sum_{r = 1}^{|R|} \sum_{(a, x) \in D} z_{a, x}^{(t, r)}}
+    \bar{r}^{(t)} = \frac{\sum_{r = 1}^{|R|} r \cdot \sum_{(a, x) \in D} z_{a, x}^{(t, r)}}{\sum_{(a, x) \in D} z_{a, x}^{(t, *)}}
 \end{equation}
 
-Metade das vagas saindo na primeira rodada e metade na segunda dá $\bar{r} = 1{,}5$; quanto mais próxima de 1, mais a alocação resolveu a demanda de uma vez só.
+Por exemplo, se metade das vagas saem na primeira rodada e outra metade na segunda, tem-se $\bar{r} = 1{,}5$. Quanto mais próxima de 1, mais eficiente foi a alocação para resolver a demanda.
 
-Esta é a métrica que mensura o custo da auto-restrição \textit{ex-ante} discutida na introdução. Do lado do leilão, o resolvedor global vê a demanda inteira e decide com ela à vista, de modo que a primeira rodada tende a atender quase tudo. Na linha de base, o estudante fecha em casa um pacote que caiba na carga horária, perde parte dele para a concorrência e só recupera a carga liberada na rodada seguinte: cada volta é uma fragmentação que o compromisso prévio causou.
-
-Vale ressaltar que a grandeza é censurada pelo teto de rodadas, pois a vaga que seria alocada depois da última simplesmente não é alocada, e a razão condiciona no que foi alocado. O corte recai sobre a cauda do braço mais lento, que é justamente o que se desejava medir, de modo que o viés empurra $\bar{r}$ para baixo onde ele deveria estar alto. Por esse motivo, encerra-se o período quando uma rodada não concede vaga alguma, e publica-se quantos períodos alcançaram o teto.
+\textbf{[TO-DO: Rever se o nome eficiência é realmente adequado aqui]}
 
 \subsubsection{Progresso}
 
 Determina-se o \textbf{progresso}, $\rho_a^{(t)} \in [0, 1]$, como a fração da exigência do curso que o estudante já cumpriu. As duas parcelas do numerador contam de formas distintas, pois a conclusão as exige de formas distintas: a carga obrigatória aprovada entra integralmente, ao passo que a optativa entra limitada superiormente pela exigência $W_\text{opt}$:
 \begin{equation}
     \rho_a^{(t)} = \frac{
-        \sum_{X \in H_a^{(t)} \cap M_\text{obg}} w_{X}
+        \sum_{X \in H_a^{[\text{apr}](t)} \cap M_\text{obg}} w_{X}
         + \min \left(
-            \sum_{X \in H_a^{(t)} \cap M_\text{opt}} w_{X},
+            \sum_{X \in H_a^{[\text{apr}](t)} \cap M_\text{opt}} w_{X},
             \; W_\text{opt}
         \right)
     }{
@@ -1008,15 +1075,17 @@ Com esse recorte, $\rho_a^{(t)} = 1$ equivale à conclusão do curso: a primeira
 
 O progresso mede quanto falta do curso inteiro, e não o ritmo com que o estudante avança: o calouro bem-sucedido pontua baixo por definição. A média carrega viés de sobrevivência, visto que o estudante deixa de ser medido no período seguinte ao da conclusão. Lê-se, portanto, ao lado da fração de concluintes de cada coorte, e não isoladamente.
 
+\textbf{[TO-DO: Avaliar se faz sentido incluir os formandos e jubilados especificamente na métrica de progresso]}
+
 \subsubsection{Equidade}
 
-A equidade (\textit{fairness}), denotada por $\phi^{(t)} \in \{0\} \cup [\frac{1}{|A_\text{med}^{(t)}|}, 1]$, por sua vez, mede a proximidade entre as satisfações dos estudantes, por meio do Índice de Equidade de Jain, no qual o limite inferior, $\frac{1}{|A_\text{med}^{(t)}|}$, indica um cenário onde um único agente concentra todos os bens alocados, e o limite superior, $1$, indica um cenário onde todos os agentes obtém exatamente a mesma satisfação da alocação dos bens \cite{jain1984quantitative}. Não é uma média, mas é medida sobre o mesmo subconjunto:
+A equidade (\textit{fairness}), denotada por $\phi^{(t)} \in \{0\} \cup [\frac{1}{|A_\text{obs}^{(t)}|}, 1]$, por sua vez, mede a proximidade entre as satisfações dos estudantes, por meio do Índice de Equidade de Jain, no qual o limite inferior, $\frac{1}{|A_\text{obs}^{(t)}|}$, indica um cenário onde um único agente concentra todos os bens alocados, e o limite superior, $1$, indica um cenário onde todos os agentes obtém exatamente a mesma satisfação da alocação dos bens \cite{jain1984quantitative}. Não é uma média, mas é medida sobre o mesmo subconjunto:
 \begin{equation}
     \phi^{(t)} = \frac{
-        \left( \sum_{a \in A_\text{med}^{(t)}} \psi_a^{(t)} \right)^2
+        \left( \sum_{a \in A_\text{obs}^{(t)}} \psi_a^{(t)} \right)^2
     }{
-        \left| A_\text{med}^{(t)} \right| \cdot
-        \sum_{a \in A_\text{med}^{(t)}} \left(\psi_a^{(t)}\right)^2
+        \left| A_\text{obs}^{(t)} \right| \cdot
+        \sum_{a \in A_\text{obs}^{(t)}} \left(\psi_a^{(t)}\right)^2
     }
 \end{equation}
 
@@ -1024,13 +1093,11 @@ Caso a fração resulte na indeterminação $\frac{0}{0}$, assume-se que $\phi^{
 
 \subsubsection{Dispersões}
 
-Além das séries por período, os resultados são lidos por \textbf{dispersões}: um ponto por estudante, com duas grandezas de vida inteira nos eixos. A grandeza do eixo das abscissas é o \textbf{CR final}, $N_a^{(T^\prime_a - 1)}$, isto é, o coeficiente de rendimento no período em que o estudante deixou a universidade, ou a \textbf{utilidade de reserva} média dos períodos dele; a das ordenadas é qualquer das métricas acima.
+\textbf{TO-DO: Não vejo muito semtido em incluir gráfico em metodologia, acho que isso faz parte dos resultados}
 
-Ler o CR na saída, e não no período corrente, é o que torna a dispersão legível: todo ponto é medido no mesmo estágio, de modo que não há mistura de idades, e entre concluintes o número de disciplinas aprovadas é praticamente o mesmo, fixado pela exigência do curso. Entre jubilados ele varia, e varia junto com o azar, razão pela qual os dois grupos são distinguidos no gráfico.
+Além das séries por período, os resultados são lidos por \textbf{dispersões}: um ponto por estudante ou grupo de estudantes, com duas grandezas de vida inteira nos eixos. A grandeza do eixo horizontal é o \textbf{CR final}, isto é, o coeficiente de rendimento no período em que o estudante deixou a universidade.
 
-A dispersão substitui o coeficiente de correlação porque a forma importa mais que o número. Um coeficiente comprime a nuvem inteira em um escalar e esconde não monotonicidade, ao passo que a hipótese a respeito da seletividade prevê exatamente isso: sob o CR, exigir mais só custa, e a curva decresce; sob o leilão existe um ponto ótimo interior, pois quem não é seletivo espalha crédito e não obtém o que mais queria, enquanto quem é seletivo demais fica de fora.
-
-Para o recorte das séries por período, a população é dividida em \textbf{faixas} sobre o valor corrente dessas mesmas duas grandezas, com os pontos de corte declarados no cenário. O corte é teórico, e não amostral: as fronteiras são as mesmas em toda execução, de modo que a média sobre múltiplas sementes soma faixas que designam o mesmo recorte. Cortar nos quantis amostrais produziria faixas equilibradas dentro de cada simulação, porém fronteiras distintas a cada semente.
+Para o recorte das séries por período, a população é dividida em \textbf{faixas} sobre essas mesmas duas grandezas, com os pontos de corte declarados no cenário. O CR é lido no valor corrente, que é o que a série acompanha. A utilidade de reserva é lida na média dos períodos do estudante, a mesma grandeza de vida inteira que vai à dispersão, porque ela flutua de um período para o outro e cortá-la no valor corrente faria o estudante trocar de faixa ao longo da série, de modo que a faixa deixaria de designar um conjunto de pessoas. O corte é teórico, e não amostral: as fronteiras são as mesmas em toda execução, de modo que a média sobre múltiplas sementes soma faixas que designam o mesmo recorte. Cortar nos quantis amostrais produziria faixas equilibradas dentro de cada simulação, porém fronteiras distintas a cada semente.
 
 \chapter{Resultados e discussão}
 
