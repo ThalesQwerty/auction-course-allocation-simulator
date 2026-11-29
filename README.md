@@ -80,13 +80,13 @@ juntas. Se a máquina começar a paginar, o lote deixa de terminar.
 Três camadas no motor (`src/leilao/`):
 
 **`equations/`** — uma conta por arquivo, uma função pura por conta, sem
-importar nada do resto do motor. O `__init__.py` traz o índice completo
-mapeando cada arquivo à equação da monografia, incluindo o que foi substituído
-e o que não foi implementado.
+importar nada do resto do motor. O `__init__.py` é só o índice de importação; o
+mapa de cada arquivo para a equação da monografia ainda não existe.
 
 **`auction.py`, `wdp_solver.py`, `entities.py`, `ranking.py`** — uma rodada
-isolada: lances, alocação (PLI exata ou varredura gulosa, mesma assinatura),
-segundo preço, consumo. Não sabem o que é aluno, nota ou grade.
+isolada: lances, alocação por PLI, preço e consumo. Não sabem o que é aluno,
+nota ou grade. A linha de base por CR aloca por ordenação gulosa
+(`serial_dictatorship`), com a mesma assinatura.
 
 **`simulation/`, `config.py`, `population.py`, `behavior.py`, `availability.py`,
 `grading.py`, `metrics.py`** — a matrícula multi-período: `setup` sorteia,

@@ -19,7 +19,6 @@ def draw_availability(
     config: SimulationConfig,
     rng: np.random.Generator,
 ) -> dict[tuple[str, int], float]:
-    """δ_{a,t} — as horas disponíveis de cada par (aluno, período)."""
     mean, sd = config.availability_shape()
     anchors = np.array([student.availability_anchor for student in students])
     shocks = rng.normal(

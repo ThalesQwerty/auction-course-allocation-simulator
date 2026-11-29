@@ -14,7 +14,6 @@ def request_set(
     capacity: int,
     conflicts: Mapping[str, Sequence[str]] | None = None,
 ) -> list[str]:
-    """`available` é B_a^(t,r), `capacity` é W_a^(t,r) e `conflicts` mapeia"""
     wanted = set(available)
     items: Sequence[str] = [
         name

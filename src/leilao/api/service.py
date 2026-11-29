@@ -28,7 +28,7 @@ def build_config(req: ScenarioIn, *, seed: int = 0) -> SimulationConfig:
         disciplines=[
             Discipline(
                 name=d.name,
-                seats=d.classes * req.class_size,
+                seats=req.class_size,
                 classes=d.classes,
                 hours=d.hours,
                 unlocks=tuple(d.unlocks),

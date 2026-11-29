@@ -484,10 +484,7 @@ export interface DisciplineSnapshot {
    /** Os três eixos pelos quais as disciplinas se agrupam nos gráficos */
   curriculum_period: number;
   hours: number;
-  difficulty: number;
   classes: number;
-   /** O **turno** da turma — `day` ou `night` */
-  shift: string;
    /** O horário da turma, como `"Diurno 3"` */
   schedule: string;
   seats: number;
@@ -501,15 +498,6 @@ export interface DisciplineSnapshot {
   approvals: number;
    /** Vagas desta disciplina obtidas e depois largadas */
   exclusions: number;
-}
-
-export interface PeriodReport {
-  period: number;
-  rounds: RoundReport[];
-  aggregate: RoundReport;
-  disciplines: DisciplineSnapshot[];
-  graduated_now: number;
-  dismissed_now: number;
 }
 
 export interface StudentSummary {

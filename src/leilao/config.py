@@ -8,13 +8,11 @@ from typing import Literal
 
 from .equations import (
     grade_mean,
-    Behavior,
     availability_shape,
     class_schedules,
-    curriculum_heights,
     curriculum_periods,
-    curriculum_reach,
     eligible_set,
+    has_clash_free_combination,
     inverse_edges,
     rotated_index,
     schedule_cliques,
@@ -73,6 +71,8 @@ class Discipline:
 
     name: str
     seats: int
+    """As vagas de **cada turma** da disciplina."""
+
     hours: int
     classes: int = 1
     unlocks: tuple[str, ...] = ()
@@ -148,7 +148,6 @@ class SimulationConfig:
 
     @property
     def uses_credits(self) -> bool:
-        """Se o crédito existe neste cenário. Na linha de base por CR ele não"""
         return self.mechanism == "credits"
 
     def band_cuts(self, axis: str) -> tuple[float, ...]:
@@ -182,6 +181,7 @@ class SimulationConfig:
         self._check_curriculum()
         self._check_graduation()
         self._check_guaranteed_enrolment()
+        self._check_curriculum_levels()
 
     def _check_horizon(self) -> None:
         if self.periods < 1:
@@ -248,6 +248,19 @@ class SimulationConfig:
                 "o horizonte tem de comportar o aquecimento e o ingresso de "
                 "todas as coortes observadas"
             )
+        if self.measured_cohorts:
+            if self.max_residence is None:
+                raise ValueError(
+                    "com coorte observada o jubilamento é obrigatório: sem ele "
+                    "a coorte não tem quando sair e o horizonte não fecha"
+                )
+            piso = default_warmup(max_residence=self.max_residence)
+            if self.warmup_periods < piso:
+                raise ValueError(
+                    f"o aquecimento precisa de ao menos {piso} períodos para a "
+                    "universidade encher: com menos, a primeira coorte observada "
+                    "ingressa numa população que ainda está crescendo"
+                )
         if self.slots < 1:
             raise ValueError("é preciso ao menos um horário")
         maior_turma = max(d.classes for d in self.disciplines)
@@ -300,7 +313,7 @@ class SimulationConfig:
                     f"{sorted(unknown)}"
                 )
 
-        self.heights()
+        self.curriculum_periods()
 
         requires = self.prerequisites_by_discipline()
         for discipline in self.disciplines:
@@ -316,6 +329,35 @@ class SimulationConfig:
                     f"{sorted(requires[discipline.name])} a desbloqueia"
                 )
 
+    def _check_curriculum_levels(self) -> None:
+        """Nenhum nível da obrigatória pode ser impossível de cursar inteiro."""
+        levels: dict[int, list[str]] = {}
+        periods = self.curriculum_periods()
+        for discipline in self.disciplines:
+            if discipline.elective:
+                continue
+            levels.setdefault(periods[discipline.name], []).append(discipline.name)
+
+        hours = self.hours_by_discipline()
+        classes = self.classes_by_discipline()
+        schedule = self.schedule_by_class()
+        for level, names in sorted(levels.items()):
+            load = sum(hours[name] for name in names)
+            if load > self.max_hours:
+                raise ValueError(
+                    f"as {len(names)} obrigatórias do nível {level} somam {load} h "
+                    f"e não cabem na carga horária máxima (W_a = {self.max_hours}): "
+                    "nenhum aluno conseguiria cursar o nível num período"
+                )
+            if not has_clash_free_combination(
+                disciplines=names, classes=classes, schedule=schedule
+            ):
+                raise ValueError(
+                    f"as obrigatórias do nível {level} não têm nenhuma combinação "
+                    "de turmas sem choque de horário: a distribuição da grade, "
+                    "sozinha, já impediria cursar o nível num período"
+                )
+
     def _check_graduation(self) -> None:
         if self.elective_hours < 0:
             raise ValueError("elective_hours (X) deve ser >= 0")
@@ -327,7 +369,6 @@ class SimulationConfig:
             )
 
     def _check_guaranteed_enrolment(self) -> None:
-        """A matrícula garantida não escolhe quem a recebe, então a oferta de"""
         entry = self.entry_disciplines()
         if not entry:
             raise ValueError("o cenário precisa de pelo menos uma disciplina de entrada")
@@ -372,7 +413,6 @@ class SimulationConfig:
             )
 
     def entry_offsets(self) -> dict[str, int] | None:
-        """O giro do bloco de entrada de cada disciplina — ver"""
         entry = self.entry_disciplines()
         if not entry:
             return None
@@ -405,7 +445,6 @@ class SimulationConfig:
         return None
 
     def dismissal_period(self, entry_period: int) -> int | None:
-        """O último período em que o aluno que entrou em `entry_period` ainda"""
         if self.max_residence is None:
             return None
         return entry_period + self.max_residence - 1
@@ -421,7 +460,6 @@ class SimulationConfig:
 
     @property
     def students_per_period(self) -> int:
-        """|A_cal| — quantos ingressam por período. **Derivado** do ingresso"""
         return self.students_per_entry_class * self.entry_classes()
 
     def total_students(self) -> int:
@@ -462,14 +500,7 @@ class SimulationConfig:
         shape = self.availability or default_availability(self.max_hours)
         return shape.shape(self.max_hours)
 
-    def steady_population(self) -> int:
-        """Quantos alunos a universidade tem **em regime**."""
-        if self.max_residence is None:
-            return self.total_students()
-        return self.students_per_period * min(self.max_residence, self.periods)
-
     def _edges(self) -> tuple[tuple[str, tuple[str, ...]], ...]:
-        """As arestas declaradas, na ordem da grade. Serve de chave do memo"""
         return tuple((d.name, d.unlocks) for d in self.disciplines)
 
     def successors_by_discipline(self) -> dict[str, tuple[str, ...]]:
@@ -477,7 +508,6 @@ class SimulationConfig:
         return dict(self._edges())
 
     def prerequisites_by_discipline(self) -> dict[str, tuple[str, ...]]:
-        """Aresta inversa dos sucessores: quem precisa estar aprovado"""
         return inverse_edges(self.successors_by_discipline())
 
     def reachable_by_discipline(self) -> dict[str, tuple[str, ...]]:
@@ -488,17 +518,8 @@ class SimulationConfig:
         """req(X) — tudo que a disciplina exige, **transitivamente**."""
         return _curriculum_closures(self._edges())[1]
 
-    def heights(self) -> dict[str, int]:
-        """s_x — ver `equations.curriculum_height`."""
-        return curriculum_heights(self.successors_by_discipline())
-
     def curriculum_periods(self) -> dict[str, int]:
-        """O período de cada disciplina — ver `equations.curriculum_period`."""
         return curriculum_periods(self.prerequisites_by_discipline())
-
-    def reach(self) -> dict[str, int]:
-        """d_x — ver `equations.curriculum_reach`."""
-        return curriculum_reach(self.successors_by_discipline())
 
     def entry_disciplines(self) -> list[str]:
         """Disciplinas de matrícula garantida, na ordem do cenário."""
@@ -526,7 +547,6 @@ class SimulationConfig:
 
 
     def classes_of(self, discipline: Discipline) -> tuple[str, ...]:
-        """As turmas de uma disciplina, na ordem da escada de dificuldade."""
         if discipline.classes <= 1:
             return (discipline.name,)
         return tuple(
@@ -538,33 +558,18 @@ class SimulationConfig:
         return {d.name: self.classes_of(d) for d in self.disciplines}
 
     def discipline_by_class(self) -> dict[str, str]:
-        """Turma → grupo. Como o grafo de conflito é uma **partição**, este"""
         return {
             name: d.name for d in self.disciplines for name in self.classes_of(d)
         }
 
     def seats_by_class(self) -> dict[str, int]:
-        """q_x — a oferta repartida entre as turmas do grupo."""
-        seats: dict[str, int] = {}
-        for discipline in self.disciplines:
-            names = self.classes_of(discipline)
-            base, extra = divmod(discipline.seats, len(names))
-            for i, name in enumerate(names):
-                seats[name] = base + (1 if i < extra else 0)
-        return seats
-
-    def hours_by_class(self) -> dict[str, int]:
-        """`w_x` replicado: cada turma custa a carga inteira da disciplina —"""
         return {
-            name: d.hours for d in self.disciplines for name in self.classes_of(d)
+            name: d.seats for d in self.disciplines for name in self.classes_of(d)
         }
 
-    def _difficulty_by_class_REMOVIDO(self) -> dict[str, float]:
-        """A dificuldade da disciplina, replicada em cada turma dela."""
+    def hours_by_class(self) -> dict[str, int]:
         return {
-            name: d.difficulty
-            for d in self.disciplines
-            for name in self.classes_of(d)
+            name: d.hours for d in self.disciplines for name in self.classes_of(d)
         }
 
     def schedule_by_class(self) -> dict[str, str]:
@@ -577,7 +582,6 @@ class SimulationConfig:
         return dict(zip(names, class_schedules(count=len(names), slots=self.slots)))
 
     def schedules(self) -> tuple[str, ...]:
-        """`G` — todos os horários do cenário, na ordem da tela."""
         return schedule_names(slots=self.slots)
 
     def discipline_cliques(self) -> tuple[frozenset[str], ...]:
@@ -589,15 +593,12 @@ class SimulationConfig:
         )
 
     def schedule_cliques(self) -> tuple[frozenset[str], ...]:
-        """`G` — um clique por horário com mais de uma turma."""
         return schedule_cliques(self.schedule_by_class(), self.schedules())
 
     def exclusion_cliques(self) -> tuple[frozenset[str], ...]:
-        """`E = M ∪ G` — o que a eq. (5) proíbe levar junto."""
         return self.discipline_cliques() + self.schedule_cliques()
 
     def conflict_groups(self) -> dict[str, tuple[str, ...]]:
-        """Turma → os grupos de `E` a que ela pertence: a disciplina e o"""
         schedule = self.schedule_by_class()
         return {
             name: (d.name, schedule[name])
@@ -614,12 +615,10 @@ class SimulationConfig:
         return {d.name: d.hours for d in self.disciplines if d.elective}
 
     def hours_to_graduate(self) -> int:
-        """S — a carga horária mínima para concluir: a soma de w_x de **todas"""
         required = sum(d.hours for d in self.disciplines if not d.elective)
         return required + self.elective_hours
 
     def minimum_periods_to_graduate(self) -> int:
-        """Piso de períodos para concluir: nem quem nunca reprova nem perde uma"""
         by_hours = -(-self.hours_to_graduate() // self.max_hours)
         by_chain = max(self.curriculum_periods().values(), default=0)
         return max(by_hours, by_chain)

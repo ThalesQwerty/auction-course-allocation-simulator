@@ -31,7 +31,6 @@ def transitive_closure(edges: dict[str, tuple[str, ...]]) -> dict[str, tuple[str
 
 
 def inverse_edges(edges: dict[str, tuple[str, ...]]) -> dict[str, tuple[str, ...]]:
-    """A aresta oposta, nó a nó. Preserva a ordem de declaração dos dois"""
     opposite: dict[str, list[str]] = {name: [] for name in edges}
     for name, neighbors in edges.items():
         for neighbor in neighbors:

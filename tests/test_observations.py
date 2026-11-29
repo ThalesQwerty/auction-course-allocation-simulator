@@ -144,7 +144,6 @@ def test_the_mean_round_of_a_band_is_the_weighted_mean_of_its_students(mechanism
                 if band_of(row, axis, cuts, decimals, low, high) == snapshot.group
             ]
             concedidas = []
-            anterior = 0
             for report in period.rounds:
                 faixa = next(
                     (s for s in report.by_profile[axis] if s.group == snapshot.group),
@@ -152,8 +151,7 @@ def test_the_mean_round_of_a_band_is_the_weighted_mean_of_its_students(mechanism
                 )
                 if faixa is None or faixa.metrics is None:
                     continue
-                concedidas.append(max(0, faixa.metrics.allocated - anterior))
-                anterior = faixa.metrics.allocated
+                concedidas.append(faixa.metrics.allocated)
             total = sum(concedidas)
             if not total:
                 assert all(row.mean_round is None for row in linhas)

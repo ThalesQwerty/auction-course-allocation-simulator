@@ -5,7 +5,7 @@ from time import perf_counter
 
 import pulp
 
-from .entities import Allocation, Demand, Problem
+from .entities import Allocation, Problem
 
 INTEGER_INCREMENT = 0.99
 
@@ -41,6 +41,8 @@ def _model(problem: Problem) -> tuple[pulp.LpProblem, dict[tuple[str, str], pulp
     by_agent: dict[str, list[tuple[str, pulp.LpVariable]]] = {}
     for demand in problem.demands:
         variable = variables[(demand.agent_id, demand.good_id)]
+        if demand.fixed:
+            variable.lowBound = 1
         by_good.setdefault(demand.good_id, []).append(variable)
         by_agent.setdefault(demand.agent_id, []).append((demand.good_id, variable))
 
@@ -99,7 +101,7 @@ def _solve(
             f" ({len(lp.variables())} variáveis)"
         )
     raise InfeasibleOrUnsolvedError(
-        f"WDP solver returned status {pulp.LpStatus[lp.status]!r}"
+        f"o resolvedor terminou em {pulp.LpStatus[lp.status]!r}"
     )
 
 

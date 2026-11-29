@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from ._normal import (
-    standard_normal_cdf,
     standard_normal_quantile,
     standard_normal_quantiles,
 )
@@ -28,9 +27,7 @@ from .credit_consumption import consumption
 from .credit_return import credit_return
 from .credits_per_seat import credits_per_seat
 from .curriculum_closure import inverse_edges, transitive_closure
-from .curriculum_height import curriculum_heights
 from .curriculum_period import curriculum_periods
-from .curriculum_reach import curriculum_reach
 from .demand_intensity import demand_counts, demand_intensity
 from .demand_per_seat import demand_per_seat
 from .effective_load import effective_load
@@ -41,9 +38,9 @@ from .grade_average import grade_average
 from .grade_for_attempt import MAX_GRADE, MIN_GRADE, grade_for_attempt
 from .grade_histogram import grade_histogram
 from .grade_mean import grade_mean
-from .lognormal_cdf import lognormal_cdf, lognormal_quantile
 from .graduation import has_graduated
 from .guaranteed_share import guaranteed_share
+from .clash_free_level import has_clash_free_combination
 from .interest_histogram import interest_histogram
 from .jain_index import jain_index
 from .market_price import market_prices
@@ -63,7 +60,6 @@ from .period_return import period_return
 from .reflected_anchor import reflect, reflect_array, reflected_anchor
 from .remaining_budget import remaining_budget
 from .remaining_capacity import remaining_capacity
-from .remaining_seats import remaining_seats
 from .request_funnel import RequestFunnel, request_funnel
 from .request_set import request_set
 from .reserve_threshold import NEUTRAL, Behavior, reserve_threshold
@@ -101,11 +97,9 @@ __all__ = [
     "consumption",
     "credit_return",
     "credits_per_seat",
-    "curriculum_heights",
     "inverse_edges",
     "transitive_closure",
     "curriculum_periods",
-    "curriculum_reach",
     "demand_counts",
     "demand_intensity",
     "demand_per_seat",
@@ -117,8 +111,7 @@ __all__ = [
     "grade_for_attempt",
     "grade_histogram",
     "grade_mean",
-    "lognormal_cdf",
-    "lognormal_quantile",
+    "has_clash_free_combination",
     "guaranteed_share",
     "has_graduated",
     "interest_histogram",
@@ -137,7 +130,6 @@ __all__ = [
     "reflected_anchor",
     "remaining_budget",
     "remaining_capacity",
-    "remaining_seats",
     "request_set",
     "reserve_threshold",
     "request_funnel",
@@ -149,7 +141,6 @@ __all__ = [
     "per_agent",
     "stochastic_perturbations",
     "time_to_graduate",
-    "standard_normal_cdf",
     "standard_normal_quantile",
     "standard_normal_quantiles",
     "utility",

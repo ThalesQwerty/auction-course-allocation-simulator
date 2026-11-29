@@ -157,7 +157,6 @@ class StudentPeriodRecord:
 
 @dataclass(frozen=True)
 class StudentHistory:
-    """Só os períodos em que o aluno participou da matrícula: quem já se"""
 
     student_id: str
     periods: list[StudentPeriodRecord]

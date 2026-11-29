@@ -26,6 +26,7 @@ class PeriodState:
     bid_log: dict[str, dict[str, list[int]]] = field(default_factory=dict)
     bid_total: dict[str, int] = field(default_factory=dict)
     guaranteed: dict[str, list[str]] = field(default_factory=dict)
+    entry_bid: dict[str, int] = field(default_factory=dict)
     granted: dict[str, int] = field(default_factory=dict)
     price_sum: dict[str, int] = field(default_factory=dict)
     price_rounds: dict[str, int] = field(default_factory=dict)
@@ -48,6 +49,7 @@ class PeriodState:
             bid_log={s.id: {} for s in active},
             bid_total={s.id: 0 for s in active},
             guaranteed={s.id: [] for s in active},
+            entry_bid={s.id: 0 for s in active},
             granted=dict.fromkeys(names, 0),
             price_sum=dict.fromkeys(names, 0),
             price_rounds=dict.fromkeys(names, 0),
@@ -74,7 +76,6 @@ class PeriodState:
         self.paid[(student_id, name)] = self.paid.get((student_id, name), 0) + amount
 
     def requested(self, student_id: str) -> set[str]:
-        """O que o aluno pediu no período: lance em alguma rodada, ou vaga"""
         asked = {name for name, log in self.bid_log[student_id].items() if any(log)}
         return asked | set(self.guaranteed[student_id])
 
@@ -86,7 +87,12 @@ class PeriodState:
         hours: dict[str, int],
         uses_credits: bool,
     ) -> None:
-        """Matrícula garantida: vaga em todas as disciplinas de entrada, antes"""
+        """Matrícula garantida: o par entra na primeira rodada com z fixado em 1.
+
+        No leilão quem defere e cobra é a própria rodada, de modo que o calouro
+        paga o preço da turma; na linha de base, onde não há preço, a vaga é
+        colocada aqui mesmo.
+        """
         share = (
             guaranteed_share(
                 budget=self.budget[student_id], entry_count=len(entry_courses)
@@ -94,17 +100,17 @@ class PeriodState:
             if uses_credits
             else 0
         )
-        marker = share if uses_credits else 1
+        self.entry_bid[student_id] = share
         for name in entry_courses:
             self.guaranteed[student_id].append(name)
-            self.grant(student_id, name, round_number=GUARANTEED_ROUND, hours=hours)
-            self.granted[name] += 1
-            self.charge(student_id, name, share)
-            self.record_bid(student_id, name, 1, marker)
-            self.bid_total[student_id] += share
+            self.record_bid(student_id, name, 1, share if uses_credits else 1)
+            if uses_credits:
+                self.bid_total[student_id] += share
+            else:
+                self.grant(student_id, name, round_number=GUARANTEED_ROUND, hours=hours)
+                self.granted[name] += 1
 
     def messages(self) -> dict[str, dict[str, float]]:
-        """A mensagem que o mecanismo recebeu até aqui, por aluno: créditos"""
         return {
             student_id: {name: float(sum(log)) for name, log in logs.items()}
             for student_id, logs in self.bid_log.items()

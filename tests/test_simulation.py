@@ -483,8 +483,9 @@ def test_entrants_get_every_entry_discipline_without_bidding():
         assert 0 < record.satisfaction <= 1 + 1e-9
 
 
-def test_the_system_charges_the_entrant_an_equal_share_of_the_budget():
-    """"Gastaram seus créditos igualmente", com o resto da divisão no saldo."""
+def test_the_entrant_bids_an_equal_share_and_pays_the_class_price():
+    """O lance da vaga garantida é a divisão igual do orçamento; o que sai do
+    saldo é o preço da turma, que nunca passa do lance."""
     config = make_config(periods=4, min_credits=10)
     result = run_simulation(config)
     first = config.entry_disciplines()
@@ -492,28 +493,24 @@ def test_the_system_charges_the_entrant_an_equal_share_of_the_budget():
 
     for _, record in entry_records(result, result.students):
         assert record.credits_start == config.min_credits
-        assert all(r.paid == share for r in record.requests)
-        assert record.credits_spent == share * len(first)
-        remainder = config.min_credits - share * len(first)
-        assert record.credits_end == max(
-            remainder + record.credits_returned, config.min_credits
-        )
+        assert all(r.bids[0] == share for r in record.requests)
+        assert all(r.paid <= share for r in record.requests)
+        assert record.credits_spent == sum(r.paid for r in record.requests)
 
 
 def test_an_indivisible_budget_leaves_the_remainder_with_the_entrant():
-    """Divisão inteira: com 7 créditos e 2 disciplinas, 3 em cada e 1 de sobra."""
+    """Divisão inteira: com 7 créditos e 2 disciplinas, lance 3 em cada."""
     config = make_config(periods=2, min_credits=7)
     result = run_simulation(config)
     for _, record in entry_records(result, result.students):
-        assert record.credits_spent == 6
-        assert record.credits_end == max(1 + record.credits_returned, 7)
+        assert sum(r.bids[0] for r in record.requests) == 6
+        assert record.credits_spent <= 6
 
 
-def test_the_entrant_share_feeds_the_credit_return():
-    """O que a matrícula garantida entrega ao f_gamma da eq. (34): o valor"""
+def test_the_entrant_credit_return_follows_what_was_paid():
+    """O que a matrícula garantida entrega ao retorno é o preço pago."""
     config = make_config(periods=4, min_credits=10)
     result = run_simulation(config)
-    share = config.min_credits // len(config.entry_disciplines())
     returned = [
         r
         for _, record in entry_records(result, result.students)
@@ -522,7 +519,7 @@ def test_the_entrant_share_feeds_the_credit_return():
     ]
     assert returned, "alguém deveria aprovar na matrícula garantida"
     assert all(
-        r.returned == credit_return(paid=share, grade=r.grade)
+        r.returned == credit_return(paid=r.paid, grade=r.grade)
         for r in returned
     )
 
@@ -901,7 +898,9 @@ def test_the_population_is_constant_once_the_residence_is_full():
 def test_the_measurement_starts_when_the_cohort_enters():
     """O aquecimento roda inteiro — o motor não joga nada fora — e a medição
     começa no **ingresso** da primeira coorte observada."""
-    config = make_config(periods=8, warmup_periods=2, measured_cohorts=1)
+    config = make_config(
+        periods=8, warmup_periods=2, measured_cohorts=1, max_residence=3
+    )
     result = run_simulation(config)
     assert len(result.periods) == 8
     assert config.measured_cohort == 3
@@ -910,7 +909,9 @@ def test_the_measurement_starts_when_the_cohort_enters():
 
 def test_only_the_measured_cohort_enters_the_averages():
     """Duas fases, uma coorte: quem entra fora de t = j roda, disputa e conta"""
-    config = make_config(periods=8, warmup_periods=2, measured_cohorts=1)
+    config = make_config(
+        periods=8, warmup_periods=2, measured_cohorts=1, max_residence=3
+    )
     assert config.measured_cohort == 3
     result = run_simulation(config)
 
@@ -923,12 +924,19 @@ def test_only_the_measured_cohort_enters_the_averages():
             if (s.entry_period == 3) == da_coorte
         )
 
+    medidos = 0
     for period in result.observed:
         snapshot = period.aggregate.overall
-        assert snapshot.metrics is not None, period.period
-        assert snapshot.metrics.students == ativos(period.period, True), period.period
+        da_coorte = ativos(period.period, True)
         assert ativos(period.period, False) > 0, period.period
+        if not da_coorte:
+            assert snapshot.metrics is None, period.period
+            continue
+        medidos += 1
+        assert snapshot.metrics is not None, period.period
+        assert snapshot.metrics.students == da_coorte, period.period
         assert snapshot.active > snapshot.metrics.students, period.period
+    assert medidos == 3
 
 
 def test_without_a_warmup_everybody_but_the_freshman_is_measured():
@@ -985,20 +993,25 @@ def test_minimum_periods_to_graduate_takes_the_tighter_of_the_two_limits():
     assert config.minimum_periods_to_graduate() == 3
 
     wide = SimulationConfig(
-        disciplines=disciplines_from_predecessors(
-            ("A", 5, 60),
-            ("B", 5, 60, ("A",)),
-            ("C", 5, 60, ("A",)),
-            ("D", 5, 60, ("A",)),
-            ("E", 5, 60, ("A",)),
-        ),
+        disciplines=[
+            *disciplines_from_predecessors(
+                ("A", 5, 60),
+                ("B", 5, 60, ("A",)),
+                ("C", 5, 60, ("A",)),
+                ("D", 5, 60, ("A",)),
+                ("E", 5, 60, ("A",)),
+            ),
+            Discipline("Opt 1", seats=5, hours=120, elective=True),
+            Discipline("Opt 2", seats=5, hours=120, elective=True),
+        ],
         students_per_entry_class=5,
-        max_hours=60,
-        **single_axis(60),
+        max_hours=240,
+        elective_hours=240,
+        **single_axis(240),
     )
-    assert wide.hours_to_graduate() == 300
+    assert wide.hours_to_graduate() == 540
     assert max(wide.curriculum_periods().values()) == 2
-    assert wide.minimum_periods_to_graduate() == 5
+    assert wide.minimum_periods_to_graduate() == 3
 
     doomed = run_simulation(make_config(periods=2))
     assert all(s.graduated_at is None for s in doomed.students)

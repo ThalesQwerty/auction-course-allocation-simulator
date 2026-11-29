@@ -27,7 +27,6 @@ class Student:
 
     @property
     def left_at(self) -> int | None:
-        """O período em que o aluno deixou a simulação, por qualquer das duas"""
         return self.graduated_at if self.graduated_at is not None else self.dismissed_at
     behavior: Behavior = NEUTRAL
 
@@ -52,7 +51,6 @@ class Student:
 def generate_students(
     config: SimulationConfig, rng: np.random.Generator
 ) -> list[Student]:
-    """Cria a população inteira a partir da seed. Todos começam em C_min"""
     names = sample_names(config.total_students(), rng)
     levels = rng.random(size=(config.total_students(), 2))
     students = []

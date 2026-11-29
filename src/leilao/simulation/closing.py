@@ -1,4 +1,3 @@
-"""O fim do período: exclusão, notas, retorno de créditos, conclusão e"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -119,7 +118,7 @@ def close_period(
             gamma = (
                 credit_return(
                     paid=state.paid.get((student.id, name), 0),
-                    grade=student.grades[discipline],
+                    grade=grade,
                 )
                 if config.uses_credits
                 else 0

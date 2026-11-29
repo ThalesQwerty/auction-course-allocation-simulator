@@ -158,7 +158,6 @@ class _Table:
     interests: dict[str, float]
 
     def available(self, student_id: str) -> list[str]:
-        """B_a^(r) — ver `equations.available_goods`: há vaga, cabe na carga e"""
         return available_goods(
             eligible=self.utilities[student_id],
             seats=self.seats,
@@ -187,7 +186,6 @@ def _auction_round(
     table: _Table,
     students: list[PlaygroundStudent],
     classes: list[PlaygroundClass],
-    epsilon: dict[tuple[str, str], float],
     seed: int,
 ) -> tuple[dict[str, dict[str, int]], dict[str, list[str]], dict[str, int]]:
     """A rodada do leilão: lances, PLI, preço e consumo."""
@@ -221,7 +219,6 @@ def _auction_round(
             conflicts=table.conflicts,
             budgets=dict(table.budget),
             bids=bids,
-            epsilon=epsilon,
             seed=seed,
         )
     )
@@ -356,7 +353,6 @@ def _interest_total(
     names: list[str],
     groups: dict[str, str],
 ) -> float:
-    """Σ_{X ∈ M_a} I_{a,X} do aluno — só sobre as turmas elegíveis a ele, e na"""
     own: dict[str, list[str]] = {}
     eligible = set(student.eligible)
     for name in names:
@@ -428,7 +424,6 @@ def run_playground(
                 table=table,
                 students=students,
                 classes=classes,
-                epsilon=epsilon,
                 seed=seed,
             )
         else:

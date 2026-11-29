@@ -130,7 +130,6 @@ class Measurements:
     won: dict[str, set[str]]
     excluded: dict[str, list[str]] | None
     attendances: dict[str, float | None] | None
-    selectivities: dict[str, float]
     reserves: dict[str, float]
     eligible_disciplines: dict[str, int]
     requested_disciplines: dict[str, int]
@@ -160,7 +159,6 @@ def measure(
     hours: dict[str, int],
     discipline_hours: dict[str, int],
     credit_returns: dict[str, int] | None,
-    selectivities: dict[str, float] | None = None,
     reserves: dict[str, float] | None = None,
     allocated_satisfactions: dict[str, float] | None = None,
     retained: dict[str, set[str]] | None = None,
@@ -246,16 +244,18 @@ def measure(
             if retained is not None and requested is not None
             else None
         ),
-        selectivities=selectivities or {s.id: 0.0 for s in active},
         reserves=reserves or {s.id: 0.0 for s in active},
         eligible_disciplines={s.id: counts[s.id][0] for s in active},
         requested_disciplines={s.id: counts[s.id][1] for s in active},
         demands={
-            s.id: demand_intensity(
-                eligible=counts[s.id][0], requested=counts[s.id][1]
-            )
-            or 0.0
+            s.id: intensity
             for s in active
+            if (
+                intensity := demand_intensity(
+                    eligible=counts[s.id][0], requested=counts[s.id][1]
+                )
+            )
+            is not None
         },
         credits=credits,
         supply=supply,

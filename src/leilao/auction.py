@@ -10,22 +10,22 @@ from .equations import (
     market_prices,
     remaining_budget,
     remaining_capacity,
-    stochastic_perturbations,
 )
 from .wdp_solver import solve_wdp
 
 
 @dataclass(frozen=True)
 class Bid:
-    """Um lance em créditos: c_{a,x} > 0 — eq. (18)."""
+    """Um lance em créditos. `fixed` é a vaga garantida, deferida de antemão."""
 
     agent_id: str
     good_id: str
     credits: int
+    fixed: bool = False
 
     def __post_init__(self) -> None:
         if self.credits <= 0:
-            raise ValueError("Bid.credits must be > 0 (eq. 18)")
+            raise ValueError("o lance precisa ser > 0")
 
 
 @dataclass
@@ -38,7 +38,6 @@ class AuctionInput:
     bids: list[Bid]
     exclusions: list[MutualExclusion] = field(default_factory=list)
     conflicts: dict[str, tuple[str, ...]] = field(default_factory=dict)
-    epsilon: dict[tuple[str, str], float] | None = None
     seed: int = 0
     time_limit: float | None = None
 
@@ -70,19 +69,11 @@ class AuctionResult:
     solver_seconds: float = 0.0
 
 
-def _demands(auction_input: AuctionInput, bids: dict[tuple[str, str], int]) -> list[Demand]:
-    """Os pares de demanda: a preferência é o **lance**, e o ε vai à parte."""
-    epsilon = auction_input.epsilon
-    if epsilon is None:
-        epsilon = stochastic_perturbations(
-            list(bids),
-            num_agents=len(auction_input.agents),
-            num_goods=len(auction_input.goods),
-            seed=auction_input.seed,
-        )
+def _demands(auction_input: AuctionInput) -> list[Demand]:
+    """Os pares de demanda: a preferência é o **lance**."""
     return [
-        Demand(agent_id, good_id, credits, epsilon.get((agent_id, good_id), 0.0))
-        for (agent_id, good_id), credits in bids.items()
+        Demand(bid.agent_id, bid.good_id, bid.credits, fixed=bid.fixed)
+        for bid in auction_input.bids
     ]
 
 
@@ -96,7 +87,7 @@ def run_auction(auction_input: AuctionInput) -> AuctionResult:
     problem = Problem(
         agents=auction_input.agents,
         goods=auction_input.goods,
-        demands=_demands(auction_input, bids),
+        demands=_demands(auction_input),
         exclusions=auction_input.exclusions,
     )
     started = perf_counter()
@@ -105,6 +96,7 @@ def run_auction(auction_input: AuctionInput) -> AuctionResult:
 
     prices = market_prices(
         good_ids=[g.id for g in auction_input.goods],
+        quantities={g.id: g.quantity for g in auction_input.goods},
         bids=bids,
         allocation=allocation,
     )

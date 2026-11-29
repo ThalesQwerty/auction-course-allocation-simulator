@@ -146,7 +146,6 @@ def utility_matrix(
     config: SimulationConfig,
     schedule_interest: dict[str, float] | None = None,
 ) -> dict[str, float]:
-    """ũ_{a,·}^(t): a utilidade do aluno no período — o interesse dele, visto"""
     approved = student.approved(config.min_grade)
     return utility(
         interest=interest,
@@ -162,7 +161,6 @@ def utility_matrix(
 def interest_total(
     *, interest: dict[str, float], student: "Student", config: SimulationConfig
 ) -> float:
-    """Σ_{X ∈ M_a^(t)} I_{a,X}: o denominador da reserva — ver"""
     approved = student.approved(config.min_grade)
     return eligible_interest(
         interest=interest,

@@ -24,7 +24,6 @@ def demand_counts(
 
 
 def demand_intensity(*, eligible: int, requested: int) -> float | None:
-    """δ = |M̃| / |M̊| — ver `Monografia.tex`, eq. (intensidade-demanda)."""
     if eligible <= 0:
         return None
     return requested / eligible

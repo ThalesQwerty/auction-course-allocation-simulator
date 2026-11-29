@@ -70,7 +70,6 @@ def allocate_by_ilp(
     conflicts: dict[str, tuple[str, ...]] | None = None,
     tiebreak: dict[str, float] | None = None,
 ) -> list[tuple[str, str]]:
-    """A mesma linha de base, resolvida globalmente: maximiza a soma dos CRs"""
     if not requests:
         return []
     cliques: dict[str, set[str]] = {}

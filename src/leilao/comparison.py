@@ -119,11 +119,6 @@ CLASS_CUTS: tuple[str, ...] = (
 ELECTIVE_GROUP = "elective"
 
 
-def _number_key(value: float) -> str:
-    """O número como chave: sem zeros à direita e com ponto decimal, porque é"""
-    return f"{value:g}"
-
-
 def _class_group(snapshot: DisciplineSnapshot, axis: str) -> tuple[float, str]:
     """`(ordem, chave)` do grupo em que a turma cai, num recorte."""
     if axis == "classes":
@@ -409,7 +404,6 @@ def weighted_states(pairs: list[tuple[Metrics, int]]) -> RequestStates:
 
 
 def _mean_states(rows: list[tuple[RequestStates, float]]) -> RequestStates:
-    """A média ponderada dos seis estados, campo a campo. Saco vazio dá tudo"""
     if not rows:
         return RequestStates(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
@@ -450,15 +444,12 @@ def _period_series(
         return [of(snapshot.metrics) for _, snapshot, _ in measured]
 
     def series_optional(of) -> list:
-        """As que podem não existir no instante: o aproveitamento, que precisa"""
         return [of(snapshot.metrics) for _, snapshot, _ in measured]
 
     def snapshots(of) -> list:
-        """As grandezas que ficam no recorte, e não em `Metrics` — as de"""
         return [of(snapshot) for _, snapshot, _ in measured]
 
     def saturation(by_round: list[GroupSnapshot | None]) -> list[float | None]:
-        """Uma posição por rodada do cenário. Período que publicou menos"""
         row: list[float | None] = []
         for index in range(rounds):
             snapshot = by_round[index] if index < len(by_round) else None
@@ -509,15 +500,9 @@ def _period_series(
     )
 
 
-def _cut(report, axis: str) -> list[GroupSnapshot]:
-    """Os grupos de um recorte espacial num instante."""
-    return report.by_profile.get(axis, [])
-
-
 def group_series(
     result: SimulationResult, *, by_period: RulerSeries
 ) -> dict[str, dict[str, list[GroupSeries]]]:
-    """As séries de cada grupo de cada recorte, régua a régua —"""
     out: dict[str, dict[str, list[GroupSeries]]] = {ruler: {} for ruler in RULERS}
     out["period"]["overall"] = [GroupSeries(group="overall", series=by_period)]
     return out
@@ -568,13 +553,11 @@ def _quantities(series: RulerSeries, index: int) -> dict[str, float | None]:
 
 
 def _quartiles(values: list[float]) -> tuple[float, float, float]:
-    """`(q1, mediana, q3)` por interpolação linear — o método 7, o mesmo do"""
     q1, median, q3 = np.percentile(values, [25, 50, 75])
     return (round(float(q1), 4), round(float(median), 4), round(float(q3), 4))
 
 
 def _group_bands(group: str, samples: list[RulerSeries]) -> GroupBands:
-    """Reduz as séries de um grupo, uma por seed, a quartis por ponto da"""
     by_point: dict[int, list[dict[str, float | None]]] = defaultdict(list)
     for series in samples:
         for index, point in enumerate(series.x):
@@ -732,7 +715,6 @@ def sample_interest_distribution(config: SimulationConfig) -> list[float]:
 
 
 def sample_grade_distribution(config: SimulationConfig) -> list[float]:
-    """O histograma de notas de primeira tentativa, pelo mesmo motivo e do mesmo"""
     students = generate_students(config, np.random.default_rng(SAMPLE_SEED))
     quantiles = draw_grade_quantiles(
         students, config.disciplines, config, np.random.default_rng(SAMPLE_SEED)

@@ -237,9 +237,9 @@ def test_the_workload_cap_bounds_the_enrolled_hours():
         ("B", 50, 60),
         ("C", 50, 60, ("A",)),
         ("D", 50, 60, ("A",)),
-        ("E", 50, 60, ("A",)),
-        ("F", 50, 60, ("A",)),
-        ("G", 50, 60, ("A",)),
+        ("E", 50, 60, ("C",)),
+        ("F", 50, 60, ("C",)),
+        ("G", 50, 60, ("E",)),
     )
 
     def loads(max_hours: int) -> list[int]:

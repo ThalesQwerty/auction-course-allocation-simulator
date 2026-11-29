@@ -49,14 +49,11 @@ def test_sample_names_returns_distinct_full_names():
     assert len(names) == len(set(names)) == 500
 
 
-def test_curriculum_period_and_height_are_induced_from_unlocks():
-    """Período conta do ingresso (aresta inversa); altura, dos sucessores."""
+def test_the_curriculum_period_is_induced_from_unlocks():
+    """O período conta do ingresso, pela aresta inversa dos sucessores."""
     config = make_config()
     assert config.curriculum_periods() == {
         "D1": 1, "D2": 1, "D3": 1, "D4": 2, "D5": 2, "D6": 3
-    }
-    assert config.heights() == {
-        "D1": 2, "D2": 1, "D3": 1, "D4": 1, "D5": 0, "D6": 0
     }
     assert config.entry_disciplines() == ["D1", "D2", "D3"]
 
@@ -163,13 +160,13 @@ def test_the_drawn_row_is_taste_alone_and_sums_to_one():
     config = make_config(periods=4)
     students = [student(id=f"a{i}") for i in range(5)]
     rows = draw_interest(students, config, np.random.default_rng(0))
-    heights = config.heights()
+    levels = config.curriculum_periods()
 
     assert all(all(v > 0 for v in row.values()) for row in rows.values())
     inverted = any(
         row[x] < row[y]
         for row in rows.values()
-        for x, y in [(a, b) for a in row for b in row if heights[a] > heights[b]]
+        for x, y in [(a, b) for a in row for b in row if levels[a] > levels[b]]
     )
     assert inverted
 

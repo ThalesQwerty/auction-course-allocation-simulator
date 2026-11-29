@@ -24,7 +24,6 @@ class Draws:
     availability: dict[tuple[str, int], float]
     schedule_rows: InterestMatrix
     interest_rows: InterestMatrix
-    epsilon: dict[tuple[str, str], float]
     student_epsilon: dict[str, float]
 
     hours: dict[str, int]
@@ -56,11 +55,13 @@ def prepare(config: SimulationConfig) -> Draws:
     interest_rows = draw_interest(students, config, rng)
     schedule_rows = draw_schedule_interest(students, config, rng)
 
-    epsilon = stochastic_perturbations(
-        [(s.id, d.name) for s in students for d in config.disciplines],
-        num_agents=max(len(students), 1),
-        num_goods=max(len(config.disciplines), 1),
-        seed=config.seed,
+    student_epsilon = per_agent(
+        stochastic_perturbations(
+            [(s.id, d.name) for s in students for d in config.disciplines],
+            num_agents=max(len(students), 1),
+            num_goods=max(len(config.disciplines), 1),
+            seed=config.seed,
+        )
     )
 
     return Draws(
@@ -71,8 +72,7 @@ def prepare(config: SimulationConfig) -> Draws:
         availability=availability,
         interest_rows=interest_rows,
         schedule_rows=schedule_rows,
-        epsilon=epsilon,
-        student_epsilon=per_agent(epsilon),
+        student_epsilon=student_epsilon,
         hours=config.hours_by_class(),
         seats=config.seats_by_class(),
         discipline_hours=config.hours_by_discipline(),

@@ -25,7 +25,7 @@ from .reports import (
     RoundReport,
     StudentPeriodRecord,
 )
-from .rounds import RoundOutcome, run_round
+from .rounds import run_round
 from .setup import Draws
 from .observations import period_points
 from .snapshots import Axis, Measurements, measure, snapshot_groups
@@ -51,7 +51,6 @@ def _scarcities(
     utilities: dict[str, dict[str, float]],
     config_seats: dict[str, int],
 ) -> dict[str, float]:
-    """Escassez: elegíveis por vaga, na média das disciplinas que o aluno"""
     eligible = {
         s.id: [n for n in utilities[s.id] if config_seats[n] > 0] for s in active
     }
@@ -83,17 +82,6 @@ def _contentions(
         for s in active
     }
     return contentions, demand
-
-
-def _eligible_count(
-    utilities: dict[str, dict[str, float]],
-) -> dict[str, int]:
-    """Quantos alunos tinham cada disciplina no conjunto elegível."""
-    count: dict[str, int] = {}
-    for row in utilities.values():
-        for name in row:
-            count[name] = count.get(name, 0) + 1
-    return count
 
 
 def _request_records(
@@ -187,10 +175,6 @@ class _Reporter:
             hours=self.draws.hours,
             discipline_hours=self.draws.discipline_hours,
             credit_returns=credit_returns,
-            selectivities={
-                s.id: self.draws.selectivity[(s.id, self.period)]
-                for s in self.active
-            },
             reserves=self.reserves,
             allocated_satisfactions=allocated_satisfactions,
             retained=retained,
@@ -339,8 +323,7 @@ def run_period(
     enrollments: dict[str, int],
     recorded: set[str] | None = None,
     steps: PeriodSteps | None = None,
-) -> PeriodOutcome | None:
-    """Roda o período. `None` quando não há ninguém a medir — e aí a"""
+) -> PeriodOutcome:
     steps = steps if steps is not None else PeriodSteps(None, period=period)
     for student in active:
         student.behavior = Behavior(
@@ -364,10 +347,6 @@ def run_period(
         )
         for s in active
     }
-    active = [s for s in active if utilities[s.id]]
-    if not active:
-        return None
-
     grade_averages = {s.id: s.grade_average(draws.discipline_hours) for s in active}
     reserves = {
         s.id: reserve_threshold(

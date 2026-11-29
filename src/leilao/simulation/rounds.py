@@ -10,8 +10,9 @@ from ..config import SimulationConfig
 from ..entities import Agent, Good, MutualExclusion
 from ..equations import available_goods, satisfaction
 from ..population import Student
-from ..ranking import allocate_by_ilp, allocate_by_ranking, request_set
-from .reports import PriceStats
+from ..ranking import allocate_by_ranking, request_set
+from ..steps import PeriodSteps
+from .reports import GUARANTEED_ROUND, PriceStats
 from .setup import Draws
 from .state import PeriodState
 
@@ -69,10 +70,14 @@ def _run_credit_round(
     """O leilão: lances, PLI (ou varredura), preço e consumo."""
     bids: list[Bid] = []
     for student in active:
+        promised = state.guaranteed[student.id] if round_number == 1 else []
+        share = state.entry_bid[student.id]
         posted = compute_bids(
             utilities=utilities[student.id],
-            available=available[student.id],
-            budget=state.budget[student.id],
+            available=[
+                name for name in available[student.id] if name not in promised
+            ],
+            budget=state.budget[student.id] - share * len(promised),
             behavior=student.behavior,
             classes=draws.classes,
             interest=interests[student.id],
@@ -81,6 +86,7 @@ def _run_credit_round(
             state.record_bid(student.id, name, round_number, credits)
         state.bid_total[student.id] += sum(posted.values())
         bids.extend(Bid(student.id, name, credits) for name, credits in posted.items())
+        bids.extend(Bid(student.id, name, share, fixed=True) for name in promised)
 
     steps.bids_ready(round_number, count=len(bids))
     prices = {
@@ -100,7 +106,6 @@ def _run_credit_round(
             conflicts=draws.conflicts,
             budgets=state.budget,
             bids=bids,
-            epsilon=draws.epsilon,
             seed=config.seed,
             time_limit=config.allocation_time_limit,
         ),
@@ -108,7 +113,15 @@ def _run_credit_round(
     for (student_id, name), allocated in result.allocation.items():
         if allocated:
             won_now[student_id].append(name)
-            state.grant(student_id, name, round_number=round_number, hours=draws.hours)
+            promised = name in state.guaranteed[student_id]
+            state.grant(
+                student_id,
+                name,
+                round_number=GUARANTEED_ROUND if promised else round_number,
+                hours=draws.hours,
+            )
+            if promised:
+                state.granted[name] += 1
     for (student_id, name), consumed in result.consumption.items():
         state.charge(student_id, name, consumed)
     for name, price in result.prices.items():
@@ -131,7 +144,6 @@ def _run_ranking_round(
     won_now: dict[str, list[str]],
     steps: PeriodSteps,
 ) -> float:
-    """A linha de base: o aluno resolve a carga (eq. 4) em casa, numa mochila"""
     requests: list[tuple[str, str]] = []
     for student in active:
         for name in request_set(
@@ -150,9 +162,8 @@ def _run_ranking_round(
     steps.bids_ready(round_number, count=len(requests))
     priority = {s.id: grade_averages[s.id] for s in active}
     tiebreak = draws.student_epsilon
-    allocate = allocate_by_ilp if config.uses_credits else allocate_by_ranking
     started = perf_counter()
-    allocated = allocate(
+    allocated = allocate_by_ranking(
         requests=requests,
         priority=priority,
         seats=state.seats,
@@ -190,7 +201,12 @@ def run_round(
         conflicts=draws.conflicts,
     )
     won_now: dict[str, list[str]] = {
-        s.id: list(state.guaranteed[s.id]) if round_number == 1 else [] for s in active
+        s.id: (
+            list(state.guaranteed[s.id])
+            if round_number == 1 and not config.uses_credits
+            else []
+        )
+        for s in active
     }
 
     prices: dict[str, int] | None = None

@@ -1,17 +1,11 @@
-"""A normal padrão: Φ e a inversa dela."""
+"""A normal padrão: a inversa de Φ."""
 from __future__ import annotations
 
-import math
 from statistics import NormalDist
 
 _STANDARD = NormalDist()
 
 QUANTILE_GUARD = 1e-15
-
-
-def standard_normal_cdf(value: float) -> float:
-    """Φ(z)."""
-    return 0.5 * math.erfc(-value / math.sqrt(2.0))
 
 
 def standard_normal_quantile(probability: float) -> float:

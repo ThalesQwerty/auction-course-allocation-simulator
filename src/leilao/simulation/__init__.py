@@ -100,6 +100,7 @@ def run_simulation(
     demands: dict[str, list[float]] = {s.id: [] for s in students}
     attendances: dict[str, list[float]] = {s.id: [] for s in students}
     won_rounds: dict[str, list[int]] = {s.id: [] for s in students}
+    measured: dict[str, int] = {s.id: 0 for s in students}
     enrollments: dict[str, int] = {s.id: 0 for s in students}
     first_grades: list[float] = []
 
@@ -121,8 +122,6 @@ def run_simulation(
             recorded=recorded,
             steps=steps,
         )
-        if outcome is None:
-            break
         steps.closed()
 
         if on_period is None:
@@ -133,6 +132,8 @@ def run_simulation(
         for student_id, value in outcome.satisfaction.items():
             satisfactions[student_id].append(value)
         if period >= config.first_measured_period:
+            for student_id in outcome.satisfaction:
+                measured[student_id] += 1
             for student_id, value in outcome.demand.items():
                 demands[student_id].append(value)
             for student_id, taken in outcome.attendance.items():
@@ -184,7 +185,7 @@ def run_simulation(
                     ),
                     elective_hours_needed=config.elective_hours,
                 ),
-                measured_periods=len(demands[s.id]),
+                measured_periods=measured[s.id],
                 graduated_at=s.graduated_at,
                 dismissed_at=s.dismissed_at,
             )

@@ -1,4 +1,3 @@
-"""Schemas Pydantic para a API — o corpo da requisição já É o cenário completo"""
 from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -66,10 +65,7 @@ class DisciplineIn(BaseModel):
     name: str
     classes: int = Field(
         ge=0,
-        description=(
-            "turmas ofertadas; as vagas são `classes × class_size` — ver "
-            "`ScenarioIn.class_size`"
-        ),
+        description="turmas ofertadas, cada uma com `ScenarioIn.class_size` vagas",
     )
     hours: int = Field(gt=0, description="w_x — carga horária")
     unlocks: list[str] = Field(
@@ -123,7 +119,6 @@ class AvailabilityIn(BaseModel):
 
 
 class ScenarioIn(BaseModel):
-    """O cenário em si (Seção 7.2) — tudo que descreve a universidade e a"""
 
     disciplines: list[DisciplineIn] = Field(default_factory=list)
     class_size: int = Field(
@@ -442,7 +437,6 @@ class StudentPointOut(BaseModel):
 
 
 class RunSummaryOut(BaseModel):
-    """Uma simulação reduzida a um ponto por métrica — o que vira uma linha"""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -463,15 +457,6 @@ class RunSummaryOut(BaseModel):
     time_to_graduate: float | None
     allocations_per_round: list[float | None]
     observations: ObservationsOut | None = None
-
-
-class ClassPriceBandsOut(BaseModel):
-    """O preço médio da turma sob um recorte da **oferta**."""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    axis: str
-    groups: list[GroupBandsOut]
 
 
 class ArmResultOut(BaseModel):
@@ -584,17 +569,6 @@ class DisciplineSnapshotOut(BaseModel):
     exclusions: int
 
 
-class PeriodReportOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    period: int
-    rounds: list[RoundReportOut]
-    aggregate: RoundReportOut
-    disciplines: list[DisciplineSnapshotOut]
-    graduated_now: int
-    dismissed_now: int
-
-
 class StudentSummaryOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -655,7 +629,6 @@ class StudentHistoryOut(BaseModel):
 
 
 class TraceRequest(ScenarioIn):
-    """O traço de **uma** simulação da comparação: o cenário mais o par"""
 
     arm: str = Field(
         description="chave do modelo, como em `/compare` — ex.: `credits_return`"

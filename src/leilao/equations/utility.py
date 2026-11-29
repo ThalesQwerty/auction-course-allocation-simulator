@@ -14,7 +14,6 @@ def utility(
     schedule_interest: Mapping[str, float] | None = None,
     schedule_of: Mapping[str, str] | None = None,
 ) -> dict[str, float]:
-    """`interest` é por **disciplina** e `schedule_interest` por **horário**;"""
     chosen = list(eligible)
     if not chosen:
         return {}

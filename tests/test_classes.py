@@ -35,10 +35,17 @@ WORKLOAD = 240
 def make_config(classes: int = 4, **overrides) -> SimulationConfig:
     base = dict(
         disciplines=[
-            Discipline("Obrigatória 1", seats=24, hours=60, classes=classes, entry=True),
-            Discipline("Obrigatória 2", seats=24, hours=60, classes=classes, entry=True),
             Discipline(
-                "Obrigatória 3", seats=24, hours=60, classes=classes, entry=True
+                "Obrigatória 1", seats=24 // classes, hours=60, classes=classes,
+                entry=True,
+            ),
+            Discipline(
+                "Obrigatória 2", seats=24 // classes, hours=60, classes=classes,
+                entry=True,
+            ),
+            Discipline(
+                "Obrigatória 3", seats=24 // classes, hours=60, classes=classes,
+                entry=True,
             ),
         ],
         periods=3,
@@ -51,20 +58,13 @@ def make_config(classes: int = 4, **overrides) -> SimulationConfig:
     return SimulationConfig(**{**base, **overrides})
 
 
-def test_the_offer_is_split_between_the_classes_without_losing_a_seat():
+def test_the_offer_is_declared_per_class():
+    """`q_x` é da turma: cada turma da disciplina recebe o valor declarado."""
     config = make_config(classes=4)
     seats = config.seats_by_class()
     assert len(seats) == 12
-    assert sum(seats.values()) == 72
     assert all(value == 6 for value in seats.values())
-
-
-def test_an_uneven_offer_gives_the_leftover_to_the_first_classes():
-    config = make_config(
-        classes=1,
-        disciplines=[Discipline("D", seats=10, hours=60, classes=3, entry=True)],
-    )
-    assert list(config.seats_by_class().values()) == [4, 3, 3]
+    assert sum(seats.values()) == 72
 
 
 def test_one_class_is_the_discipline_itself():
@@ -167,27 +167,66 @@ def test_the_filter_carries_the_clique_between_rounds():
             assert len({groups[r.discipline] for r in won}) == len(won)
 
 
-def test_the_price_is_the_highest_rejected_bid_even_inside_the_group():
-    """Quem apostou em A, B e C e foi roteado para C **continua contando** em"""
+def test_the_rejected_bid_does_not_price_a_class_that_still_has_seats():
+    """Quem apostou em três turmas da mesma disciplina e foi roteado para uma
+    delas deixa lance recusado nas outras duas, que continuam com vaga."""
     groups = {"D T1": ("D",), "D T2": ("D",), "D T3": ("D",)}
     bids = {("a", "D T1"): 10, ("a", "D T2"): 8, ("a", "D T3"): 6, ("b", "D T1"): 3}
     allocation = {("a", "D T3"): 1, ("b", "D T1"): 0}
 
-    precos = market_prices(good_ids=list(groups), bids=bids, allocation=allocation)
+    precos = market_prices(
+        good_ids=list(groups),
+        quantities={"D T1": 1, "D T2": 1, "D T3": 1},
+        bids=bids,
+        allocation=allocation,
+    )
 
-    assert precos["D T1"] == 10
-    assert precos["D T2"] == 8
-    assert precos["D T3"] == 1
+    assert precos == {"D T1": 1, "D T2": 1, "D T3": 1}
 
 
-def test_the_schedule_does_not_spare_whoever_was_served_in_it():
-    """O mesmo vale para o horário, e ali o argumento é até mais forte: quem"""
+def test_a_full_class_is_priced_by_the_highest_rejected_bid():
+    bids = {("a", "D T1"): 10, ("b", "D T1"): 3}
+    allocation = {("a", "D T1"): 1, ("b", "D T1"): 0}
+
+    precos = market_prices(
+        good_ids=["D T1"],
+        quantities={"D T1": 1},
+        bids=bids,
+        allocation=allocation,
+    )
+
+    assert precos["D T1"] == 3
+
+
+def test_the_lowest_accepted_bid_caps_the_price():
+    """O exemplo da monografia: duas vagas, o lance 4 recusado e o 3 aceito."""
+    bids = {("a1", "x"): 5, ("a2", "x"): 4, ("a3", "x"): 3}
+    allocation = {("a1", "x"): 1, ("a2", "x"): 0, ("a3", "x"): 1}
+
+    precos = market_prices(
+        good_ids=["x"],
+        quantities={"x": 2},
+        bids=bids,
+        allocation=allocation,
+    )
+
+    assert precos["x"] == 3
+
+
+def test_the_schedule_prices_only_once_it_fills():
     goods = ["A T1", "B T1"]
-    bids = {("a", "A T1"): 9, ("a", "B T1"): 7}
-    allocation = {("a", "A T1"): 1}
+    bids = {("a", "A T1"): 9, ("a", "B T1"): 7, ("b", "B T1"): 5}
+    allocation = {("a", "A T1"): 1, ("b", "B T1"): 1}
 
-    precos = market_prices(good_ids=goods, bids=bids, allocation=allocation)
-    assert precos["B T1"] == 7
+    precos = market_prices(
+        good_ids=goods,
+        quantities={"A T1": 1, "B T1": 1},
+        bids=bids,
+        allocation=allocation,
+    )
+
+    assert precos["B T1"] == 5
+    assert precos["A T1"] == 1
 
 
 def test_the_bid_is_split_inside_the_group_by_the_same_knapsack():
