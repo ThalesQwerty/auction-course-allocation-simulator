@@ -31,6 +31,24 @@ def create(client, runs: int = 2, **overrides):
     return response.json()
 
 
+def rodar(nome: str):
+    """Roda o banco neste processo, que é o que o escalonador faria num filho.
+
+    A rota `rodar` só enfileira: quem lança o processo é o escalonador, e ele
+    não cabe num teste de rota.
+    """
+    from leilao.api.comparisons import bank_path
+    from leilao.api.schemas import CompareRequest
+    from leilao.api.service import build_config
+    from leilao.store import queries, run_into_store, store
+
+    bank = bank_path(nome)
+    with store(bank, create=False) as connection:
+        head = queries.comparison_head(connection)
+        config = build_config(CompareRequest(**json.loads(head.cenario)))
+        return run_into_store(connection, config=config, bank=bank)
+
+
 def test_the_polling_route_is_the_only_one_the_access_log_drops():
     """A tela repete essa consulta a cada 5 s, e uma linha por consulta afogaria
     no terminal o progresso que o motor imprime."""
@@ -76,9 +94,19 @@ def test_each_comparison_gets_its_own_file(client, banks):
     assert len(list(banks.glob("comparacao-*.db"))) == 2, "um arquivo por comparação"
 
 
-def test_running_empties_the_queue(client):
+def test_running_only_enqueues(client):
+    """`rodar` não roda: põe na fila, e o escalonador lança um processo por vez."""
     nome = create(client)["nome"]
     assert client.post(f"/comparacoes/{nome}/rodar").status_code == 202
+
+    enfileirada = client.get(f"/comparacoes/{nome}").json()
+    assert enfileirada["estado"] == "pendente"
+    assert enfileirada["fila_em"] is not None
+
+
+def test_running_empties_the_queue(client):
+    nome = create(client)["nome"]
+    rodar(nome)
 
     estado = client.get(f"/comparacoes/{nome}").json()
     assert estado["estado"] == "concluida"
@@ -103,7 +131,7 @@ def test_the_result_is_the_head_the_screen_opens_with(client):
 def test_the_series_comes_reduced_from_the_api(client):
     """A tela não transforma: a consulta já devolve mediana e interquartil."""
     nome = create(client, runs=3)["nome"]
-    client.post(f"/comparacoes/{nome}/rodar")
+    rodar(nome)
 
     geral = client.get(f"/comparacoes/{nome}/series").json()
     assert geral["axis"] == "overall"
@@ -121,7 +149,7 @@ def test_the_series_comes_reduced_from_the_api(client):
 
 def test_the_bands_are_cut_in_sql_with_the_asked_cuts(client):
     nome = create(client, runs=2)["nome"]
-    client.post(f"/comparacoes/{nome}/rodar")
+    rodar(nome)
 
     recorte = client.get(
         f"/comparacoes/{nome}/series?eixo=grade_average&cortes=5,7"
@@ -139,7 +167,7 @@ def test_the_curve_shares_its_x_between_the_arms(client):
     """As bordas saem dos quantis dos dois braços juntos: sem isso as linhas
     não se comparam ponto a ponto."""
     nome = create(client, runs=3)["nome"]
-    client.post(f"/comparacoes/{nome}/rodar")
+    rodar(nome)
 
     curva = client.get(f"/comparacoes/{nome}/curva?eixo=grade_average&pontos=4").json()
     assert curva["axis"] == "grade_average"
@@ -169,7 +197,7 @@ def test_the_history_is_a_query_and_not_a_rerun(client):
     carrega roteiro, e o roteiro não carrega os outros alunos.
     """
     nome = create(client)["nome"]
-    client.post(f"/comparacoes/{nome}/rodar")
+    rodar(nome)
     sufixo = "braco=ranking_greedy&seed=1"
 
     alunos = client.get(f"/comparacoes/{nome}/traco/alunos?{sufixo}")
@@ -203,7 +231,7 @@ def test_the_history_is_a_query_and_not_a_rerun(client):
 
 def test_the_boxes_come_ready_with_the_pairing(client):
     nome = create(client, runs=3)["nome"]
-    client.post(f"/comparacoes/{nome}/rodar")
+    rodar(nome)
 
     caixas = client.get(f"/comparacoes/{nome}/caixas").json()
     assert caixas["baseline"] == "ranking_greedy"
@@ -224,7 +252,7 @@ def test_the_boxes_come_ready_with_the_pairing(client):
 def test_the_graduation_fraction_never_passes_one(client):
     """`periodo.concluiram` conta toda coorte; a fração só olha a medida."""
     nome = create(client)["nome"]
-    client.post(f"/comparacoes/{nome}/rodar")
+    rodar(nome)
     geral = client.get(f"/comparacoes/{nome}/series").json()
 
     for grupos in geral["arms"].values():
@@ -239,7 +267,7 @@ def test_pausing_marks_the_state_and_running_again_is_the_resume(client):
     nome = create(client)["nome"]
     assert client.post(f"/comparacoes/{nome}/pausar").json()["estado"] == "pausada"
 
-    client.post(f"/comparacoes/{nome}/rodar")
+    rodar(nome)
     retomada = client.get(f"/comparacoes/{nome}").json()
     assert retomada["estado"] == "concluida"
     assert retomada["concluidas"] == 4
@@ -250,7 +278,7 @@ def test_deleting_takes_the_file_and_everything_in_it(client, banks):
     from leilao.store import store
 
     nome = create(client, runs=1)["nome"]
-    client.post(f"/comparacoes/{nome}/rodar")
+    rodar(nome)
 
     tabelas = ("turma", "simulacao", "aluno", "periodo", "rodada",
                "aluno_periodo", "solicitacao", "turma_periodo")
@@ -270,8 +298,8 @@ def test_deleting_takes_the_file_and_everything_in_it(client, banks):
 def test_deleting_one_comparison_leaves_the_other(client):
     fica = create(client, runs=1)["nome"]
     sai = create(client, runs=1)["nome"]
-    client.post(f"/comparacoes/{fica}/rodar")
-    client.post(f"/comparacoes/{sai}/rodar")
+    rodar(fica)
+    rodar(sai)
 
     assert client.delete(f"/comparacoes/{sai}").status_code == 204
     assert [row["nome"] for row in client.get("/comparacoes").json()] == [fica]

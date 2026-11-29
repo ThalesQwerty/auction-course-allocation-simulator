@@ -34,7 +34,7 @@ por `[api]` e `[web]`; `Ctrl+C` derruba as duas.
 | `make web` | só a interface — `http://localhost:5173` |
 | `make test` | suíte pytest |
 | `make example` | cenário de exemplo direto no terminal |
-| `make compare` | uma comparação fora do servidor, ver abaixo |
+| `make compare` | roda um banco de comparação fora do servidor, ver abaixo |
 | `make install` | venv e dependências |
 
 No Windows os alvos delegam para o PowerShell (`dev.ps1`), então funcionam
@@ -52,28 +52,36 @@ Um teste só, já que não há alvo no Makefile:
 Checagem de tipos do front: `cd web && npm run build`, que roda `tsc -b` antes
 do Vite. Não há linter configurado.
 
-### Comparação grande: fora do servidor
+### Quem roda a comparação
 
-A rota `/compare` roda a comparação inteira dentro de um POST, e no cenário
-cheio 20 simulações por braço são horas de CPU. Para esses casos a mesma
-comparação tem uma porta de terminal:
+A execução **não acontece dentro da API**. Quem cria o banco é o `POST
+/comparacoes`; quem o esvazia é um processo próprio, que a API lança com
+`Popen` e que roda de uma cópia do código. No Windows o filho sobrevive ao
+`--reload` do uvicorn e continua morrendo no `Ctrl+C` do `make dev`.
+
+A mesma porta serve ao terminal, e é como se roda uma comparação de horas sem
+o servidor aberto:
 
 ```sh
-make compare SCENARIO=resultados/comparison-20261111-102551.json RUNS=20
-# ou, direto:
-python -m leilao.cli --scenario <arquivo>.json --runs 20 --workers 3
+python -m leilao.cli --bank resultados/comparacao-20261127-032737.db --workers 3
 ```
 
-`SCENARIO` é um JSON: um resultado já gravado (de que se lê o `config`) ou um
-cenário solto. Ela imprime cada simulação quando termina e grava em
-`resultados/`, de onde a interface a lista como qualquer outra. Quem monta a
-resposta é `api/service.py`, o mesmo módulo que a rota usa.
+O processo roda de um **snapshot do código**, em `resultados/.codigo/<hash>/`,
+e a comparação guarda o hash. O snapshot é pinado no primeiro `rodar`: a
+retomada de janeiro roda o código de janeiro, e não o de agora. Sem isso,
+pausar, editar um arquivo e retomar produziria uma comparação de dois códigos
+— o que atinge "dois mecanismos, um cenário" sem deixar rastro.
 
-`--workers` é quantas simulações correm ao mesmo tempo, e o teto é a **memória
-livre, não o número de núcleos**: cada worker pede o pico do processo Python e
-o do `cbc.exe` ao mesmo tempo, e como as simulações começam juntas elas picam
-juntas. Se a máquina começar a paginar, o lote deixa de terminar.
-`--workers 1` roda em linha, e é como se depura uma simulação que falha.
+Quem está vivo se descobre por um **lock exclusivo** ao lado do banco: se a API
+consegue tomá-lo, ninguém está rodando. É o que autoriza a limpeza das linhas
+parciais de uma execução interrompida; pid sozinho mente por reuso de pid.
+
+`--workers` é quantas simulações correm ao mesmo tempo **dentro de uma
+comparação**, e o teto é a **memória livre, não o número de núcleos**: cada
+worker pede o pico do processo Python e o do `cbc.exe` ao mesmo tempo, e como
+as simulações começam juntas elas picam juntas. Se a máquina começar a paginar,
+o lote deixa de terminar. `--workers 1` roda em linha, e é como se depura uma
+simulação que falha.
 
 ## Organização do código
 
@@ -96,7 +104,9 @@ nota ou grade. A linha de base por CR aloca por ordenação gulosa
 **`store/`** — o banco de uma comparação. O motor não sabe que ele existe:
 `run_simulation` aceita um `on_period` e entrega cada período fechado, e quem
 grava é o `store`. Assim nada se acumula no worker, que era o teto de memória
-do `--workers`.
+do `--workers`. Ali também moram `connection.py` (pragmas, migrações e a
+triagem do cabeçalho), `lock.py` (quem está vivo) e `snapshot.py` (a cópia do
+código que cada comparação roda).
 
 **`steps.py`** — o andamento. `run_simulation` aceita também um `on_step` e
 anuncia cada fase; o `StepTracker` conta, imprime uma linha por fase no terminal
@@ -111,15 +121,24 @@ Cada comparação é um **banco SQLite** em `resultados/comparacao-<carimbo>.db`
 Apagar é `unlink`. Como há uma comparação por arquivo, a tabela `comparacao`
 não tem identidade e nada carrega `comparacao_id`.
 
-- `GET /comparacoes` — a lista, com o progresso de cada uma
+- `GET /comparacoes` — a lista, com o progresso de cada uma. **Não escreve**:
+  a triagem é o cabeçalho do arquivo e a abertura é `mode=ro`
 - `POST /comparacoes` — cria o banco e a fila de simulações, **sem rodar**
+- `PATCH /comparacoes/{nome}?rotulo=` — troca o nome; o arquivo não se renomeia
 - `GET /comparacoes/{nome}` — o estado de cada simulação
 - `GET /comparacoes/{nome}/resultado` — o cabeçalho com que a tela abre
-- `POST /comparacoes/{nome}/rodar` — roda em segundo plano; serve de retomada
-- `POST /comparacoes/{nome}/pausar` — para na próxima fronteira, não na hora
+- `POST /comparacoes/{nome}/rodar` — põe na fila; serve de começo e de retomada
+- `POST /comparacoes/{nome}/pausar` — termina a seed em voo nos dois braços e
+  para. Não perde trabalho
+- `POST /comparacoes/{nome}/interromper` — mata o processo agora e descarta a
+  simulação em voo. A seed que já fechou do outro lado continua fechada
 - `DELETE /comparacoes/{nome}` — apaga o arquivo
-- `/run`, `/compare`, `/trace`, `/playground` e `/results` continuam, e a
-  interface não as usa mais
+- `/playground` continua, e é a única rota fora das comparações
+
+Há **um escalonador só**, uma thread na API, e ele nunca lança a segunda
+comparação antes de a primeira sair. A ordem mora em cada banco, na coluna
+`fila_em`, e não num índice central: o arquivo continua sendo a comparação.
+Enfileirada é estado derivado — `pendente` com `fila_em` preenchido.
 
 **A tela só desenha.** Cada visualização é uma consulta que já devolve o
 resultado pronto, e não há transformação de dado no navegador:

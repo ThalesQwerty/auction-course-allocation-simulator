@@ -6,33 +6,21 @@ import re
 from pathlib import Path
 
 import uvicorn
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from ..auction import AuctionInput, Bid, run_auction
-from ..comparison import ARM_BY_KEY, arm_config
-from ..entities import Agent, Good, MutualExclusion
 from ..playground import PlaygroundClass, PlaygroundStudent, run_playground
-from ..simulation import run_simulation
 from . import comparisons
-from .service import build_config, compare_scenario
-from .storage import delete_result, list_results, read_result, save_result
+from .scheduler import scheduler
 from .schemas import (
     CompareRequest,
-    CompareResponse,
     PlaygroundClosingOut,
     PlaygroundGradeOut,
     PlaygroundRequest,
     PlaygroundResponse,
     PlaygroundRoundOut,
     PlaygroundRoundStudentOut,
-    RunRequest,
-    RunResponse,
-    SavedResultOut,
-    TracePeriodOut,
-    TraceRequest,
-    TraceResponse,
 )
 
 app = FastAPI(
@@ -74,76 +62,6 @@ app.add_middleware(
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
-
-
-@app.post("/run", response_model=RunResponse)
-def run(req: RunRequest) -> RunResponse:
-    try:
-        auction_input = AuctionInput(
-            agents=[Agent(a.id, a.capacity) for a in req.agents],
-            goods=[Good(g.id, g.quantity, g.weight) for g in req.goods],
-            budgets={a.id: a.budget for a in req.agents},
-            bids=[Bid(b.agent_id, b.good_id, b.credits) for b in req.bids],
-            exclusions=[MutualExclusion(frozenset(clique)) for clique in req.exclusions if len(clique) >= 2],
-            seed=req.seed,
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    try:
-        result = run_auction(auction_input)
-    except Exception as exc:
-        raise HTTPException(status_code=422, detail=f"falha ao resolver o cenário: {exc}") from exc
-
-    return RunResponse.from_result(result)
-
-
-@app.post("/compare", response_model=CompareResponse)
-def compare(req: CompareRequest) -> CompareResponse:
-    """Roda o mesmo cenário nos três modelos, N vezes em cada um."""
-    try:
-        response = compare_scenario(req)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(
-            status_code=422, detail=f"falha ao comparar os mecanismos: {exc}"
-        ) from exc
-
-    saved = save_result(kind="comparison", config=req, result=response)
-    response.saved_to = saved
-    response.saved_as = Path(saved).stem if saved else None
-    return response
-
-
-@app.get("/results", response_model=list[SavedResultOut])
-def results() -> list[SavedResultOut]:
-    """O que há gravado em disco, do mais recente para o mais antigo."""
-    return [SavedResultOut(**row) for row in list_results()]
-
-
-@app.get("/results/{name}")
-def result(name: str) -> dict:
-    """Uma execução gravada, inteira."""
-    try:
-        payload = read_result(name)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if payload is None:
-        raise HTTPException(status_code=404, detail=f"não há resultado {name!r}")
-    return payload
-
-
-@app.delete("/results/{name}", status_code=204)
-def discard(name: str) -> Response:
-    """Apaga uma execução gravada."""
-    try:
-        existed = delete_result(name)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if not existed:
-        raise HTTPException(status_code=404, detail=f"não há resultado {name!r}")
-    return Response(status_code=204)
 
 
 @app.get("/comparacoes")
@@ -231,19 +149,27 @@ def comparison_discipline_trace(
 
 
 @app.post("/comparacoes/{name}/rodar", status_code=202)
-def comparison_run(
-    name: str, tasks: BackgroundTasks, workers: int = 1
-) -> dict:
-    """Roda o que falta, em segundo plano. Serve de começo e de retomada."""
-    state = _bank(comparisons.read_state, name)
-    tasks.add_task(comparisons.run, name, workers=workers)
-    return state
+def comparison_run(name: str) -> dict:
+    """Põe na fila. O escalonador lança uma comparação por vez, na ordem dela."""
+    return _bank(comparisons.run, name)
 
 
 @app.post("/comparacoes/{name}/pausar")
 def comparison_pause(name: str) -> dict:
-    """Pede a pausa. O laço para na próxima fronteira, não na hora."""
+    """Pede a pausa. O laço termina a seed em voo nos dois braços e para."""
     return _bank(comparisons.pause, name)
+
+
+@app.post("/comparacoes/{name}/interromper")
+def comparison_interrupt(name: str) -> dict:
+    """Mata o processo agora, descartando a simulação em voo."""
+    return _bank(comparisons.interrupt, name)
+
+
+@app.patch("/comparacoes/{name}")
+def comparison_relabel(name: str, rotulo: str | None = None) -> dict:
+    """Troca o rótulo. O arquivo continua sendo o endereço da comparação."""
+    return _bank(comparisons.relabel, name, label=rotulo)
 
 
 @app.delete("/comparacoes/{name}", status_code=204)
@@ -269,43 +195,6 @@ def _bank(action, *args, **kwargs):
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail="não há banco de comparações") from exc
-
-
-@app.post("/trace", response_model=TraceResponse)
-def trace(req: TraceRequest) -> TraceResponse:
-    """Refaz uma simulação da comparação e devolve o que cada aluno pediu."""
-    arm = ARM_BY_KEY.get(req.arm)
-    if arm is None:
-        raise HTTPException(
-            status_code=400,
-            detail=f"modelo desconhecido: {req.arm!r} — os válidos são {sorted(ARM_BY_KEY)}",
-        )
-
-    try:
-        config = arm_config(build_config(req), arm=arm, seed=req.seed)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    try:
-        result = run_simulation(config)
-    except Exception as exc:
-        raise HTTPException(
-            status_code=422, detail=f"falha ao refazer a simulação: {exc}"
-        ) from exc
-
-    return TraceResponse(
-        arm=arm.key,
-        seed=req.seed,
-        periods=[
-            TracePeriodOut(period=period.period, disciplines=period.disciplines)
-            for period in result.periods
-        ],
-        students=result.students,
-        histories=result.histories,
-        disciplines=result.disciplines,
-        classes=result.classes,
-        curriculum_periods=result.curriculum_periods,
-    )
 
 
 @app.post("/playground", response_model=PlaygroundResponse)
@@ -378,6 +267,19 @@ def playground(req: PlaygroundRequest) -> PlaygroundResponse:
             for grade in result.grades
         ],
     )
+
+
+@app.on_event("startup")
+def _start_scheduler() -> None:
+    """Reconcilia o que ficou de uma queda e abre a fila."""
+    scheduler.reconcile()
+    scheduler.start()
+
+
+@app.on_event("shutdown")
+def _stop_scheduler() -> None:
+    """Para de lançar. O processo em curso segue vivo, e é retomável."""
+    scheduler.stop()
 
 
 def main() -> None:

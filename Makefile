@@ -12,13 +12,11 @@ endif
 
 .PHONY: dev api web test example compare install
 
-# Comparacao fora do servidor, para os cenarios grandes. SCENARIO e um JSON de
-# resultado ja gravado (le o 'config') ou um cenario solto:
-#   make compare SCENARIO=resultados/comparison-20261111-102551.json RUNS=20
-# WORKERS e opcional: sem ele vale o padrao do motor (DEFAULT_WORKERS).
-RUNS ?= 20
-COMPARE_ARGS := --scenario '$(SCENARIO)' --runs $(RUNS) $(if $(WORKERS),--workers $(WORKERS),)
-COMPARE_HELP := informe o cenario: make compare SCENARIO=resultados/<arquivo>.json
+# Roda um banco de comparacao ate a fila esvaziar, fora do servidor:
+#   make compare BANK=resultados/comparacao-20261127-032737.db WORKERS=3
+# Quem cria o banco e a interface; aqui so se esvazia a fila.
+COMPARE_ARGS := --bank '$(BANK)' $(if $(WORKERS),--workers $(WORKERS),)
+COMPARE_HELP := informe o banco: make compare BANK=resultados/<arquivo>.db
 
 ifeq ($(OS),Windows_NT)
 
@@ -44,7 +42,7 @@ example:
 
 # comparacao fora do servidor (ver RUNS/WORKERS no topo)
 compare:
-	$(PS) -Command "if (-not '$(SCENARIO)') { Write-Host '$(COMPARE_HELP)'; exit 2 }; & $(PY) -m leilao.cli $(COMPARE_ARGS)"
+	$(PS) -Command "if (-not '$(BANK)') { Write-Host '$(COMPARE_HELP)'; exit 2 }; & $(PY) -m leilao.cli $(COMPARE_ARGS)"
 
 # venv + dependencias do motor e da interface
 install:
@@ -135,7 +133,7 @@ example:
 
 # comparacao fora do servidor (ver RUNS/WORKERS no topo)
 compare:
-	@test -n '$(SCENARIO)' || { printf '%s
+	@test -n '$(BANK)' || { printf '%s
 ' '$(COMPARE_HELP)'; exit 2; }
 	$(PY) -m leilao.cli $(COMPARE_ARGS)
 

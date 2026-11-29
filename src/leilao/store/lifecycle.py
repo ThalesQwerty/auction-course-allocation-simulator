@@ -15,16 +15,28 @@ __all__ = [
     "Progress",
     "claim_simulation",
     "create_comparison",
+    "discard_running",
+    "enqueue_comparison",
     "fail_comparison",
     "fail_simulation",
     "finish_comparison",
     "finish_simulation",
+    "label_comparison",
     "pause_comparison",
     "progress_of",
     "requeue_stale",
     "resume_comparison",
+    "stamp_code",
     "timeout_simulation",
 ]
+
+_CLOSE_STRETCH = (
+    " duracao_ms = COALESCE(duracao_ms, 0) + CAST("
+    "   COALESCE((julianday(?) - julianday(trecho_em)) * 86400000, 0) AS INTEGER),"
+    " trecho_em = NULL"
+)
+"""Soma o trecho corrido ao relógio e fecha o trecho. Sem isso o tempo entre a
+retomada e a pausa se perde, e só o último trecho conta."""
 
 DETAIL_TABLES = (
     "solicitacao",
@@ -40,6 +52,15 @@ apagá-las na mão deixa a limpeza funcionar mesmo sem `foreign_keys = ON`."""
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def now_precise() -> str:
+    """O mesmo instante com milissegundos, para o relógio do trecho.
+
+    O segundo inteiro bastaria para carimbar, mas não para medir: uma
+    comparação pequena fecha em menos de um segundo e marcaria zero.
+    """
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
 @dataclass(frozen=True)
@@ -157,17 +178,31 @@ def _classes(config: SimulationConfig) -> list[tuple]:
 
 
 def claim_simulation(
-    connection: sqlite3.Connection, *, owner: str
+    connection: sqlite3.Connection,
+    *,
+    owner: str,
+    only_seeds: Sequence[int] | None = None,
 ) -> Claim | None:
     """Pega a próxima simulação `pendente`, ou `None` se a fila esvaziou.
 
     A tomada é uma transação só, para dois processos não pegarem a mesma.
+    `only_seeds` é a pausa pedida: continua reivindicando só o que fecha as
+    seeds em voo, para a comparação não parar com uma seed medida de um lado só.
     """
+    filtro, parametros = "", ()
+    if only_seeds is not None:
+        if not only_seeds:
+            return None
+        marcas = ",".join("?" * len(only_seeds))
+        filtro = f" AND seed IN ({marcas})"
+        parametros = tuple(int(seed) for seed in only_seeds)
     with transaction(connection):
         row = connection.execute(
             "SELECT id, braco, seed, tentativas FROM simulacao"
             " WHERE estado = 'pendente'"
-            " ORDER BY seed, braco LIMIT 1"
+            f"{filtro}"
+            " ORDER BY seed, braco LIMIT 1",
+            parametros,
         ).fetchone()
         if row is None:
             return None
@@ -296,35 +331,93 @@ def progress_of(connection: sqlite3.Connection) -> Progress:
     return Progress(**{row["estado"]: int(row["quantas"]) for row in rows})
 
 
-def resume_comparison(connection: sqlite3.Connection) -> None:
-    """Põe a comparação a rodar, começando ou retomando. Carimba o início uma vez."""
+def enqueue_comparison(connection: sqlite3.Connection) -> None:
+    """Põe a comparação no fim da fila. Não roda: quem lança é o escalonador.
+
+    Enfileirada não é palavra nova no `CHECK` de `estado`: é `pendente` com
+    `fila_em` preenchido. `ALTER TABLE` não altera `CHECK`, e pôr a palavra lá
+    custaria recriar a tabela em todo banco existente.
+    """
     with transaction(connection):
         connection.execute(
-            "UPDATE comparacao"
-            " SET estado = 'rodando', erro = NULL,"
-            "     iniciada_em = COALESCE(iniciada_em, ?)",
+            "UPDATE comparacao SET estado = 'pendente', fila_em = ?, erro = NULL",
             (now(),),
         )
 
 
-def pause_comparison(connection: sqlite3.Connection) -> None:
-    """Pede a pausa. O laço para na próxima fronteira, não na hora."""
-    with transaction(connection):
-        connection.execute(
-            "UPDATE comparacao SET estado = 'pausada'"
-        )
-
-
-def finish_comparison(
-    connection: sqlite3.Connection, *, elapsed_ms: int
-) -> None:
-    """Fecha a comparação, somando o trecho ao que já havia corrido antes da pausa."""
+def resume_comparison(connection: sqlite3.Connection) -> None:
+    """Põe a comparação a rodar. Carimba o início uma vez e abre o trecho."""
+    momento = now()
     with transaction(connection):
         connection.execute(
             "UPDATE comparacao"
-            " SET estado = 'concluida', terminada_em = ?,"
-            "     duracao_ms = COALESCE(duracao_ms, 0) + ?",
-            (now(), elapsed_ms),
+            " SET estado = 'rodando', erro = NULL, fila_em = NULL,"
+            "     iniciada_em = COALESCE(iniciada_em, ?), trecho_em = ?",
+            (momento, now_precise()),
+        )
+
+
+def pause_comparison(connection: sqlite3.Connection) -> None:
+    """Pede a pausa e fecha o trecho corrido. A fila anda na hora."""
+    with transaction(connection):
+        connection.execute(
+            "UPDATE comparacao SET estado = 'pausada', fila_em = NULL,"
+            + _CLOSE_STRETCH,
+            (now_precise(),),
+        )
+
+
+def discard_running(connection: sqlite3.Connection) -> int:
+    """Descarta o que estava em voo e devolve à fila. Diz quantas simulações.
+
+    É o que a interrupção deixa para trás: o processo morreu com simulações
+    `rodando`, e as linhas delas estão pela metade. O braço daquela seed que já
+    fechou continua `concluida`; a retomada refaz só a descartada.
+    """
+    with transaction(connection):
+        rows = connection.execute(
+            "SELECT id FROM simulacao WHERE estado = 'rodando'"
+        ).fetchall()
+        if not rows:
+            return 0
+        em_voo = [(int(row["id"]),) for row in rows]
+        for table in DETAIL_TABLES:
+            connection.executemany(
+                f"DELETE FROM {table} WHERE simulacao_id = ?", em_voo
+            )
+        connection.executemany(
+            "UPDATE simulacao"
+            " SET estado = 'pendente', dono = NULL, iniciada_em = NULL,"
+            "     terminada_em = NULL, duracao_ms = NULL, etapas = 0,"
+            "     tentativas = tentativas + 1"
+            " WHERE id = ?",
+            em_voo,
+        )
+    return len(em_voo)
+
+
+def label_comparison(connection: sqlite3.Connection, *, label: str | None) -> None:
+    with transaction(connection):
+        connection.execute("UPDATE comparacao SET rotulo = ?", (label,))
+
+
+def stamp_code(connection: sqlite3.Connection, *, digest: str) -> None:
+    """Qual snapshot de código rodou. Fica pinado da primeira execução em diante."""
+    with transaction(connection):
+        connection.execute(
+            "UPDATE comparacao SET codigo_hash = COALESCE(codigo_hash, ?)",
+            (digest,),
+        )
+
+
+def finish_comparison(connection: sqlite3.Connection) -> None:
+    """Fecha a comparação, somando o trecho ao que já havia corrido antes."""
+    with transaction(connection):
+        connection.execute(
+            "UPDATE comparacao"
+            " SET estado = 'concluida', terminada_em = ?, fila_em = NULL,"
+            + _CLOSE_STRETCH,
+            (now(), now_precise()),
         )
 
 
@@ -334,5 +427,7 @@ def fail_comparison(
     """O próprio laço quebrou, que é diferente de uma simulação ter falhado."""
     with transaction(connection):
         connection.execute(
-            "UPDATE comparacao SET estado = 'falhou', erro = ?", (error,)
+            "UPDATE comparacao SET estado = 'falhou', erro = ?, fila_em = NULL,"
+            + _CLOSE_STRETCH,
+            (error, now_precise()),
         )

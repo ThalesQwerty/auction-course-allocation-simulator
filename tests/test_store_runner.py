@@ -197,8 +197,8 @@ def test_pausing_stops_at_the_boundary_and_running_again_resumes(ready):
     primeiro = run_into_store(
         connection, config=config, bank=bank, on_done=pausar
     )
-    assert primeiro.concluida == 1
-    assert primeiro.pendente == 3
+    assert primeiro.concluida == 2, "a pausa fecha a seed nos dois braços"
+    assert primeiro.pendente == 2
     assert not primeiro.done
     assert (
         connection.execute(

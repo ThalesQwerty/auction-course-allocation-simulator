@@ -145,92 +145,11 @@ export interface CompareRequest extends Omit<Scenario, "seed"> {
 
 export const MAX_COMPARISON_RUNS = 100;
 
-/** As métricas de período de uma simulação, sem reduzir — o que o recorte por período desenha */
-export interface PeriodSeries {
-  period: number[];
-  students: number[];
-  satisfaction: number[];
-   /** θ — a carga cursada sobre a obtida; `null` onde ninguém do recorte obteve vaga, porque sem denominador não há razão */
-  attendance: (number | null)[];
-  mean_round: (number | null)[];
-   /** Progresso e fração de concluintes: a resposta montada do banco os traz; a gravada em JSON, não */
-  progress?: number[];
-  graduation_rate?: number[];
-  fairness: number[];
-   /** N̄ — o CR médio do recorte */
-  grade_average?: number[];
-   /** A economia de créditos, só do leilão: oferta de abertura, consumo da eq */
-  credits_supply?: (number | null)[];
-  credits_spent?: (number | null)[];
-  credits_returned?: (number | null)[];
-  exclusion_rate: number[];
-   /** Os seis estados e a saturação: só nas execuções gravadas em JSON */
-  request_states?: RequestStates[];
-  allocations_per_round?: (number | null)[][];
-}
-
-/** Uma simulação reduzida a um ponto por métrica — o que vira um valor dentro das tabelas */
-export interface RunSummary {
-  seed: number;
-   /** Períodos efetivamente publicados; menor que |T| se a população se esvaziou antes do horizonte */
-  periods: number;
-  /** Quantos desses períodos usaram todas as |R| rodadas — a censura de r̄ */
-  capped_periods?: number;
-   /** Concluintes da simulação */
-  graduates: number;
-  dismissed: number;
-  population: number;
-  satisfaction: number; // ψ̄ — eq. (53)
-   /** Ocupação (θ): carga horária obtida ÷ W_a */
-  attendance: number | null;
-  mean_round: number | null;
-   /** Progresso: carga aprovada ÷ carga que conclui o curso, na média ponderada dos períodos */
-  progress: number;
-  fairness: number; // φ — eq. (55)
-   /** N̄ — o CR médio */
-  grade_average: number;
-   /** Desperdício: a fração das vagas obtidas que foi largada antes de virar aula */
-  exclusion_rate: number;
-   /** Δψ — a **dissipação**: a satisfação que foi alocada e não chegou a ser consumida, porque o aluno descartou o que não cabia na carga efetiva */
-   /** Os seis estados em média por aluno, reduzidos a um ponto cada */
-  request_states: RequestStates;
-   /** Períodos do ingresso ao diploma, na média dos concluintes; conta o período da formatura */
-  time_to_graduate: number | null;
-   /** Vagas obtidas por aluno **em cada rodada**, na ordem delas: o índice r-1 é a rodada r, e há |R| posições */
-  allocations_per_round: (number | null)[];
-   /** A série por período desta simulação */
-  by_period?: PeriodSeries;
-   /** As linhas cruas desta simulação, em colunas paralelas */
-  observations?: Observations;
-}
-
 /** As linhas cruas de uma simulação: uma posição por (aluno medido, período medido).
 
     É daqui que a interface recorta as faixas. `grade_average` e `demand` dão o
     rótulo da faixa; `won` é o peso de `mean_round`, porque r̄ do recorte é a média
     das rodadas **por vaga concedida**. */
-export interface Observations {
-  period: number[];
-  grade_average: number[];
-  demand: number[];
-  satisfaction: number[];
-  attendance: (number | null)[];
-  progress: number[];
-  mean_round: (number | null)[];
-  won: number[];
-}
-
-/** Um dos modelos comparados e as suas N simulações */
-export interface ArmResult {
-  key: string;
-  mechanism: Mechanism;
-  runs: RunSummary[];
-  /** Um ponto por aluno medido, de todas as seeds juntas */
-  points?: StudentPoint[];
-  /** O agregado da coorte por período, reduzido entre as seeds. Só o recorte "Geral": as faixas a interface recorta de `RunSummary.observations` */
-  series?: AxisBands[];
-}
-
 /** Os recortes **espaciais** da tela de comparação — as cores das linhas */
 export type CutAxis =
   | "overall"
@@ -249,23 +168,6 @@ export interface GroupBands {
   period?: number[];
   n: number[];
   values: Record<string, (Band | null)[]>;
-}
-
-/** Um ponto da dispersão: um aluno medido, de ponta a ponta do curso */
-export interface StudentPoint {
-  grade_average: number;
-  demand: number;
-  satisfaction: number;
-  attendance: number | null;
-  progress: number;
-  mean_round: number | null;
-  graduated: boolean;
-}
-
-/** Os grupos de um recorte espacial */
-export interface AxisBands {
-  axis: CutAxis;
-  groups: GroupBands[];
 }
 
 /** As visualizações, prontas para desenhar: a API já fez a transformação.
@@ -342,6 +244,12 @@ export interface ComparisonHead {
    /** Passos já dados e o teto deles. O teto é nulo nas comparações criadas antes da conta existir */
   etapas: number;
   etapas_total: number | null;
+   /** Quando entrou na fila. `pendente` com `fila_em` é o estado **enfileirada** */
+  fila_em: string | null;
+   /** Início do trecho corrente: é o que faz o relógio sobreviver ao F5 */
+  trecho_em: string | null;
+   /** O snapshot de código que esta comparação roda, pinado no primeiro `rodar` */
+  codigo_hash: string | null;
   erro: string | null;
   pendentes: number;
   rodando: number;
@@ -368,34 +276,6 @@ export interface ComparisonState extends ComparisonHead {
   }[];
 }
 
-/** Uma execução gravada em `resultados/`, como a lista da API a devolve */
-export interface SavedResult {
-  name: string;
-  kind: string;
-  at: string;
-  bytes: number;
-  config: CompareRequest;
-}
-
-/** Uma execução gravada, inteira */
-export interface StoredRun {
-  kind: string;
-  at: string;
-  config: CompareRequest;
-  result: CompareResponse;
-}
-
-export interface CompareResponse {
-  saved_to: string | null;
-   /** O nome com que a execução ficou gravada, que endereça `/results/{nome}` */
-  saved_as?: string | null;
-  runs: number;
-  arms: ArmResult[];
-   /** As duas distribuições de entrada do cenário */
-  interest_distribution?: number[];
-  grade_distribution?: number[];
-}
-
 /** Os seis estados de uma solicitação, em **média por aluno** */
 export interface RequestStates {
   not_eligible: number;
@@ -405,119 +285,6 @@ export interface RequestStates {
   excluded: number;
   failed: number;
   approved: number;
-}
-
-export interface Metrics {
-  students: number;
-  allocated: number;
-  allocations_per_student: number;
-   /** ψ̄ — eq */
-  satisfaction: number;
-   /** Ocupação (θ) — carga horária obtida no período ÷ W_a, média dos alunos medidos */
-   /** θ — carga cursada ÷ carga obtida, média de quem obteve alguma vaga */
-  attendance: number | null;
-  attendance_students: number | null;
-   /** Progresso — carga aprovada do histórico ÷ carga mínima para concluir (as obrigatórias inteiras mais a exigência optativa) */
-  progress: number;
-   /** Fidelidade da mensagem — o cosseno entre o vetor de lances normalizado e o de utilidades, sobre o elegível */
-  fairness: number; // φ — Jain, eq. (55)
-   /** Vagas que o recorte obteve e largou */
-  excluded: number | null;
-   /** Desperdício: as vagas excluídas sobre as obtidas */
-  exclusion_rate: number | null;
-   /** Aproveitamento **efetivo**: carga retida ÷ W_a */
-   /** Os seis estados de solicitação, em média por aluno — a seção "Solicitações de disciplinas" */
-  request_states: RequestStates | null;
-   /** Escassez: elegíveis por vaga */
-  scarcity: number;
-   /** Concorrência: solicitantes por vaga */
-  contention: number;
-  mean_grade_average: number; // N̄ — eq. (56)
-   /** Carga horária aprovada ÷ (W_a × idade em períodos), média do recorte */
-  semestralization: number;
-}
-
-/** Um recorte de alunos num instante: a universidade inteira (`overall`) ou uma coorte (`by_cohort`) */
-export interface GroupSnapshot {
-   /** Quem é este recorte: `null` na universidade inteira e o período de ingresso (t_a, eq */
-  group: string | null;
-   /** Nulos quando o recorte não tem aluno no período: não havia ninguém, o que é diferente de ninguém ter ficado satisfeito */
-  metrics: Metrics | null;
-  active: number;
-   /** Alunos do recorte que já ingressaram, tenham concluído ou não */
-  population: number;
-  graduated: number;
-   /** Jubilados acumulados */
-  dismissed: number;
-  mean_credits: number | null;
-  mean_approved_hours: number | null;
-   /** Oferta de créditos do início do período (C_a^(t,1), antes dos lances), dividida pelos alunos do recorte e pelas vagas de toda a universidade — a segunda é o preço que uma vaga teria se todo o crédito fosse gasto */
-  credits_per_student: number | null;
-  credits_per_seat: number | null;
-   /** Créditos apostados no período por aluno ativo, somando as rodadas */
-  mean_bids: number | null;
-   /** Retorno de créditos do período por aluno ativo (Σγ, eq */
-  mean_credit_return: number | null;
-}
-
-/** Dispersão do preço de mercado (π_x, eq */
-export interface PriceStats {
-  min: number;
-  mean: number;
-  max: number;
-}
-
-export interface RoundReport {
-  period: number;
-  round: number; // 0 = agregado do período
-  overall: GroupSnapshot;
-   /** O mesmo instante agregado por coorte */
-  by_cohort: GroupSnapshot[];
-   /** `null` quando nenhuma disciplina estava no mercado: sem oferta não há preço, e 0 ali se leria como "de graça" */
-  prices: PriceStats | null;
-}
-
-export interface DisciplineSnapshot {
-   /** O nome da **turma**: é dela que são a vaga, o preço e a demanda */
-  name: string;
-  discipline: string;
-   /** Os três eixos pelos quais as disciplinas se agrupam nos gráficos */
-  curriculum_period: number;
-  hours: number;
-  classes: number;
-   /** O horário da turma, como `"Diurno 3"` */
-  schedule: string;
-  seats: number;
-  filled: number;
-   /** Vagas entregues à matrícula garantida, antes da primeira rodada */
-  granted: number;
-   /** Quantos alunos pediram a disciplina no período — deram lance em alguma rodada, ou a receberam na matrícula garantida */
-  requests: number;
-   /** Média de π_x nas rodadas em que a disciplina ainda tinha vaga */
-  mean_price: number | null;
-  approvals: number;
-   /** Vagas desta disciplina obtidas e depois largadas */
-  exclusions: number;
-}
-
-export interface StudentSummary {
-  id: string;
-  name: string;
-  entry_period: number; // t_a — eq. (31)
-  /** As âncoras dele, como quantis em (0, 1) */
-  availability_anchor: number;
-  selectivity_anchor: number;
-  grade_average: number; // N_a — eq. (49)
-  approved_hours: number;
-   /** S — a carga da grade inteira */
-  hours_to_graduate: number;
-  credits: number;
-  enrollments: number;
-  approvals: number;
-  mean_satisfaction: number;
-   /** Período em que concluiu o curso — a **única** porta de saída */
-  graduated_at: number | null;
-  dismissed_at: number | null;
 }
 
 /** Rodada de `won_round` quando a vaga não veio de rodada nenhuma: é a matrícula garantida do ingressante, concedida antes de o leilão abrir */
@@ -559,33 +326,6 @@ export interface StudentPeriodRecord {
 export interface StudentHistory {
   student_id: string;
   periods: StudentPeriodRecord[];
-}
-
-/** O pedido do traço de **uma** simulação da comparação: o cenário dela mais o par `(braço, seed)` que endereça a simulação */
-export interface TraceRequest extends Omit<Scenario, "seed"> {
-  arm: string;
-  seed: number;
-}
-
-/** O contexto de mercado de um período: a oferta disciplina a disciplina */
-export interface TracePeriod {
-  period: number;
-  disciplines: DisciplineSnapshot[];
-}
-
-/** Uma simulação inteira, aluno a aluno — a tela de depuração do projeto */
-export interface TraceResponse {
-  arm: string;
-  seed: number;
-  periods: TracePeriod[];
-  students: StudentSummary[];
-   /** Detalhe período a período de cada aluno, com uma linha por disciplina elegível — inclusive as que ele nem chegou a pedir */
-  histories: StudentHistory[];
-   /** As **turmas** ofertadas, na ordem da grade: são elas que a tela endereça, porque é delas que são o lance e a vaga */
-  disciplines: string[];
-   /** Turma → disciplina */
-  classes: Record<string, string>;
-  curriculum_periods: Record<string, number>;
 }
 
 export interface PlaygroundRequest {

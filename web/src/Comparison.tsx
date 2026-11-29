@@ -108,11 +108,15 @@ export function Comparison({
   run,
   progress,
   onReuseConfig,
+  onPause,
+  onInterrupt,
 }: {
   run: ComparisonRun;
    /** Preenchido só enquanto esta comparação roda: é o card de andamento */
   progress: RunProgress | null;
   onReuseConfig: () => void;
+  onPause: () => void;
+  onInterrupt: () => void;
 }) {
   const dark = usePrefersDark();
    /** As duas escolhas que governam todos os gráficos: a **régua** do eixo X (período, idade ou coorte) e o **recorte** das linhas (a universidade inteira ou um dos quatro eixos de perfil) */
@@ -333,7 +337,7 @@ export function Comparison({
       )}
       <div className="page-head">
         <div>
-          <h1>Comparação de {formatRunDate(run.at)}</h1>
+          <h1>{run.label || `Comparação de ${formatRunDate(run.at)}`}</h1>
           <p className="note">
             {run.seeds * run.arms.length} simulações
             {run.durationMs != null ? ` · ${formatRunSpan(run.durationMs)}` : null}
@@ -345,7 +349,13 @@ export function Comparison({
         </button>
       </div>
 
-      {progress && <RunProgressCard progress={progress} />}
+      {progress && (
+        <RunProgressCard
+          progress={progress}
+          onPause={onPause}
+          onInterrupt={onInterrupt}
+        />
+      )}
 
       <div className="rail-layout">
         <div className="rail-layout-main">

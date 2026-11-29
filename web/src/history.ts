@@ -10,17 +10,19 @@ import type {
 
 /** Uma execução da lista: o que a API devolve sem o resultado, que é o que a barra lateral precisa */
 export interface HistoryEntry {
-  kind: "comparison";
    /** O nome do arquivo, que endereça `/comparacoes/{nome}` */
   id: string;
   at: string; // ISO 8601
   config: CompareRequest;
-  bytes?: number;
-   /** O estado da comparação em banco. Ausente nas gravadas em JSON */
-  state?: ComparisonHead["estado"];
-  done?: number;
-  failed?: number;
-  pending?: number;
+  bytes: number;
+   /** O nome que o usuário deu. Sem ele, a tela cai na data de criação */
+  label: string | null;
+  state: ComparisonHead["estado"];
+   /** Preenchido só enquanto `state` é `pendente`: é o que distingue enfileirada de criada */
+  queuedAt: string | null;
+  done: number;
+  failed: number;
+  pending: number;
 }
 
 /** Uma comparação aberta: a da lista, com o que o cabeçalho do banco acrescenta */
@@ -103,12 +105,13 @@ function migrateScenario<T extends Record<string, unknown>>(config: T): T {
 /** Uma comparação em banco, traduzida para a barra lateral */
 export function entryFromComparison(head: ComparisonHead): HistoryEntry {
   return {
-    kind: "comparison",
     id: head.nome,
     bytes: head.bytes,
     at: head.criada_em,
+    label: head.rotulo,
     config: migrateConfig(JSON.parse(head.cenario)),
     state: head.estado,
+    queuedAt: head.fila_em,
     done: head.concluidas,
     failed: head.falhas + head.estouros,
     pending: head.pendentes + head.rodando,

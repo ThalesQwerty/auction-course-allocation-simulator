@@ -110,6 +110,10 @@ def test_a_bank_from_the_previous_version_gains_the_new_columns(tmp_path):
         connection.execute(
             "ALTER TABLE aluno_periodo DROP COLUMN disciplinas_pedidas"
         )
+        connection.execute("ALTER TABLE comparacao DROP COLUMN fila_em")
+        connection.execute("ALTER TABLE comparacao DROP COLUMN trecho_em")
+        connection.execute("ALTER TABLE comparacao DROP COLUMN codigo_hash")
+        connection.execute("PRAGMA application_id = 0")
         connection.execute("PRAGMA user_version = 2")
 
     with open_store(caminho) as connection:
@@ -340,8 +344,13 @@ def test_the_comparison_sums_its_duration_across_pauses(store):
     assert primeiro["estado"] == "rodando"
     assert primeiro["iniciada_em"] is not None
 
+    _rewind(store, seconds=60)
     pause_comparison(store)
-    finish_comparison(store, elapsed_ms=1_000)
+    pausada = store.execute(
+        "SELECT duracao_ms, trecho_em FROM comparacao"
+    ).fetchone()
+    assert 59_000 <= pausada["duracao_ms"] <= 61_000, "o trecho corrido entra na pausa"
+    assert pausada["trecho_em"] is None
 
     resume_comparison(store)
     depois = store.execute(
@@ -349,13 +358,24 @@ def test_the_comparison_sums_its_duration_across_pauses(store):
     ).fetchone()
     assert depois["iniciada_em"] == primeiro["iniciada_em"], "o início é carimbado uma vez"
 
-    finish_comparison(store, elapsed_ms=2_500)
+    _rewind(store, seconds=30)
+    finish_comparison(store)
     fechada = store.execute(
         "SELECT estado, duracao_ms, terminada_em FROM comparacao"
     ).fetchone()
     assert fechada["estado"] == "concluida"
-    assert fechada["duracao_ms"] == 3_500
+    assert 89_000 <= fechada["duracao_ms"] <= 91_000, "os dois trechos somam"
     assert fechada["terminada_em"] is not None
+
+
+def _rewind(store, *, seconds: int) -> None:
+    """Joga o início do trecho para trás, para o relógio ter o que somar."""
+    from datetime import datetime, timedelta, timezone
+
+    alvo = (datetime.now(timezone.utc) - timedelta(seconds=seconds)).isoformat(
+        timespec="milliseconds"
+    )
+    store.execute("UPDATE comparacao SET trecho_em = ?", (alvo,))
 
 
 def test_an_unknown_state_is_refused_by_the_check(store):

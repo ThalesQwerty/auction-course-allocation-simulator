@@ -1846,6 +1846,12 @@ td.failed {
   font-variant-numeric: tabular-nums;
 }
 
+.progress-actions {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
 /* ------------------------------------------------------------- tabela de dados */
 
 .data-table {

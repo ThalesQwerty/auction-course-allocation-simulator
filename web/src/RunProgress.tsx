@@ -29,7 +29,15 @@ export function shareOf(progress: RunProgress): number {
 }
 
 /** A barra é da simulação em curso; os tempos, da comparação inteira */
-export function RunProgressCard({ progress }: { progress: RunProgress }) {
+export function RunProgressCard({
+  progress,
+  onPause,
+  onInterrupt,
+}: {
+  progress: RunProgress;
+  onPause?: () => void;
+  onInterrupt?: () => void;
+}) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const tick = window.setInterval(() => setNow(Date.now()), 1_000);
@@ -66,6 +74,20 @@ export function RunProgressCard({ progress }: { progress: RunProgress }) {
         <span>{formatSpan(elapsed)} percorridos</span>
         {left != null && <span>faltam ~{formatSpan(left)}</span>}
       </p>
+      {(onPause || onInterrupt) && (
+        <p className="progress-actions">
+          {onPause && (
+            <button type="button" className="ghost" onClick={onPause}>
+              Pausar
+            </button>
+          )}
+          {onInterrupt && (
+            <button type="button" className="ghost" onClick={onInterrupt}>
+              Interromper
+            </button>
+          )}
+        </p>
+      )}
     </div>
   );
 }

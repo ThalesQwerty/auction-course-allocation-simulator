@@ -13,6 +13,7 @@ from ..simulation import run_simulation
 from ..steps import Position, StepTracker, steps_per_simulation
 from ..wdp_solver import AllocationTimeout
 from .connection import owner_token
+from .lock import BankLock
 from .lifecycle import (
     Claim,
     Progress,
@@ -85,40 +86,42 @@ def run_into_store(
     Quem grava é este processo, não os workers: o SQLite admite um escritor por
     vez, e a fronteira de transação tem de coincidir com a de simulação para a
     retomada funcionar.
+
+    Segura o lock do banco do começo ao fim. É o lock que prova que ninguém
+    mais está vivo, e é por isso que o `requeue_stale` daqui pode apagar as
+    linhas parciais de uma execução anterior sem risco de puxá-las debaixo de
+    um runner vivo.
     """
     owner = owner_token()
-    requeue_stale(connection, owner=owner)
-    resume_comparison(connection)
-    started = time.perf_counter()
+    with BankLock(bank):
+        requeue_stale(connection, owner=owner)
+        resume_comparison(connection)
 
-    try:
-        if workers <= 1:
-            _one_at_a_time(connection, config, owner, str(bank), on_done)
-        else:
-            _in_parallel(connection, config, owner, str(bank), workers, on_done)
-    except BaseException as erro:
-        fail_comparison(
-            connection, error=f"{type(erro).__name__}: {erro}"
-        )
-        raise
+        try:
+            if workers <= 1:
+                _one_at_a_time(connection, config, owner, str(bank), on_done)
+            else:
+                _in_parallel(connection, config, owner, str(bank), workers, on_done)
+        except BaseException as erro:
+            fail_comparison(
+                connection, error=f"{type(erro).__name__}: {erro}"
+            )
+            raise
 
-    andamento = progress_of(connection)
-    if andamento.done:
-        finish_comparison(
-            connection,
-                        elapsed_ms=round((time.perf_counter() - started) * 1000),
-        )
-    return andamento
+        andamento = progress_of(connection)
+        if andamento.done:
+            finish_comparison(connection)
+        return andamento
 
 
 def _one_at_a_time(connection, config, owner, bank, on_done) -> None:
     queue = _Queue(connection)
-    while not _paused(connection):
-        claim = claim_simulation(
-            connection, owner=owner
-        )
+    em_voo: set[int] = set()
+    while True:
+        claim = _claim_next(connection, owner, em_voo)
         if claim is None:
             return
+        em_voo = {claim.seed}
         try:
             periods, steps, duration = simulate(
                 config,
@@ -149,9 +152,9 @@ def _in_parallel(connection, config, owner, bank, workers, on_done) -> None:
     with ProcessPoolExecutor(max_workers=workers) as pool:
         em_voo: dict[Future, Claim] = {}
         while True:
-            while len(em_voo) < workers and not _paused(connection):
-                claim = claim_simulation(
-                    connection, owner=owner
+            while len(em_voo) < workers:
+                claim = _claim_next(
+                    connection, owner, {c.seed for c in em_voo.values()}
                 )
                 if claim is None:
                     break
@@ -243,3 +246,12 @@ def _timed_out(connection, claim: Claim, erro: BaseException) -> None:
 def _paused(connection: sqlite3.Connection) -> bool:
     estado = connection.execute("SELECT estado FROM comparacao").fetchone()
     return estado is not None and estado["estado"] == "pausada"
+
+
+def _claim_next(
+    connection: sqlite3.Connection, owner: str, em_voo: set[int]
+) -> Claim | None:
+    """A próxima da fila; com a pausa pedida, só o que fecha a seed em voo."""
+    if not _paused(connection):
+        return claim_simulation(connection, owner=owner)
+    return claim_simulation(connection, owner=owner, only_seeds=sorted(em_voo))

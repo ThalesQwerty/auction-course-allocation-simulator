@@ -21,11 +21,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..config import SimulationConfig
-from ..store import create_comparison, pause_comparison, run_into_store, store
+from ..store import create_comparison, pause_comparison, store
 from ..store import queries, views
+from ..store.connection import reading, recognized_bank
+from ..store.lifecycle import (
+    discard_running,
+    enqueue_comparison,
+    label_comparison,
+)
+from .scheduler import scheduler
 from .schemas import CompareRequest
 from .service import build_config
-from .storage import UNSAFE, results_dir
+from .storage import results_dir
 
 __all__ = [
     "Missing",
@@ -33,8 +40,10 @@ __all__ = [
     "bank_path",
     "create",
     "delete",
+    "interrupt",
     "listing",
     "pause",
+    "relabel",
     "read_boxes",
     "read_curve",
     "read_discipline_index",
@@ -59,10 +68,19 @@ class Missing(Exception):
 
 
 def bank_path(name: str) -> Path:
-    """O caminho de um banco, recusando nome que escape da pasta."""
-    if not name or name != UNSAFE.sub("-", name) or name.startswith("."):
+    """O caminho de um banco, recusando nome que escape da pasta.
+
+    A guarda é a pasta mãe depois de resolver, e não um alfabeto de nomes: um
+    arquivo com espaço ou acento é um banco como qualquer outro, e recusá-lo
+    pelo nome o fazia aparecer na lista e dar 400 em todas as outras rotas.
+    """
+    if not name or name.startswith("."):
         raise ValueError(f"nome de comparação inválido: {name!r}")
-    return results_dir() / f"{name}.db"
+    folder = results_dir().resolve()
+    path = (folder / f"{name}.db").resolve()
+    if path.parent != folder:
+        raise ValueError(f"nome de comparação inválido: {name!r}")
+    return path
 
 
 def create(request: CompareRequest, *, label: str | None = None) -> dict:
@@ -81,37 +99,75 @@ def create(request: CompareRequest, *, label: str | None = None) -> dict:
     return read_state(name)
 
 
-def run(name: str, *, workers: int = 1) -> dict:
-    """Roda o que falta. Serve de começo e de retomada depois de pausa ou queda."""
+def run(name: str) -> dict:
+    """Põe no fim da fila. Quem lança o processo é o escalonador, um por vez.
+
+    Retomar é entrar na fila de novo, e não furá-la: o `fila_em` é reescrito.
+    """
     with _open(name) as connection:
-        return asdict(
-            run_into_store(
-                connection,
-                config=_config_of(connection),
-                bank=bank_path(name),
-                workers=workers,
-            )
-        )
+        _head(connection)
+        enqueue_comparison(connection)
+    scheduler.wake()
+    return read_state(name)
 
 
 def pause(name: str) -> dict:
+    """Pede a pausa. O laço termina a seed em voo nos dois braços e para.
+
+    Não perde trabalho, e por isso não pede confirmação.
+    """
     with _open(name) as connection:
         _head(connection)
         pause_comparison(connection)
+    scheduler.wake()
+    return read_state(name)
+
+
+def interrupt(name: str) -> dict:
+    """Mata o processo agora. Descarta a simulação em voo, não a seed inteira.
+
+    O braço daquela seed que já fechou continua `concluida`, e a retomada refaz
+    só a descartada. Por descartar trabalho, a tela pede confirmação.
+    """
+    path = bank_path(name)
+    if not path.exists():
+        raise Missing(name)
+    scheduler.interrupt(name)
+    with _open(name) as connection:
+        _head(connection)
+        discard_running(connection)
+        pause_comparison(connection)
+    scheduler.wake()
+    return read_state(name)
+
+
+def relabel(name: str, *, label: str | None) -> dict:
+    """Renomeia a comparação. O arquivo **não** muda: ele é o endereço."""
+    with _open(name) as connection:
+        _head(connection)
+        label_comparison(connection, label=(label or None))
     return read_state(name)
 
 
 def listing() -> list[dict]:
-    """Toda comparação da pasta, da mais recente para a mais antiga."""
+    """Toda comparação da pasta, da mais recente para a mais antiga.
+
+    Enumerar **não escreve**: a triagem é o cabeçalho do arquivo, 100 bytes
+    lidos antes de abrir, e a abertura é `mode=ro`. Abrir para escrever ligaria
+    o WAL e migraria cada arquivo da pasta, inclusive os de gigabytes, só
+    porque alguém carregou a tela. Quem migra é o `rodar`, um por vez.
+    """
     folder = results_dir()
     if not folder.is_dir():
         return []
     found = []
-    for path in sorted(folder.glob(f"{PREFIX}*.db")):
+    for path in sorted(folder.glob("*.db")):
+        if not recognized_bank(path):
+            continue
         try:
-            with store(path, create=False) as connection:
+            with reading(path) as connection:
                 head = queries.comparison_head(connection)
-        except (ValueError, sqlite3.DatabaseError):
+        except sqlite3.DatabaseError:
             continue
         if head is not None:
             found.append({"nome": path.stem, "bytes": path.stat().st_size, **asdict(head)})
@@ -233,7 +289,12 @@ def delete(name: str) -> None:
     path = bank_path(name)
     if not path.exists():
         raise Missing(name)
-    for extra in (path, *(path.with_name(path.name + s) for s in ("-wal", "-shm"))):
+    if not recognized_bank(path):
+        raise Missing(name)
+    for extra in (
+        path,
+        *(path.with_name(path.name + s) for s in ("-wal", "-shm", ".lock")),
+    ):
         try:
             extra.unlink()
         except FileNotFoundError:

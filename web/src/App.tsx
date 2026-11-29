@@ -4,6 +4,9 @@ import {
   comparisonState,
   createComparison,
   deleteComparison,
+  interruptComparison,
+  pauseComparison,
+  relabelComparison,
   listComparisons,
   runComparison,
 } from "./api";
@@ -26,7 +29,7 @@ import { GradeGraph } from "./GradeGraph";
 import { createPlaygroundDraft, Playground, PlaygroundDraft } from "./Playground";
 import { RunProgress, RunningSimulation } from "./RunProgress";
 import { Sidebar, View } from "./Sidebar";
-import { COMPARISON_ARMS } from "./types";
+import { armShort, COMPARISON_ARMS } from "./types";
 import type { ComparisonState } from "./types";
 
 /** De quanto em quanto se pergunta à API como vai a comparação */
@@ -158,6 +161,46 @@ export default function App() {
     };
   }
 
+   /** Pausa: termina a seed em voo nos dois braços. Não perde trabalho, não pergunta */
+  async function handlePause(id: string) {
+    setError(null);
+    try {
+      await pauseComparison(id);
+      await refreshHistory();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+   /** Interromper descarta a simulação em voo, e por isso pergunta antes */
+  async function handleInterrupt(id: string) {
+    const andando = progress?.current;
+    const perdida = andando
+      ? `a simulação ${armShort(andando.arm)} da seed ${andando.seed}`
+      : "a simulação em voo";
+    if (!confirm(`Interromper agora descarta ${perdida}. O resto do que já fechou fica.`))
+      return;
+    setError(null);
+    try {
+      await interruptComparison(id);
+      await refreshHistory();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function handleRelabel(id: string, current: string | null) {
+    const nome = prompt("Nome da comparação", current ?? "");
+    if (nome === null) return;
+    setError(null);
+    try {
+      await relabelComparison(id, nome.trim());
+      await refreshHistory();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function handleDelete(id: string) {
     const entry = history.find((e) => e.id === id);
     if (!entry) return;
@@ -214,6 +257,7 @@ export default function App() {
         history={history}
         onNavigate={navigate}
         onDelete={handleDelete}
+        onRelabel={handleRelabel}
       />
 
       <main className="main wide">
@@ -274,6 +318,8 @@ export default function App() {
             run={current}
             progress={progress?.name === current.id ? progress : null}
             onReuseConfig={() => reuseConfig(current)}
+            onPause={() => handlePause(current.id)}
+            onInterrupt={() => handleInterrupt(current.id)}
           />
         )}
       </main>

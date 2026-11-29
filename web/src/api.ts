@@ -3,7 +3,6 @@ import type {
   ComparisonHead,
   ComparisonState,
   CompareRequest,
-  CompareResponse,
   CurvePayload,
   DisciplineIndexPayload,
   DisciplineTracePayload,
@@ -12,24 +11,10 @@ import type {
   StudentTracePayload,
   PlaygroundRequest,
   PlaygroundResponse,
-  SavedResult,
-  StoredRun,
-  TraceRequest,
-  TraceResponse,
 } from "./types";
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
-
-/** Roda o mesmo cenário em cada braço da comparação, N vezes, com as seeds de 1 a N */
-export async function compare(request: CompareRequest): Promise<CompareResponse> {
-  return post("/compare", request);
-}
-
-/** Refaz **uma** simulação da comparação — o par (braço, seed) — e devolve o que cada aluno pediu, período a período */
-export async function trace(request: TraceRequest): Promise<TraceResponse> {
-  return post("/trace", request);
-}
 
 export async function playground(request: PlaygroundRequest): Promise<PlaygroundResponse> {
   return post("/playground", request);
@@ -49,16 +34,28 @@ export async function createComparison(
   return post(`/comparacoes${query}`, scenario);
 }
 
-/** Roda o que falta, em segundo plano. Serve de começo e de retomada */
-export async function runComparison(
-  name: string,
-  workers = 1
-): Promise<ComparisonState> {
-  return post(`/comparacoes/${encodeURIComponent(name)}/rodar?workers=${workers}`, {});
+/** Põe na fila. O escalonador lança uma comparação por vez, na ordem dela */
+export async function runComparison(name: string): Promise<ComparisonState> {
+  return post(`/comparacoes/${encodeURIComponent(name)}/rodar`, {});
 }
 
+/** Pede a pausa: termina a seed em voo nos dois braços e para. Não perde trabalho */
 export async function pauseComparison(name: string): Promise<ComparisonState> {
   return post(`/comparacoes/${encodeURIComponent(name)}/pausar`, {});
+}
+
+/** Mata o processo agora, descartando a simulação em voo. Pede confirmação na tela */
+export async function interruptComparison(name: string): Promise<ComparisonState> {
+  return post(`/comparacoes/${encodeURIComponent(name)}/interromper`, {});
+}
+
+/** Troca o rótulo. O arquivo continua sendo o endereço da comparação */
+export async function relabelComparison(
+  name: string,
+  label: string
+): Promise<ComparisonState> {
+  const query = label ? `?rotulo=${encodeURIComponent(label)}` : "";
+  return patch(`/comparacoes/${encodeURIComponent(name)}${query}`);
 }
 
 /** O cabeçalho e o estado de cada simulação */
@@ -153,20 +150,6 @@ export async function deleteComparison(name: string): Promise<void> {
   await request(`/comparacoes/${encodeURIComponent(name)}`, { method: "DELETE" });
 }
 
-/** O que há gravado em `resultados/`, do mais recente para o mais antigo */
-export async function listResults(): Promise<SavedResult[]> {
-  return request("/results");
-}
-
-/** Uma execução gravada, inteira */
-export async function readResult(name: string): Promise<StoredRun> {
-  return request(`/results/${encodeURIComponent(name)}`);
-}
-
-export async function deleteResult(name: string): Promise<void> {
-  await request(`/results/${encodeURIComponent(name)}`, { method: "DELETE" });
-}
-
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${BASE_URL}${path}`, init);
   if (!response.ok) throw new Error(await detailOf(response));
@@ -194,4 +177,8 @@ async function detailOf(response: Response): Promise<string> {
   } catch {
     return response.statusText;
   }
+}
+
+async function patch<T>(path: string): Promise<T> {
+  return request(path, { method: "PATCH" });
 }

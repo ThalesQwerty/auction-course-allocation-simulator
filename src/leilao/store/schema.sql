@@ -22,6 +22,13 @@ CREATE TABLE comparacao (
   -- O teto de passos da comparação: simulações × períodos × rodadas × 2. É teto
   -- porque a rodada que não concede nada fecha o período antes do teto.
   etapas_total   INTEGER,
+  -- Quando entrou na fila. É a ordem, e a retomada reescreve. Enfileirada é
+  -- estado derivado: `pendente` com `fila_em` preenchido.
+  fila_em        TEXT,
+  -- Início do trecho corrente, para o relógio sobreviver à pausa e ao F5.
+  trecho_em      TEXT,
+  -- Qual snapshot de código rodou, e a procedência que a tela mostra.
+  codigo_hash    TEXT,
   erro           TEXT
 );
 

@@ -50,6 +50,9 @@ class ComparisonHead:
     rodadas_teto: int
     etapas: int
     etapas_total: int | None
+    fila_em: str | None
+    trecho_em: str | None
+    codigo_hash: str | None
     erro: str | None
     pendentes: int
     rodando: int
@@ -114,7 +117,11 @@ class StudentPoint:
 
 
 def comparison_head(connection: sqlite3.Connection) -> ComparisonHead | None:
-    row = connection.execute(_HEAD_SELECT).fetchone()
+    colunas = {
+        linha[1] for linha in connection.execute("PRAGMA table_info(simulacao)")
+    }
+    etapas = "SUM(m.etapas)" if "etapas" in colunas else "0"
+    row = connection.execute(_HEAD_SELECT.format(etapas=etapas)).fetchone()
     return _head(row) if row else None
 
 
@@ -745,9 +752,20 @@ SELECT c.*,
        SUM(m.estado = 'concluida') AS concluidas,
        SUM(m.estado = 'falhou')    AS falhas,
        SUM(m.estado = 'estourou')  AS estouros,
-       SUM(m.etapas)               AS etapas
+       {etapas}                    AS etapas
   FROM comparacao c LEFT JOIN simulacao m
 """
+
+
+def _maybe(row: sqlite3.Row, column: str):
+    """A coluna, ou `None` se o banco é de uma versão que ainda não a tinha.
+
+    A listagem abre sem migrar, então ela vê bancos de qualquer versão.
+    """
+    try:
+        return row[column]
+    except (IndexError, KeyError):
+        return None
 
 
 def _head(row: sqlite3.Row) -> ComparisonHead:
@@ -764,7 +782,10 @@ def _head(row: sqlite3.Row) -> ComparisonHead:
         coorte_medida=row["coorte_medida"],
         rodadas_teto=row["rodadas_teto"],
         etapas=row["etapas"] or 0,
-        etapas_total=row["etapas_total"],
+        etapas_total=_maybe(row, "etapas_total"),
+        fila_em=_maybe(row, "fila_em"),
+        trecho_em=_maybe(row, "trecho_em"),
+        codigo_hash=_maybe(row, "codigo_hash"),
         erro=row["erro"],
         pendentes=row["pendentes"] or 0,
         rodando=row["rodando"] or 0,

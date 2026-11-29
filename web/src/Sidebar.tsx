@@ -11,11 +11,13 @@ export function Sidebar({
   history,
   onNavigate,
   onDelete,
+  onRelabel,
 }: {
   view: View;
   history: HistoryEntry[];
   onNavigate: (view: View) => void;
   onDelete: (id: string) => void;
+  onRelabel: (id: string, current: string | null) => void;
 }) {
   const key = (v: View) => (v.kind === "run" ? `run:${v.id}` : v.kind);
   const selected = (target: View) => key(view) === key(target);
@@ -58,8 +60,16 @@ export function Sidebar({
                   onClick={() => onNavigate({ kind: "run", id: entry.id })}
                   title={describeEntry(entry)}
                 >
-                  {formatRunDate(entry.at)}
+                  {entry.label || formatRunDate(entry.at)}
                   <span>{describeEntry(entry)}</span>
+                </button>
+                <button
+                  className="nav-delete"
+                  onClick={() => onRelabel(entry.id, entry.label)}
+                  title="Renomear"
+                  aria-label={`Renomear a execução de ${formatRunDate(entry.at)}`}
+                >
+                  ✎
                 </button>
                 <button
                   className="nav-delete"
