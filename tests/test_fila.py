@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 
 import pytest
 
@@ -10,6 +11,7 @@ from leilao.store.connection import (
     SCHEMA_VERSION,
     open_store,
     read_header,
+    reading,
     recognized_bank,
     schema_version,
     store,
@@ -21,6 +23,7 @@ from leilao.store.lifecycle import (
     resume_comparison,
     stamp_code,
 )
+from leilao.store.queries import comparison_head, experiment_table
 from leilao.store.lock import BankLock, nobody_running, owner_pid
 from leilao.store.snapshot import code_hash, take_snapshot
 from test_store import start
@@ -123,20 +126,20 @@ def test_queuing_is_a_derived_state(bank):
     with store(bank) as connection:
         start(connection, seeds=1, arms=("ranking_greedy",))
         criada = connection.execute(
-            "SELECT estado, fila_em FROM comparacao"
+            "SELECT estado, fila_em FROM experimento"
         ).fetchone()
         assert (criada["estado"], criada["fila_em"]) == ("pendente", None)
 
         enqueue_comparison(connection)
         enfileirada = connection.execute(
-            "SELECT estado, fila_em FROM comparacao"
+            "SELECT estado, fila_em FROM experimento"
         ).fetchone()
         assert enfileirada["estado"] == "pendente"
         assert enfileirada["fila_em"] is not None
 
         resume_comparison(connection)
         rodando = connection.execute(
-            "SELECT estado, fila_em, trecho_em FROM comparacao"
+            "SELECT estado, fila_em, trecho_em FROM experimento"
         ).fetchone()
         assert rodando["estado"] == "rodando"
         assert rodando["fila_em"] is None, "sai da fila ao começar"
@@ -144,7 +147,7 @@ def test_queuing_is_a_derived_state(bank):
 
         pause_comparison(connection)
         assert (
-            connection.execute("SELECT fila_em FROM comparacao").fetchone()["fila_em"]
+            connection.execute("SELECT fila_em FROM experimento").fetchone()["fila_em"]
             is None
         ), "a pausa tira da fila"
 
@@ -156,7 +159,7 @@ def test_the_code_hash_is_pinned_once(bank):
         stamp_code(connection, digest="bbbb")
         assert (
             connection.execute(
-                "SELECT codigo_hash FROM comparacao"
+                "SELECT codigo_hash FROM experimento"
             ).fetchone()["codigo_hash"]
             == "aaaa"
         ), "a retomada roda o código pinado, não o de agora"
@@ -167,7 +170,7 @@ def test_the_label_is_written_and_read_back(bank):
         start(connection, seeds=1, arms=("ranking_greedy",))
         label_comparison(connection, label="calibragem 3")
         assert (
-            connection.execute("SELECT rotulo FROM comparacao").fetchone()["rotulo"]
+            connection.execute("SELECT rotulo FROM experimento").fetchone()["rotulo"]
             == "calibragem 3"
         )
 
@@ -248,7 +251,11 @@ def test_a_bank_from_before_the_comparison_lost_its_identity_is_recovered(bank):
         start(connection, seeds=2, arms=("ranking_greedy", "credits_return"))
         turmas = connection.execute("SELECT COUNT(*) FROM turma").fetchone()[0]
 
-        # o que as migrações 2 a 6 acrescentaram não existe num banco v1
+        # na v1 a tabela ainda se chamava comparacao
+        connection.execute("ALTER TABLE experimento RENAME TO comparacao")
+
+        # o que as migrações 2 a 7 acrescentaram não existe num banco v1
+        connection.execute("ALTER TABLE comparacao DROP COLUMN workers")
         connection.execute("ALTER TABLE comparacao DROP COLUMN etapas_total")
         connection.execute("ALTER TABLE comparacao DROP COLUMN fila_em")
         connection.execute("ALTER TABLE comparacao DROP COLUMN trecho_em")
@@ -290,7 +297,7 @@ def test_a_bank_from_before_the_comparison_lost_its_identity_is_recovered(bank):
     with store(bank, create=False) as connection:
         assert schema_version(connection) == SCHEMA_VERSION
         comparacao = connection.execute(
-            "SELECT unica, seeds, bracos, fila_em FROM comparacao"
+            "SELECT unica, seeds, bracos, fila_em FROM experimento"
         ).fetchone()
         assert comparacao["unica"] == 1
         assert comparacao["seeds"] == 2
@@ -310,3 +317,100 @@ def test_a_bank_from_an_unknown_version_is_refused(bank):
         connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION + 5}")
     with pytest.raises(ValueError, match="esquema versão"):
         open_store(bank, create=False)
+
+
+ARVORE = """
+import subprocess
+import sys
+import time
+
+from leilao.store.lock import BankLock
+
+papel, alvo = sys.argv[1], sys.argv[2]
+if papel == "pai":
+    subprocess.Popen([sys.executable, __file__, "neto", alvo])
+else:
+    BankLock(alvo).acquire()
+time.sleep(600)
+"""
+
+
+def test_interromper_mata_os_descendentes(tmp_path):
+    """O worker é neto do processo que a API lança, e o CBC é bisneto. O neto
+    aqui é quem segura o lock, então o lock livre prova que ele morreu."""
+    import os
+    import subprocess
+    import sys
+    import time
+
+    import leilao
+    from leilao.api.scheduler import _kill_tree
+
+    roteiro = tmp_path / "arvore.py"
+    roteiro.write_text(ARVORE, encoding="utf-8")
+    alvo = tmp_path / "preso.db"
+
+    ambiente = dict(os.environ)
+    ambiente["PYTHONPATH"] = str(Path(leilao.__file__).parent.parent)
+    pai = subprocess.Popen(
+        [sys.executable, str(roteiro), "pai", str(alvo)],
+        env=ambiente,
+        **({} if os.name == "nt" else {"start_new_session": True}),
+    )
+
+    def espere(condicao, prazo=15.0):
+        limite = time.perf_counter() + prazo
+        while time.perf_counter() < limite:
+            if condicao():
+                return True
+            time.sleep(0.05)
+        return False
+
+    try:
+        assert espere(lambda: not nobody_running(alvo)), "o neto não pegou o lock"
+        assert _kill_tree(pai.pid)
+        assert espere(lambda: nobody_running(alvo)), "o neto sobreviveu ao pai"
+    finally:
+        _kill_tree(pai.pid)
+        pai.kill()
+        pai.wait(timeout=10)
+
+
+def test_o_numero_de_workers_sai_do_banco(bank):
+    """Guardado no banco, o número sobrevive à retomada: o experimento continua
+    com o paralelismo de quando começou, como o snapshot de código."""
+    from leilao.api.scheduler import Scheduler
+
+    with open_store(bank) as connection:
+        start(connection, seeds=1, workers=3)
+    assert Scheduler(workers=1)._workers_of(bank) == 3
+
+
+def test_banco_sem_a_coluna_de_workers_cai_no_padrao(bank):
+    from leilao.api.scheduler import Scheduler
+
+    with open_store(bank) as connection:
+        start(connection, seeds=1, workers=3)
+        connection.execute("ALTER TABLE experimento RENAME TO comparacao")
+        connection.execute("ALTER TABLE comparacao DROP COLUMN workers")
+        connection.execute("PRAGMA user_version = 7")
+    assert Scheduler(workers=2)._workers_of(bank) == 2
+
+
+def test_a_listagem_le_banco_de_antes_do_rename(bank):
+    """A listagem e o escalonador abrem em `mode=ro`, que não migra. Eles acham
+    a tabela com o nome velho, e têm de ler assim mesmo."""
+    with open_store(bank) as connection:
+        start(connection, seeds=1, arms=("ranking_greedy",))
+        connection.execute("ALTER TABLE experimento RENAME TO comparacao")
+        connection.execute("PRAGMA user_version = 8")
+
+    with reading(bank) as connection:
+        assert experiment_table(connection) == "comparacao"
+        cabecalho = comparison_head(connection)
+    assert cabecalho is not None
+    assert cabecalho.seeds == 1
+    assert cabecalho.pendentes == 1
+
+    with open_store(bank) as connection:
+        assert experiment_table(connection) == "experimento"

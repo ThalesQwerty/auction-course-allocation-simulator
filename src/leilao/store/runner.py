@@ -1,4 +1,4 @@
-"""O laço que esvazia a fila de uma comparação, gravando no banco."""
+"""O laço que esvazia a fila de um experimento, gravando no banco."""
 from __future__ import annotations
 
 import sqlite3
@@ -197,7 +197,7 @@ class _Queue:
     """
 
     def __init__(self, connection: sqlite3.Connection):
-        row = connection.execute("SELECT seeds FROM comparacao").fetchone()
+        row = connection.execute("SELECT seeds FROM experimento").fetchone()
         self.count = int(row["seeds"]) if row is not None else 0
         self.started = {
             linha["braco"]: int(linha["prontas"])
@@ -244,7 +244,7 @@ def _timed_out(connection, claim: Claim, erro: BaseException) -> None:
 
 
 def _paused(connection: sqlite3.Connection) -> bool:
-    estado = connection.execute("SELECT estado FROM comparacao").fetchone()
+    estado = connection.execute("SELECT estado FROM experimento").fetchone()
     return estado is not None and estado["estado"] == "pausada"
 
 

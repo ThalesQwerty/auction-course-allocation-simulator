@@ -53,6 +53,9 @@ export function Config({
   setConfig,
   runs,
   setRuns,
+  workers,
+  setWorkers,
+  maxWorkers,
   arms,
   setArms,
   running,
@@ -69,6 +72,9 @@ export function Config({
   setConfig: (update: (current: Scenario) => Scenario) => void;
   runs: number;
   setRuns: (runs: number) => void;
+  workers: number;
+  setWorkers: (workers: number) => void;
+  maxWorkers: number;
   arms: string[];
   setArms: (arms: string[]) => void;
   running: boolean;
@@ -134,7 +140,7 @@ export function Config({
   return (
     <div className="rail-layout">
       <div className="rail-layout-main">
-        <h1>Configurar comparação</h1>
+        <h1>Configurar experimento</h1>
 
         <div className="panel">
           <h2>Configurações gerais</h2>
@@ -174,6 +180,17 @@ export function Config({
                 max={MAX_COMPARISON_RUNS}
                 value={runs}
                 onChange={(e) => setRuns(Number(e.target.value))}
+              />
+            </div>
+            <div className="field">
+              <label>Simulações em paralelo</label>
+              <input
+                type="number"
+                min={1}
+                step={1}
+                max={maxWorkers}
+                value={workers}
+                onChange={(e) => setWorkers(Number(e.target.value))}
               />
             </div>
             <div className="field">

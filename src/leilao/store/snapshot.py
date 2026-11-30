@@ -1,9 +1,9 @@
-"""A cópia do código que uma comparação rodou.
+"""A cópia do código que um experimento rodou.
 
 Uma execução longa é pausada, retomada e pausada de novo, e entre uma e outra o
-código muda. Sem fixar, a mesma comparação sai de dois códigos, o que atinge
+código muda. Sem fixar, o mesmo experimento sai de dois códigos, o que atinge
 "dois mecanismos, um cenário" e não fica registrado em lugar nenhum. O snapshot
-é um pool por conteúdo: comparações do mesmo código dividem a mesma pasta, e o
+é um pool por conteúdo: experimentos do mesmo código dividem a mesma pasta, e o
 hash é a procedência.
 """
 from __future__ import annotations
@@ -49,7 +49,7 @@ def take_snapshot(results_dir: Path, root: Path | None = None) -> tuple[str, Pat
 
     Não apaga nada: são centenas de KB por código distinto, contra megabytes de
     banco, e apagar um snapshot que algum banco ainda referencia tiraria a
-    procedência de uma comparação concluída.
+    procedência de um experimento concluído.
     """
     root = root or PACKAGE
     digest = code_hash(root)

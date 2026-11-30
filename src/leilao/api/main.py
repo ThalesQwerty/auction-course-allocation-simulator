@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
+from ..config import DEFAULT_WORKERS, MAX_WORKERS
 from ..playground import PlaygroundClass, PlaygroundStudent, run_playground
 from . import comparisons
 from .scheduler import scheduler
@@ -29,13 +30,13 @@ app = FastAPI(
     version="0.1.0",
 )
 
-POLLED = re.compile(r"^/comparacoes/[^/]+$")
+POLLED = re.compile(r"^/experimentos/[^/]+$")
 
 
 class QuietPolling(logging.Filter):
     """Tira do access log a consulta de acompanhamento.
 
-    A tela a repete a cada segundo enquanto uma comparação roda, e uma linha
+    A tela a repete a cada segundo enquanto um experimento roda, e uma linha
     por segundo afogaria no terminal o progresso que o motor imprime. As outras
     requisições continuam aparecendo, inclusive as que falham.
     """
@@ -60,38 +61,43 @@ app.add_middleware(
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> dict[str, str | int]:
+    """Vivo, e quantos workers esta máquina admite: é o teto do formulário."""
+    return {
+        "status": "ok",
+        "workers_max": MAX_WORKERS,
+        "workers_padrao": DEFAULT_WORKERS,
+    }
 
 
-@app.get("/comparacoes")
+@app.get("/experimentos")
 def comparison_list() -> list[dict]:
-    """Todas as comparações, da mais recente para a mais antiga."""
+    """Todos os experimentos, da mais recente para a mais antiga."""
     return comparisons.listing()
 
 
-@app.post("/comparacoes", status_code=201)
+@app.post("/experimentos", status_code=201)
 def comparison_create(req: CompareRequest, rotulo: str | None = None) -> dict:
-    """Cria a comparação e a fila de simulações. **Não roda nada.**"""
+    """Cria o experimento e a fila de simulações. **Não roda nada.**"""
     try:
         return comparisons.create(req, label=rotulo)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@app.get("/comparacoes/{name}")
+@app.get("/experimentos/{name}")
 def comparison_state(name: str) -> dict:
     """Cabeçalho, estado de cada simulação e progresso. Serve para acompanhar."""
     return _bank(comparisons.read_state, name)
 
 
-@app.get("/comparacoes/{name}/resultado")
+@app.get("/experimentos/{name}/resultado")
 def comparison_result(name: str) -> dict:
     """O cenário e o cabeçalho. As visualizações têm rota própria."""
     return _bank(comparisons.read_result, name)
 
 
-@app.get("/comparacoes/{name}/series")
+@app.get("/experimentos/{name}/series")
 def comparison_series(
     name: str, eixo: str = "overall", cortes: str = ""
 ) -> dict:
@@ -104,31 +110,31 @@ def comparison_series(
     return _bank(comparisons.read_series, name, axis=eixo, cuts=cortes)
 
 
-@app.get("/comparacoes/{name}/curva")
+@app.get("/experimentos/{name}/curva")
 def comparison_curve(name: str, eixo: str, pontos: int = 40) -> dict:
     """A métrica sobre CR final ou intensidade de demanda, por quantil."""
     return _bank(comparisons.read_curve, name, axis=eixo, bins=pontos)
 
 
-@app.get("/comparacoes/{name}/caixas")
+@app.get("/experimentos/{name}/caixas")
 def comparison_boxes(name: str, base: str = "ranking_greedy") -> dict:
     """Uma caixa por (braço, métrica) sobre as seeds: o eixo X colapsado."""
     return _bank(comparisons.read_boxes, name, baseline=base)
 
 
-@app.get("/comparacoes/{name}/traco/alunos")
+@app.get("/experimentos/{name}/traco/alunos")
 def comparison_student_index(name: str, braco: str, seed: int = 1) -> dict:
     """O índice da coorte medida: uma linha por aluno, pronta para a tabela."""
     return _bank(comparisons.read_student_index, name, arm=braco, seed=seed)
 
 
-@app.get("/comparacoes/{name}/traco/disciplinas")
+@app.get("/experimentos/{name}/traco/disciplinas")
 def comparison_discipline_index(name: str, braco: str, seed: int = 1) -> dict:
     """O índice da oferta: uma linha por disciplina, não por turma."""
     return _bank(comparisons.read_discipline_index, name, arm=braco, seed=seed)
 
 
-@app.get("/comparacoes/{name}/traco/aluno/{student}")
+@app.get("/experimentos/{name}/traco/aluno/{student}")
 def comparison_student_trace(
     name: str, student: str, braco: str, seed: int = 1
 ) -> dict:
@@ -138,7 +144,7 @@ def comparison_student_trace(
     )
 
 
-@app.get("/comparacoes/{name}/traco/disciplina/{discipline}")
+@app.get("/experimentos/{name}/traco/disciplina/{discipline}")
 def comparison_discipline_trace(
     name: str, discipline: str, braco: str, seed: int = 1
 ) -> dict:
@@ -148,33 +154,33 @@ def comparison_discipline_trace(
     )
 
 
-@app.post("/comparacoes/{name}/rodar", status_code=202)
+@app.post("/experimentos/{name}/rodar", status_code=202)
 def comparison_run(name: str) -> dict:
-    """Põe na fila. O escalonador lança uma comparação por vez, na ordem dela."""
+    """Põe na fila. O escalonador lança um experimento por vez, na ordem dela."""
     return _bank(comparisons.run, name)
 
 
-@app.post("/comparacoes/{name}/pausar")
+@app.post("/experimentos/{name}/pausar")
 def comparison_pause(name: str) -> dict:
     """Pede a pausa. O laço termina a seed em voo nos dois braços e para."""
     return _bank(comparisons.pause, name)
 
 
-@app.post("/comparacoes/{name}/interromper")
+@app.post("/experimentos/{name}/interromper")
 def comparison_interrupt(name: str) -> dict:
     """Mata o processo agora, descartando a simulação em voo."""
     return _bank(comparisons.interrupt, name)
 
 
-@app.patch("/comparacoes/{name}")
+@app.patch("/experimentos/{name}")
 def comparison_relabel(name: str, rotulo: str | None = None) -> dict:
-    """Troca o rótulo. O arquivo continua sendo o endereço da comparação."""
+    """Troca o rótulo. O arquivo continua sendo o endereço do experimento."""
     return _bank(comparisons.relabel, name, label=rotulo)
 
 
-@app.delete("/comparacoes/{name}", status_code=204)
+@app.delete("/experimentos/{name}", status_code=204)
 def comparison_delete(name: str) -> Response:
-    """Apaga a comparação e, em cascata, as oito tabelas de detalhe."""
+    """Apaga o experimento e, em cascata, as oito tabelas de detalhe."""
     _bank(comparisons.delete, name)
     return Response(status_code=204)
 
@@ -187,14 +193,14 @@ def _bank(action, *args, **kwargs):
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except comparisons.Missing as exc:
         raise HTTPException(
-            status_code=404, detail=f"não há comparação {exc}"
+            status_code=404, detail=f"não há experimento {exc}"
         ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except FileNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="não há banco de comparações") from exc
+        raise HTTPException(status_code=404, detail="não há banco de experimentos") from exc
 
 
 @app.post("/playground", response_model=PlaygroundResponse)

@@ -1,4 +1,4 @@
-"""O ciclo de vida de uma comparação e das simulações dela."""
+"""O ciclo de vida de um experimento e das simulações dela."""
 from __future__ import annotations
 
 import sqlite3
@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from ..config import SimulationConfig
+from ..config import DEFAULT_WORKERS, SimulationConfig
 from ..steps import total_steps
 from .connection import transaction
 
@@ -57,8 +57,8 @@ def now() -> str:
 def now_precise() -> str:
     """O mesmo instante com milissegundos, para o relógio do trecho.
 
-    O segundo inteiro bastaria para carimbar, mas não para medir: uma
-    comparação pequena fecha em menos de um segundo e marcaria zero.
+    O segundo inteiro bastaria para carimbar, mas não para medir: um
+    experimento pequeno fecha em menos de um segundo e marcaria zero.
     """
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
@@ -75,7 +75,7 @@ class Claim:
 
 @dataclass(frozen=True)
 class Progress:
-    """Quantas simulações da comparação estão em cada estado."""
+    """Quantas simulações do experimento estão em cada estado."""
 
     pendente: int = 0
     rodando: int = 0
@@ -107,24 +107,25 @@ def create_comparison(
     seeds: int,
     arms: Sequence[str],
     label: str | None = None,
+    workers: int = DEFAULT_WORKERS,
 ) -> None:
-    """Cria a comparação `pendente`, a oferta e a fila de simulações.
+    """Cria o experimento `pendente`, a oferta e a fila de simulações.
 
     Não roda nada: separar criar de rodar é o que torna pausa e retomada
     endereçáveis. `scenario` é o pedido inteiro já serializado, de modo que o
     banco não conhece os tipos da API.
     """
     if seeds <= 0:
-        raise ValueError("uma comparação precisa de ao menos uma seed")
+        raise ValueError("um experimento precisa de ao menos uma seed")
     if not arms:
-        raise ValueError("uma comparação precisa de ao menos um braço")
+        raise ValueError("um experimento precisa de ao menos um braço")
 
     with transaction(connection):
         connection.execute(
-            "INSERT INTO comparacao"
+            "INSERT INTO experimento"
             " (rotulo, criada_em, estado, cenario, seeds, bracos,"
-            "  coorte_medida, rodadas_teto, etapas_total)"
-            " VALUES (?, ?, 'pendente', ?, ?, ?, ?, ?, ?)",
+            "  coorte_medida, rodadas_teto, etapas_total, workers)"
+            " VALUES (?, ?, 'pendente', ?, ?, ?, ?, ?, ?, ?)",
             (
                 label,
                 now(),
@@ -134,6 +135,7 @@ def create_comparison(
                 config.measured_cohort,
                 config.rounds,
                 total_steps(config, seeds=seeds, arms=len(arms)),
+                workers,
             ),
         )
         connection.executemany(
@@ -187,7 +189,7 @@ def claim_simulation(
 
     A tomada é uma transação só, para dois processos não pegarem a mesma.
     `only_seeds` é a pausa pedida: continua reivindicando só o que fecha as
-    seeds em voo, para a comparação não parar com uma seed medida de um lado só.
+    seeds em voo, para o experimento não parar com uma seed medida de um lado só.
     """
     filtro, parametros = "", ()
     if only_seeds is not None:
@@ -332,7 +334,7 @@ def progress_of(connection: sqlite3.Connection) -> Progress:
 
 
 def enqueue_comparison(connection: sqlite3.Connection) -> None:
-    """Põe a comparação no fim da fila. Não roda: quem lança é o escalonador.
+    """Põe o experimento no fim da fila. Não roda: quem lança é o escalonador.
 
     Enfileirada não é palavra nova no `CHECK` de `estado`: é `pendente` com
     `fila_em` preenchido. `ALTER TABLE` não altera `CHECK`, e pôr a palavra lá
@@ -340,17 +342,17 @@ def enqueue_comparison(connection: sqlite3.Connection) -> None:
     """
     with transaction(connection):
         connection.execute(
-            "UPDATE comparacao SET estado = 'pendente', fila_em = ?, erro = NULL",
+            "UPDATE experimento SET estado = 'pendente', fila_em = ?, erro = NULL",
             (now(),),
         )
 
 
 def resume_comparison(connection: sqlite3.Connection) -> None:
-    """Põe a comparação a rodar. Carimba o início uma vez e abre o trecho."""
+    """Põe o experimento a rodar. Carimba o início uma vez e abre o trecho."""
     momento = now()
     with transaction(connection):
         connection.execute(
-            "UPDATE comparacao"
+            "UPDATE experimento"
             " SET estado = 'rodando', erro = NULL, fila_em = NULL,"
             "     iniciada_em = COALESCE(iniciada_em, ?), trecho_em = ?",
             (momento, now_precise()),
@@ -361,7 +363,7 @@ def pause_comparison(connection: sqlite3.Connection) -> None:
     """Pede a pausa e fecha o trecho corrido. A fila anda na hora."""
     with transaction(connection):
         connection.execute(
-            "UPDATE comparacao SET estado = 'pausada', fila_em = NULL,"
+            "UPDATE experimento SET estado = 'pausada', fila_em = NULL,"
             + _CLOSE_STRETCH,
             (now_precise(),),
         )
@@ -398,23 +400,23 @@ def discard_running(connection: sqlite3.Connection) -> int:
 
 def label_comparison(connection: sqlite3.Connection, *, label: str | None) -> None:
     with transaction(connection):
-        connection.execute("UPDATE comparacao SET rotulo = ?", (label,))
+        connection.execute("UPDATE experimento SET rotulo = ?", (label,))
 
 
 def stamp_code(connection: sqlite3.Connection, *, digest: str) -> None:
     """Qual snapshot de código rodou. Fica pinado da primeira execução em diante."""
     with transaction(connection):
         connection.execute(
-            "UPDATE comparacao SET codigo_hash = COALESCE(codigo_hash, ?)",
+            "UPDATE experimento SET codigo_hash = COALESCE(codigo_hash, ?)",
             (digest,),
         )
 
 
 def finish_comparison(connection: sqlite3.Connection) -> None:
-    """Fecha a comparação, somando o trecho ao que já havia corrido antes."""
+    """Fecha o experimento, somando o trecho ao que já havia corrido antes."""
     with transaction(connection):
         connection.execute(
-            "UPDATE comparacao"
+            "UPDATE experimento"
             " SET estado = 'concluida', terminada_em = ?, fila_em = NULL,"
             + _CLOSE_STRETCH,
             (now(), now_precise()),
@@ -427,7 +429,7 @@ def fail_comparison(
     """O próprio laço quebrou, que é diferente de uma simulação ter falhado."""
     with transaction(connection):
         connection.execute(
-            "UPDATE comparacao SET estado = 'falhou', erro = ?, fila_em = NULL,"
+            "UPDATE experimento SET estado = 'falhou', erro = ?, fila_em = NULL,"
             + _CLOSE_STRETCH,
             (error, now_precise()),
         )

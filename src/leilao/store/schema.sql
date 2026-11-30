@@ -5,7 +5,7 @@
 
 -- `unica` não é identidade, é guarda: com um banco por comparação a tabela tem
 -- uma linha, e a chave primária é o que recusa a segunda.
-CREATE TABLE comparacao (
+CREATE TABLE experimento (
   unica          INTEGER NOT NULL PRIMARY KEY DEFAULT 1 CHECK (unica = 1),
   rotulo         TEXT,
   criada_em      TEXT    NOT NULL,
@@ -29,6 +29,10 @@ CREATE TABLE comparacao (
   trecho_em      TEXT,
   -- Qual snapshot de código rodou, e a procedência que a tela mostra.
   codigo_hash    TEXT,
+  -- Quantas simulações em paralelo. Fica no banco pela mesma razão que o
+  -- snapshot: a retomada roda com o número de quando começou. Nulo é
+  -- experimento anterior à coluna, e aí vale o que a máquina diz ter.
+  workers        INTEGER,
   erro           TEXT
 );
 

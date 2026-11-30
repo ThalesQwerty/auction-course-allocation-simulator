@@ -10,7 +10,7 @@ import type {
 
 /** Uma execução da lista: o que a API devolve sem o resultado, que é o que a barra lateral precisa */
 export interface HistoryEntry {
-   /** O nome do arquivo, que endereça `/comparacoes/{nome}` */
+   /** O nome do arquivo, que endereça `/experimentos/{nome}` */
   id: string;
   at: string; // ISO 8601
   config: CompareRequest;
@@ -23,15 +23,20 @@ export interface HistoryEntry {
   done: number;
   failed: number;
   pending: number;
+   /** Passos dados e o teto deles. O teto é nulo nos bancos anteriores à conta existir */
+  steps: number;
+  stepsTotal: number | null;
+   /** `rodando` sem ninguém vivo é execução interrompida, não execução */
+  alive: boolean;
 }
 
-/** Uma comparação aberta: a da lista, com o que o cabeçalho do banco acrescenta */
+/** Um experimento aberto: a da lista, com o que o cabeçalho do banco acrescenta */
 export interface ComparisonRun extends HistoryEntry {
    /** Quantas seeds cada braço rodou */
   seeds: number;
-   /** Os braços que esta comparação de fato rodou */
+   /** Os braços que este experimento de fato rodou */
   arms: string[];
-   /** O relógio da comparação inteira, somados os trechos entre pausas; nulo enquanto não fecha */
+   /** O relógio do experimento inteiro, somados os trechos entre pausas; nulo enquanto não fecha */
   durationMs: number | null;
 }
 
@@ -102,7 +107,7 @@ function migrateScenario<T extends Record<string, unknown>>(config: T): T {
   return migrated;
 }
 
-/** Uma comparação em banco, traduzida para a barra lateral */
+/** Um experimento em banco, traduzido para a barra lateral */
 export function entryFromComparison(head: ComparisonHead): HistoryEntry {
   return {
     id: head.nome,
@@ -115,10 +120,13 @@ export function entryFromComparison(head: ComparisonHead): HistoryEntry {
     done: head.concluidas,
     failed: head.falhas + head.estouros,
     pending: head.pendentes + head.rodando,
+    steps: head.etapas,
+    stepsTotal: head.etapas_total,
+    alive: head.vivo,
   };
 }
 
-/** Uma comparação em banco, traduzida para a tela de resultados */
+/** Um experimento em banco, traduzido para a tela de resultados */
 export function runFromComparison(head: ComparisonHead): ComparisonRun {
   return {
     ...entryFromComparison(head),
@@ -212,3 +220,44 @@ export function describeComparison(run: HistoryEntry): string {
 }
 
 export const describeEntry = describeComparison;
+
+
+/** Quanto do experimento já rodou, pelos passos ou, sem o teto, pelas seeds */
+function shareOf(entry: HistoryEntry): number | null {
+  if (entry.stepsTotal) return Math.min(1, entry.steps / entry.stepsTotal);
+  const total = entry.done + entry.failed + entry.pending;
+  return total ? entry.done / total : null;
+}
+
+/** O estado do experimento, com o tom em que a barra lateral o escreve */
+export interface Status {
+  texto: string;
+  tom: "andando" | "pausado" | "falho" | "espera" | "neutro";
+}
+
+/** O estado no lugar do subtítulo. Nulo no concluído: ali não há o que dizer */
+export function statusOf(entry: HistoryEntry): Status | null {
+  switch (entry.state) {
+    case "pendente":
+      return entry.queuedAt
+        ? { texto: "em espera", tom: "espera" }
+        : { texto: "criado", tom: "neutro" };
+    case "rodando": {
+      if (!entry.alive) return { texto: "interrompido", tom: "falho" };
+      const parte = shareOf(entry);
+      return {
+        texto:
+          parte === null
+            ? "em progresso"
+            : `em progresso, ${Math.floor(parte * 100)}%`,
+        tom: "andando",
+      };
+    }
+    case "pausada":
+      return { texto: "pausado", tom: "pausado" };
+    case "concluida":
+      return null;
+    case "falhou":
+      return { texto: "falhou", tom: "falho" };
+  }
+}

@@ -1,4 +1,4 @@
-"""O banco de uma comparação: um arquivo SQLite por comparação.
+"""O banco de um experimento: um arquivo SQLite por experimento.
 
 A unidade de recuperação é a **simulação**, o par (braço, seed), porque ela é
 determinística e independente: perder uma custa só o tempo dela, e refazê-la dá

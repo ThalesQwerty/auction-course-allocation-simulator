@@ -6,8 +6,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from ..comparison import ARMS, MAX_RUNS
 from ..config import (
     AvailabilityShape,
-    Mechanism,
+    DEFAULT_WORKERS,
     MAX_CUTS,
+    MAX_WORKERS,
+    Mechanism,
     default_warmup,
     horizon_for_window,
 )
@@ -127,7 +129,7 @@ class ScenarioIn(BaseModel):
         default=1,
         ge=0,
         description=(
-            "a seed da primeira simulação da comparação; as seguintes contam de "
+            "a seed da primeira simulação do experimento; as seguintes contam de "
             "1 em 1 a partir dela"
         ),
     )
@@ -311,7 +313,7 @@ class ScenarioIn(BaseModel):
 
 
 class CompareRequest(ScenarioIn):
-    """Uma comparação entre os dois modelos sobre o mesmo cenário."""
+    """Um experimento entre os dois modelos sobre o mesmo cenário."""
 
     runs: int = Field(
         default=20,
@@ -320,6 +322,16 @@ class CompareRequest(ScenarioIn):
         description=(
             "N — quantas simulações de cada mecanismo, com as seeds de 1 a N. "
             "São N × |arms| simulações no total, e a seed pareia os braços."
+        ),
+    )
+    workers: int = Field(
+        default=DEFAULT_WORKERS,
+        ge=1,
+        le=MAX_WORKERS,
+        description=(
+            "Quantas simulações rodam ao mesmo tempo. Cada uma pede uns 1,3 GB "
+            "no cenário cheio e ocupa um núcleo, então o teto é a memória "
+            "livre. 1 roda em linha."
         ),
     )
     arms: list[str] = Field(

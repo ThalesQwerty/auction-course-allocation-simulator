@@ -1,10 +1,17 @@
-import { describeEntry, formatRunDate, HistoryEntry } from "./history";
+import { describeEntry, formatRunDate, HistoryEntry, statusOf } from "./history";
 
 export type View =
   | { kind: "config" }
   | { kind: "graph" }
   | { kind: "playground" }
   | { kind: "run"; id: string };
+
+/** O estado como subtítulo da linha. O concluído não mostra nenhum. */
+function status(entry: HistoryEntry) {
+  const estado = statusOf(entry);
+  if (estado === null) return null;
+  return <span className={estado.tom}>{estado.texto}</span>;
+}
 
 export function Sidebar({
   view,
@@ -48,9 +55,9 @@ export function Sidebar({
       </ul>
 
       <div className="sidebar-section">
-        <h2>Resultados</h2>
+        <h2>Experimentos</h2>
         {history.length === 0 ? (
-          <p className="sidebar-empty">Nada executado ainda.</p>
+          <p className="sidebar-empty">Nenhum experimento ainda.</p>
         ) : (
           <ul className="nav-list">
             {history.map((entry) => (
@@ -61,24 +68,26 @@ export function Sidebar({
                   title={describeEntry(entry)}
                 >
                   {entry.label || formatRunDate(entry.at)}
-                  <span>{describeEntry(entry)}</span>
+                  {status(entry)}
                 </button>
-                <button
-                  className="nav-delete"
-                  onClick={() => onRelabel(entry.id, entry.label)}
-                  title="Renomear"
-                  aria-label={`Renomear a execução de ${formatRunDate(entry.at)}`}
-                >
-                  ✎
-                </button>
-                <button
-                  className="nav-delete"
-                  onClick={() => onDelete(entry.id)}
-                  title={`Apagar a execução de ${formatRunDate(entry.at)}`}
-                  aria-label={`Apagar a execução de ${formatRunDate(entry.at)}`}
-                >
-                  ×
-                </button>
+                <div className="nav-actions">
+                  <button
+                    className="nav-delete nav-rename"
+                    onClick={() => onRelabel(entry.id, entry.label)}
+                    title="Renomear"
+                    aria-label={`Renomear o experimento de ${formatRunDate(entry.at)}`}
+                  >
+                    ✎
+                  </button>
+                  <button
+                    className="nav-delete"
+                    onClick={() => onDelete(entry.id)}
+                    title={`Apagar o experimento de ${formatRunDate(entry.at)}`}
+                    aria-label={`Apagar o experimento de ${formatRunDate(entry.at)}`}
+                  >
+                    ×
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

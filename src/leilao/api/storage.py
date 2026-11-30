@@ -1,4 +1,4 @@
-"""Onde moram os bancos das comparações."""
+"""Onde moram os bancos dos experimentos."""
 from __future__ import annotations
 
 import os

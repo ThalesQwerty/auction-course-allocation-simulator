@@ -1,7 +1,7 @@
-"""Roda um banco de comparação até a fila esvaziar.
+"""Roda um banco de experimento até a fila esvaziar.
 
-É a porta de entrada do processo que a API lança, e também o jeito de rodar uma
-comparação longa à mão. Quem cria o banco é a API; aqui só se esvazia a fila.
+É a porta de entrada do processo que a API lança, e também o jeito de rodar um
+experimento longo à mão. Quem cria o banco é a API; aqui só se esvazia a fila.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .api.schemas import CompareRequest
 from .api.service import build_config
-from .comparison import DEFAULT_WORKERS
+from .config import DEFAULT_WORKERS
 from .store import queries, run_into_store, store
 from .store.lifecycle import Claim, Progress
 
@@ -24,7 +24,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="python -m leilao.cli",
         description=(
-            "Roda as simulações que faltam num banco de comparação, gravando "
+            "Roda as simulações que faltam num banco de experimento, gravando "
             "nele mesmo. Serve de começo e de retomada."
         ),
     )
@@ -33,7 +33,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         required=True,
         type=Path,
         metavar="ARQUIVO",
-        help="o .db da comparação, em resultados/",
+        help="o .db do experimento, em resultados/",
     )
     parser.add_argument(
         "--workers",
@@ -76,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     with store(bank, create=False) as connection:
         head = queries.comparison_head(connection)
         if head is None:
-            raise SystemExit(f"{bank} não tem comparação")
+            raise SystemExit(f"{bank} não tem experimento")
         config = build_config(CompareRequest(**json.loads(head.cenario)))
         print(
             f"{bank.name}: {head.seeds} seeds × {len(head.bracos)} braços,"

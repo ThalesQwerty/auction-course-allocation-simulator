@@ -20,7 +20,16 @@ def client():
 
 
 def test_health(client):
-    assert client.get("/health").json() == {"status": "ok"}
+    """Vivo, e o teto de workers da máquina: é dele que o formulário tira o
+    máximo do campo, porque o front não sabe quantos núcleos o servidor tem."""
+    from leilao.config import DEFAULT_WORKERS, MAX_WORKERS
+
+    assert client.get("/health").json() == {
+        "status": "ok",
+        "workers_max": MAX_WORKERS,
+        "workers_padrao": DEFAULT_WORKERS,
+    }
+    assert MAX_WORKERS >= 1
 
 
 COMPARE_SCENARIO = {
@@ -55,18 +64,18 @@ def _engine_comparison(runs: int = 2):
 def test_a_comparison_name_cannot_escape_the_results_folder(client):
     """O nome vem da URL, e é só o que a pasta de resultados contém."""
     for nome in ("..", ".oculto", "sub%2Fdir"):
-        assert client.get(f"/comparacoes/{nome}").status_code in (400, 404)
-        assert client.delete(f"/comparacoes/{nome}").status_code in (400, 404)
+        assert client.get(f"/experimentos/{nome}").status_code in (400, 404)
+        assert client.delete(f"/experimentos/{nome}").status_code in (400, 404)
 
 
 def test_creating_rejects_an_invalid_run_count(client):
-    assert client.post("/comparacoes", json={**COMPARE_SCENARIO, "runs": 0}).status_code == 422
-    assert client.post("/comparacoes", json={**COMPARE_SCENARIO, "runs": 500}).status_code == 422
+    assert client.post("/experimentos", json={**COMPARE_SCENARIO, "runs": 0}).status_code == 422
+    assert client.post("/experimentos", json={**COMPARE_SCENARIO, "runs": 500}).status_code == 422
 
 
 def test_creating_rejects_an_invalid_scenario(client):
     response = client.post(
-        "/comparacoes",
+        "/experimentos",
         json={**COMPARE_SCENARIO, "students_per_entry_class": 7, "runs": 2},
     )
 

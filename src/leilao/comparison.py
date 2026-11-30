@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import dataclasses
-import os
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -23,6 +22,7 @@ from .equations import (
 from .equations import time_to_graduate as mean_span
 from .grading import GradeMeans, draw_grade_quantiles
 from .config import (
+    DEFAULT_WORKERS,
     Mechanism,
     SimulationConfig,
 )
@@ -37,7 +37,7 @@ from .simulation import (
 
 MAX_RUNS = 100
 
-DEFAULT_WORKERS = min(4, os.cpu_count() or 1)
+
 
 RunDone = Callable[["Arm", int], None]
 

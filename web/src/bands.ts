@@ -1,4 +1,4 @@
-/** As séries da comparação, recorte a recorte: de onde vêm e com que cor saem */
+/** As séries do experimento, recorte a recorte: de onde vêm e com que cor saem */
 import type { SeriesGroupStyle } from "./charts";
 import { bandColor } from "./profileColors";
 import type { CutAxis } from "./types";

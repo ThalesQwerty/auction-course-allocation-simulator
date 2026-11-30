@@ -80,7 +80,7 @@ def steps_per_simulation(config: SimulationConfig) -> int:
 
 
 def total_steps(config: SimulationConfig, *, seeds: int, arms: int) -> int:
-    """O teto de passos de uma comparação inteira, que se sabe antes de rodar."""
+    """O teto de passos de um experimento inteiro, que se sabe antes de rodar."""
     return steps_per_simulation(config) * seeds * arms
 
 

@@ -59,7 +59,7 @@ export interface Scenario {
   warmup_periods?: number | null;
    /** c — coortes consecutivas observadas a partir do período seguinte ao aquecimento */
   measured_cohorts?: number;
-   /** A seed da primeira simulação da comparação; as seguintes contam de 1 em 1 a partir dela */
+   /** A seed da primeira simulação do experimento; as seguintes contam de 1 em 1 a partir dela */
   first_seed: number;
    /** Quantos ingressantes entram em **cada turma de disciplina de entrada**, no máximo `class_size` */
   students_per_entry_class: number;
@@ -136,21 +136,32 @@ export const armLabel = (key: string): string =>
 export const armShort = (key: string): string =>
   [...COMPARISON_ARMS, ...ABLATION_ARMS].find((arm) => arm.key === key)?.short ?? key;
 
-/** Uma comparação: o mesmo cenário rodado em cada modelo, N vezes */
+/** Umo experimento: o mesmo cenário rodado em cada modelo, N vezes */
 export interface CompareRequest extends Omit<Scenario, "seed"> {
   runs: number; // N
    /** Quais braços rodar, pelas chaves de `COMPARISON_ARMS` */
   arms: string[];
+   /** Quantas simulações ao mesmo tempo. Ausente nos cenários salvos antes do campo existir */
+  workers?: number;
 }
 
 export const MAX_COMPARISON_RUNS = 100;
+
+/** Quantos workers esta máquina admite. Quem sabe é o servidor, não o front */
+export interface Capacity {
+  workers_max: number;
+  workers_padrao: number;
+}
+
+/** O que vale enquanto o servidor não respondeu: um worker, que sempre cabe */
+export const WORKERS_FALLBACK = 1;
 
 /** As linhas cruas de uma simulação: uma posição por (aluno medido, período medido).
 
     É daqui que a interface recorta as faixas. `grade_average` e `demand` dão o
     rótulo da faixa; `won` é o peso de `mean_round`, porque r̄ do recorte é a média
     das rodadas **por vaga concedida**. */
-/** Os recortes **espaciais** da tela de comparação — as cores das linhas */
+/** Os recortes **espaciais** da tela de experimento — as cores das linhas */
 export type CutAxis =
   | "overall"
   | "grade_average"
@@ -226,10 +237,12 @@ export interface BoxesPayload {
   arms: Record<string, Record<string, BoxStats>>;
 }
 
-/** Uma comparação em banco, como `/comparacoes` a devolve. O `cenario` vem como JSON em texto, do jeito que está gravado */
+/** Um experimento em banco, como `/experimentos` o devolve. O `cenario` vem como JSON em texto, do jeito que está gravado */
 export interface ComparisonHead {
   nome: string;
   bytes: number;
+   /** Se algum processo está de fato rodando este experimento, pelo lock ao lado do banco */
+  vivo: boolean;
   rotulo: string | null;
   criada_em: string;
   iniciada_em: string | null;
@@ -241,15 +254,17 @@ export interface ComparisonHead {
   bracos: string[];
   coorte_medida: number | null;
   rodadas_teto: number;
-   /** Passos já dados e o teto deles. O teto é nulo nas comparações criadas antes da conta existir */
+   /** Passos já dados e o teto deles. O teto é nulo nos experimentos criadas antes da conta existir */
   etapas: number;
   etapas_total: number | null;
    /** Quando entrou na fila. `pendente` com `fila_em` é o estado **enfileirada** */
   fila_em: string | null;
    /** Início do trecho corrente: é o que faz o relógio sobreviver ao F5 */
   trecho_em: string | null;
-   /** O snapshot de código que esta comparação roda, pinado no primeiro `rodar` */
+   /** O snapshot de código que este experimento roda, pinado no primeiro `rodar` */
   codigo_hash: string | null;
+   /** Quantas simulações em paralelo. Nulo nos bancos anteriores à versão 8 */
+  workers: number | null;
   erro: string | null;
   pendentes: number;
   rodando: number;

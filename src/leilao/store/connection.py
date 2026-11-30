@@ -1,4 +1,4 @@
-"""Como se abre o banco de uma comparação."""
+"""Como se abre o banco de um experimento."""
 from __future__ import annotations
 
 import os
@@ -20,7 +20,7 @@ __all__ = [
     "transaction",
 ]
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 9
 """Mora no cabeçalho do arquivo, nos bytes 60 a 63, e o SQLite não o interpreta."""
 
 APPLICATION_ID = int.from_bytes(b"LEIL", "big")
@@ -31,8 +31,10 @@ MAGIC = b"SQLite format 3\x00"
 
 REBUILT: frozenset[int] = frozenset({1})
 """As versões cuja subida **recria tabela**, e por isso precisam da chave
-estrangeira desligada. Só a 1, que é anterior à comparação ter perdido a
-identidade; da 2 em diante toda migração é `ADD COLUMN`."""
+estrangeira desligada. Só a 1, que é anterior ao experimento ter perdido a
+identidade. Da 2 em diante nenhuma recria tabela: são `ADD COLUMN`, menos a 8,
+que é o `RENAME TO` de `comparacao` para `experimento` e também não copia dado.
+Nenhuma chave estrangeira aponta para ela, então o `RENAME TO` não propaga."""
 
 _V2_COMPARACAO = """
 CREATE TABLE comparacao_nova (
@@ -139,15 +141,19 @@ MIGRATIONS: dict[int, tuple[str, ...]] = {
         "ALTER TABLE comparacao ADD COLUMN codigo_hash TEXT",
         f"PRAGMA application_id = {APPLICATION_ID}",
     ),
+    7: ("ALTER TABLE comparacao ADD COLUMN workers INTEGER",),
+    8: ("ALTER TABLE comparacao RENAME TO experimento",),
 }
 """O que leva um banco da versão da chave para a seguinte. A 1 é a única que
-recria tabela: ali a comparação deixou de ter identidade, e as três tabelas que
-a referenciavam perderam a coluna. A comparação antiga fica sem teto de passos,
+recria tabela: ali o experimento deixou de ter identidade, e as três tabelas que
+a referenciavam perderam a coluna. O experimento antigo fica sem teto de passos,
 e a tela cai na contagem de simulações. O banco subido à 5 mantém o `CHECK` sem
-`estourou`: refazer a tabela arrastaria seis tabelas filhas, e comparação antiga
+`estourou`: refazer a tabela arrastaria seis tabelas filhas, e experimento antigo
 não tem teto de tempo no cenário, então nunca produz o estado. Na 6 os dois
 contadores da intensidade de demanda nascem nulos, e ficam: não se recalculam
-fora de uma execução."""
+fora de uma execução. Na 8 a tabela do experimento passa a se chamar
+`experimento`, e é a leitura que aceita os dois nomes: a listagem abre em
+`mode=ro` e não migra."""
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 
@@ -248,7 +254,7 @@ def open_store(path: str | Path, *, create: bool = True) -> sqlite3.Connection:
 
     connection = sqlite3.connect(path, isolation_level=None, timeout=BUSY_TIMEOUT_MS / 1000)
     connection.row_factory = sqlite3.Row
-    # Sem `auto_vacuum`: há um banco por comparação, então nada é apagado de
+    # Sem `auto_vacuum`: há um banco por experimento, então nada é apagado de
     # dentro de um e não há espaço a reaver. Se um dia houver, o pragma tem de
     # vir ANTES do WAL e da primeira tabela, senão é ignorado em silêncio.
     connection.execute("PRAGMA journal_mode = WAL")
@@ -334,8 +340,14 @@ def reading(path: str | Path):
 
 @contextmanager
 def transaction(connection: sqlite3.Connection):
-    """A fronteira de commit, que é o fechamento de uma rodada ou de um período."""
-    connection.execute("BEGIN")
+    """A fronteira de commit, que é o fechamento de uma rodada ou de um período.
+
+    `IMMEDIATE` porque há transação que lê antes de escrever. Em `DEFERRED` a
+    leitura fixa um snapshot, e o commit de outro escritor entre ela e a escrita
+    devolve `database is locked` na hora, sem consultar o `busy_timeout`:
+    snapshot velho não melhora com espera.
+    """
+    connection.execute("BEGIN IMMEDIATE")
     try:
         yield connection
     except BaseException:

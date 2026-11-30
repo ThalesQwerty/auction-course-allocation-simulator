@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  capacity,
   comparisonResult,
   comparisonState,
   createComparison,
@@ -29,10 +30,10 @@ import { GradeGraph } from "./GradeGraph";
 import { createPlaygroundDraft, Playground, PlaygroundDraft } from "./Playground";
 import { RunProgress, RunningSimulation } from "./RunProgress";
 import { Sidebar, View } from "./Sidebar";
-import { armShort, COMPARISON_ARMS } from "./types";
+import { armShort, COMPARISON_ARMS, WORKERS_FALLBACK } from "./types";
 import type { ComparisonState } from "./types";
 
-/** De quanto em quanto se pergunta à API como vai a comparação */
+/** De quanto em quanto se pergunta à API como vai o experimento */
 const POLL_MS = 5_000;
 
 export default function App() {
@@ -44,9 +45,11 @@ export default function App() {
   const [view, setView] = useState<View>({ kind: "config" });
   const [playground, setPlayground] = useState<PlaygroundDraft | null>(null);
   const [runs, setRuns] = useState(20);
+  const [workers, setWorkers] = useState(WORKERS_FALLBACK);
+  const [maxWorkers, setMaxWorkers] = useState(WORKERS_FALLBACK);
   const [arms, setArms] = useState<string[]>(() => COMPARISON_ARMS.map((arm) => arm.key));
   const [running, setRunning] = useState(false);
-   /** Como vai a comparação em curso: o que a API respondeu na última consulta */
+   /** Como vai o experimento em curso: o que a API respondeu na última consulta */
   const [progress, setProgress] = useState<RunProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -56,6 +59,16 @@ export default function App() {
     refreshHistory().catch((e) => {
       if (alive) setError((e as Error).message);
     });
+    // O teto de workers é da máquina do servidor, então é ela quem o diz.
+    capacity()
+      .then(({ workers_max, workers_padrao }) => {
+        if (!alive) return;
+        setMaxWorkers(workers_max);
+        setWorkers((atual) =>
+          atual === WORKERS_FALLBACK ? workers_padrao : atual
+        );
+      })
+      .catch(() => undefined);
     return () => {
       alive = false;
     };
@@ -91,14 +104,14 @@ export default function App() {
     setMenuOpen(false);
   }
 
-   /** Roda a comparação e **abre o resultado na hora**: o card de andamento é
+   /** Roda o experimento e **abre o resultado na hora**: o card de andamento é
     * que acompanha, e os gráficos se preenchem quando a fila esvazia */
   async function handleRun() {
     setRunning(true);
     setError(null);
     try {
       const { seed: _seed, ...scenario } = config;
-      const request = { ...scenario, runs, arms };
+      const request = { ...scenario, runs, arms, workers };
       const criada = await createComparison(request);
       await refreshHistory();
       await runComparison(criada.nome);
@@ -142,7 +155,7 @@ export default function App() {
       }));
       if (state.pendentes + state.rodando === 0) return state;
       if (state.estado === "falhou") {
-        throw new Error(state.erro ?? "a comparação falhou");
+        throw new Error(state.erro ?? "o experimento falhou");
       }
       await new Promise((wake) => setTimeout(wake, POLL_MS));
     }
@@ -190,7 +203,7 @@ export default function App() {
   }
 
   async function handleRelabel(id: string, current: string | null) {
-    const nome = prompt("Nome da comparação", current ?? "");
+    const nome = prompt("Nome do experimento", current ?? "");
     if (nome === null) return;
     setError(null);
     try {
@@ -234,10 +247,11 @@ export default function App() {
 
    /** Volta ao formulário com o cenário de uma execução carregado */
   function reuseConfig(entry: HistoryEntry) {
-    const { runs: count, arms: chosen, ...scenario } = entry.config;
+    const { runs: count, arms: chosen, workers: quantos, ...scenario } = entry.config;
     setChoice((c) => editConfig(c, { ...c.config, ...scenario }));
     setRuns(count);
     setArms(chosen ?? COMPARISON_ARMS.map((arm) => arm.key));
+    setWorkers(quantos ?? maxWorkers);
     setError(null);
     navigate({ kind: "config" });
   }
@@ -274,6 +288,9 @@ export default function App() {
             config={config}
             setConfig={(update) => setChoice((c) => editConfig(c, update(c.config)))}
             runs={runs}
+            workers={workers}
+            setWorkers={setWorkers}
+            maxWorkers={maxWorkers}
             setRuns={setRuns}
             arms={arms}
             setArms={setArms}

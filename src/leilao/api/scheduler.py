@@ -1,21 +1,23 @@
-"""Um escalonador só: nunca há duas comparações rodando ao mesmo tempo.
+"""Um escalonador só: nunca há dois experimentos rodando ao mesmo tempo.
 
 A execução sai do processo da API e vira um processo próprio, lançado com
 `Popen`. No Windows o filho não morre com o pai, então sobrevive ao `--reload`;
 continua morrendo no `Ctrl+C` do `make dev`, que derruba o console inteiro.
 
 A ordem da fila mora em cada banco, na coluna `fila_em`, e não num índice
-central: o arquivo continua sendo a comparação, e não aparece uma segunda fonte
+central: o arquivo continua sendo o experimento, e não aparece uma segunda fonte
 de verdade sobre quem está rodando.
 """
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 import sys
 import threading
 from pathlib import Path
 
+from ..config import DEFAULT_WORKERS
 from ..store import queries
 from ..store.connection import reading, recognized_bank, store
 from ..store.lifecycle import (
@@ -37,7 +39,7 @@ TICK = 1.0
 class Scheduler:
     """A thread que lança um processo por vez, na ordem de `fila_em`."""
 
-    def __init__(self, *, workers: int = 1):
+    def __init__(self, *, workers: int = DEFAULT_WORKERS):
         self.workers = workers
         self._thread: threading.Thread | None = None
         self._wake = threading.Event()
@@ -67,7 +69,7 @@ class Scheduler:
     # -- o que a API pergunta ---------------------------------------------
 
     def running(self) -> str | None:
-        """Qual comparação está rodando agora, por processo nosso ou de antes."""
+        """Qual experimento está rodando agora, por processo nosso ou de antes."""
         if self._process is not None and self._process.poll() is None:
             return self._name
         for path in _banks():
@@ -76,16 +78,15 @@ class Scheduler:
         return None
 
     def interrupt(self, name: str) -> bool:
-        """Mata o processo da comparação. Descarta o que estava em voo."""
+        """Mata o processo do experimento. Descarta o que estava em voo."""
         morto = False
         if self._name == name and self._process is not None:
             if self._process.poll() is None:
-                self._process.terminate()
+                morto = _kill_tree(self._process.pid)
                 try:
                     self._process.wait(timeout=10)
                 except subprocess.TimeoutExpired:
                     self._process.kill()
-                morto = True
         else:
             morto = _kill_by_lock(_bank(name))
         self._settle(name)
@@ -133,7 +134,7 @@ class Scheduler:
             _mark_failed(
                 bank,
                 f"o snapshot de código {digest} não está mais em "
-                f"{results_dir()}: a comparação não pode ser retomada",
+                f"{results_dir()}: o experimento não pode ser retomada",
             )
             return
         env = dict(os.environ)
@@ -148,11 +149,19 @@ class Scheduler:
                 "--bank",
                 str(bank),
                 "--workers",
-                str(self.workers),
+                str(self._workers_of(bank)),
             ],
             env=env,
             cwd=str(folder),
+            # Sem sessão própria o `killpg` da interrupção derrubaria a API junto.
+            **({} if os.name == "nt" else {"start_new_session": True}),
         )
+
+    def _workers_of(self, bank: Path) -> int:
+        """Quantos o experimento pediu. Banco anterior à v8 não tem a coluna."""
+        head = _head(bank)
+        pedido = head.workers if head is not None else None
+        return pedido or self.workers
 
     def _settle(self, name: str | None, *, returncode: int | None = None) -> None:
         """Fecha o que o processo morto deixou aberto: em voo vira fila de novo."""
@@ -222,7 +231,7 @@ def _next_queued() -> str | None:
 
 
 def _pinned_code(bank: Path) -> tuple[str, Path | None]:
-    """O snapshot que esta comparação roda, pinado no primeiro `rodar`."""
+    """O snapshot que esto experimento roda, pinado no primeiro `rodar`."""
     head = _head(bank)
     digest = head.codigo_hash if head is not None else None
     if digest:
@@ -242,10 +251,24 @@ def _mark_failed(bank: Path, error: str) -> None:
 def _kill_by_lock(bank: Path) -> bool:
     """Mata o dono do lock pelo pid que ele deixou escrito. Para o adotado."""
     pid = owner_pid(bank)
-    if pid is None:
-        return False
+    return False if pid is None else _kill_tree(pid)
+
+
+def _kill_tree(pid: int) -> bool:
+    """Mata o processo e tudo que desceu dele.
+
+    Com mais de um worker, quem simula são netos, e o CBC é bisneto. Matar só o
+    filho deixaria o worker em voo terminar a simulação e gravá-la depois do
+    `discard_running` ter apagado as linhas parciais, e aí a retomada daquela
+    seed esbarraria na chave primária.
+    """
+    if os.name == "nt":
+        acabou = subprocess.run(
+            ["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True
+        )
+        return acabou.returncode == 0
     try:
-        os.kill(pid, 9 if os.name != "nt" else 15)
+        os.killpg(os.getpgid(pid), signal.SIGKILL)
     except OSError:
         return False
     return True

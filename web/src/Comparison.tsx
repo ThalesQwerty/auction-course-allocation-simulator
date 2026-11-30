@@ -112,7 +112,7 @@ export function Comparison({
   onInterrupt,
 }: {
   run: ComparisonRun;
-   /** Preenchido só enquanto esta comparação roda: é o card de andamento */
+   /** Preenchido só enquanto este experimento roda: é o card de andamento */
   progress: RunProgress | null;
   onReuseConfig: () => void;
   onPause: () => void;
@@ -337,7 +337,7 @@ export function Comparison({
       )}
       <div className="page-head">
         <div>
-          <h1>{run.label || `Comparação de ${formatRunDate(run.at)}`}</h1>
+          <h1>{run.label || `Experimento de ${formatRunDate(run.at)}`}</h1>
           <p className="note">
             {run.seeds * run.arms.length} simulações
             {run.durationMs != null ? ` · ${formatRunSpan(run.durationMs)}` : null}

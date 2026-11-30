@@ -1,5 +1,6 @@
 import type {
   BoxesPayload,
+  Capacity,
   ComparisonHead,
   ComparisonState,
   CompareRequest,
@@ -20,52 +21,57 @@ export async function playground(request: PlaygroundRequest): Promise<Playground
   return post("/playground", request);
 }
 
-/** As comparações, da mais recente para a mais antiga */
-export async function listComparisons(): Promise<ComparisonHead[]> {
-  return request("/comparacoes");
+/** Quantos workers a máquina do servidor admite, que é o teto do formulário */
+export async function capacity(): Promise<Capacity> {
+  return request("/health");
 }
 
-/** Cria a comparação e a fila. **Não roda nada** */
+/** Os experimentos, da mais recente para a mais antiga */
+export async function listComparisons(): Promise<ComparisonHead[]> {
+  return request("/experimentos");
+}
+
+/** Cria o experimento e a fila. **Não roda nada** */
 export async function createComparison(
   scenario: CompareRequest,
   label?: string
 ): Promise<ComparisonState> {
   const query = label ? `?rotulo=${encodeURIComponent(label)}` : "";
-  return post(`/comparacoes${query}`, scenario);
+  return post(`/experimentos${query}`, scenario);
 }
 
-/** Põe na fila. O escalonador lança uma comparação por vez, na ordem dela */
+/** Põe na fila. O escalonador lança um experimento por vez, na ordem dela */
 export async function runComparison(name: string): Promise<ComparisonState> {
-  return post(`/comparacoes/${encodeURIComponent(name)}/rodar`, {});
+  return post(`/experimentos/${encodeURIComponent(name)}/rodar`, {});
 }
 
 /** Pede a pausa: termina a seed em voo nos dois braços e para. Não perde trabalho */
 export async function pauseComparison(name: string): Promise<ComparisonState> {
-  return post(`/comparacoes/${encodeURIComponent(name)}/pausar`, {});
+  return post(`/experimentos/${encodeURIComponent(name)}/pausar`, {});
 }
 
 /** Mata o processo agora, descartando a simulação em voo. Pede confirmação na tela */
 export async function interruptComparison(name: string): Promise<ComparisonState> {
-  return post(`/comparacoes/${encodeURIComponent(name)}/interromper`, {});
+  return post(`/experimentos/${encodeURIComponent(name)}/interromper`, {});
 }
 
-/** Troca o rótulo. O arquivo continua sendo o endereço da comparação */
+/** Troca o rótulo. O arquivo continua sendo o endereço do experimento */
 export async function relabelComparison(
   name: string,
   label: string
 ): Promise<ComparisonState> {
   const query = label ? `?rotulo=${encodeURIComponent(label)}` : "";
-  return patch(`/comparacoes/${encodeURIComponent(name)}${query}`);
+  return patch(`/experimentos/${encodeURIComponent(name)}${query}`);
 }
 
 /** O cabeçalho e o estado de cada simulação */
 export async function comparisonState(name: string): Promise<ComparisonState> {
-  return request(`/comparacoes/${encodeURIComponent(name)}`);
+  return request(`/experimentos/${encodeURIComponent(name)}`);
 }
 
 /** O cenário e o cabeçalho. As visualizações têm rota própria */
 export async function comparisonResult(name: string): Promise<ComparisonHead> {
-  return request(`/comparacoes/${encodeURIComponent(name)}/resultado`);
+  return request(`/experimentos/${encodeURIComponent(name)}/resultado`);
 }
 
 /** A série por período, já recortada em faixas e reduzida entre as seeds */
@@ -75,7 +81,7 @@ export async function comparisonSeries(
   cuts: number[]
 ): Promise<SeriesPayload> {
   const query = new URLSearchParams({ eixo: axis, cortes: cuts.join(",") });
-  return request(`/comparacoes/${encodeURIComponent(name)}/series?${query}`);
+  return request(`/experimentos/${encodeURIComponent(name)}/series?${query}`);
 }
 
 /** A métrica sobre uma grandeza de vida inteira, em faixas de quantil */
@@ -85,7 +91,7 @@ export async function comparisonCurve(
   bins: number
 ): Promise<CurvePayload> {
   const query = new URLSearchParams({ eixo: axis, pontos: String(bins) });
-  return request(`/comparacoes/${encodeURIComponent(name)}/curva?${query}`);
+  return request(`/experimentos/${encodeURIComponent(name)}/curva?${query}`);
 }
 
 /** O índice da coorte medida: uma linha por aluno, pronta para a tabela */
@@ -95,7 +101,7 @@ export async function studentIndex(
   seed: number
 ): Promise<StudentIndexPayload> {
   return request(
-    `/comparacoes/${encodeURIComponent(name)}/traco/alunos?${address(arm, seed)}`
+    `/experimentos/${encodeURIComponent(name)}/traco/alunos?${address(arm, seed)}`
   );
 }
 
@@ -106,7 +112,7 @@ export async function disciplineIndex(
   seed: number
 ): Promise<DisciplineIndexPayload> {
   return request(
-    `/comparacoes/${encodeURIComponent(name)}/traco/disciplinas?${address(arm, seed)}`
+    `/experimentos/${encodeURIComponent(name)}/traco/disciplinas?${address(arm, seed)}`
   );
 }
 
@@ -118,7 +124,7 @@ export async function studentTrace(
   seed: number
 ): Promise<StudentTracePayload> {
   return request(
-    `/comparacoes/${encodeURIComponent(name)}/traco/aluno/${encodeURIComponent(
+    `/experimentos/${encodeURIComponent(name)}/traco/aluno/${encodeURIComponent(
       student
     )}?${address(arm, seed)}`
   );
@@ -132,7 +138,7 @@ export async function disciplineTrace(
   seed: number
 ): Promise<DisciplineTracePayload> {
   return request(
-    `/comparacoes/${encodeURIComponent(name)}/traco/disciplina/${encodeURIComponent(
+    `/experimentos/${encodeURIComponent(name)}/traco/disciplina/${encodeURIComponent(
       discipline
     )}?${address(arm, seed)}`
   );
@@ -143,11 +149,11 @@ const address = (arm: string, seed: number) =>
 
 /** O eixo X colapsado: uma caixa por (braço, métrica) sobre as seeds */
 export async function comparisonBoxes(name: string): Promise<BoxesPayload> {
-  return request(`/comparacoes/${encodeURIComponent(name)}/caixas`);
+  return request(`/experimentos/${encodeURIComponent(name)}/caixas`);
 }
 
 export async function deleteComparison(name: string): Promise<void> {
-  await request(`/comparacoes/${encodeURIComponent(name)}`, { method: "DELETE" });
+  await request(`/experimentos/${encodeURIComponent(name)}`, { method: "DELETE" });
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

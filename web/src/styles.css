@@ -703,7 +703,26 @@ td, th {
   white-space: nowrap;
 }
 
-/* Distingue uma comparação de uma simulação antes de abrir: são telas
+/* As quatro tintas da paleta, que já são de texto: passam o contraste sobre o
+   creme e sobre o escuro. O concluído não escreve estado, e o criado fica no
+   cinza do subtítulo. */
+.nav-item span.andando {
+  color: var(--win);
+}
+
+.nav-item span.pausado {
+  color: var(--warn);
+}
+
+.nav-item span.falho {
+  color: var(--danger);
+}
+
+.nav-item span.espera {
+  color: var(--drop);
+}
+
+/* Distingue um experimento de uma simulação antes de abrir: são telas
    diferentes, e quem procura o gráfico por período não deve clicar aqui. */
 .nav-tag {
   font-style: normal;
@@ -725,7 +744,28 @@ td, th {
 }
 
 .nav-row .nav-item.run {
-  padding-right: 30px;
+  padding-right: 52px;
+}
+
+/* Duas ações na mesma linha: o posicionamento sai dos botões e vem para o
+   grupo. Nos dois absolutos elas caíam no mesmo pixel. */
+.nav-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+}
+
+.nav-row:hover .nav-actions,
+.nav-actions:focus-within {
+  opacity: 1;
+}
+
+.nav-actions .nav-delete {
+  position: static;
+  opacity: 1;
 }
 
 .nav-delete {
@@ -760,6 +800,13 @@ td, th {
 .nav-delete:focus-visible {
   background: color-mix(in srgb, var(--danger) 16%, transparent);
   color: var(--danger);
+}
+
+/* Renomear não destrói nada, então não herda o vermelho de perigo. */
+.nav-rename:hover,
+.nav-rename:focus-visible {
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  color: var(--fg);
 }
 
 .sidebar-section {
@@ -1803,8 +1850,8 @@ td.failed {
 }
 
 
-/* O andamento de uma comparação em curso, acima dos gráficos ainda vazios. A
-   barra é da simulação que roda agora; os tempos, da comparação inteira. */
+/* O andamento de um experimento em curso, acima dos gráficos ainda vazios. A
+   barra é da simulação que roda agora; os tempos, do experimento inteiro. */
 .run-progress {
   display: grid;
   gap: 8px;

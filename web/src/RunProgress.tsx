@@ -10,25 +10,25 @@ export interface RunningSimulation {
   share: number;
 }
 
-/** O andamento da comparação em curso: as simulações fechadas, a fração de passos que o motor já deu e quando esta execução começou */
+/** O andamento do experimento em curso: as simulações fechadas, a fração de passos que o motor já deu e quando esta execução começou */
 export interface RunProgress {
-   /** O nome da comparação que está rodando, para o card não aparecer sobre outra */
+   /** O nome do experimento que está rodando, para o card não aparecer sobre outra */
   name: string;
   done: number;
   total: number;
-   /** Nulo nas comparações criadas antes de a conta de passos existir */
+   /** Nulo nos experimentos criadas antes de a conta de passos existir */
   share: number | null;
   startedAt: number;
   current: RunningSimulation | null;
 }
 
-/** A fração da comparação: os passos, ou as simulações fechadas quando não há teto de passos */
+/** A fração do experimento: os passos, ou as simulações fechadas quando não há teto de passos */
 export function shareOf(progress: RunProgress): number {
   if (progress.share != null) return progress.share;
   return progress.total ? progress.done / progress.total : 0;
 }
 
-/** A barra é da simulação em curso; os tempos, da comparação inteira */
+/** A barra é da simulação em curso; os tempos, do experimento inteiro */
 export function RunProgressCard({
   progress,
   onPause,

@@ -25,7 +25,7 @@ def client():
 
 def create(client, runs: int = 2, **overrides):
     response = client.post(
-        "/comparacoes", json={**COMPARE_SCENARIO, "runs": runs, **overrides}
+        "/experimentos", json={**COMPARE_SCENARIO, "runs": runs, **overrides}
     )
     assert response.status_code == 201, response.text[:400]
     return response.json()
@@ -67,11 +67,11 @@ def test_the_polling_route_is_the_only_one_the_access_log_drops():
             None,
         )
 
-    assert not filtro.filter(linha("GET", "/comparacoes/comparacao-1"))
-    assert filtro.filter(linha("GET", "/comparacoes/comparacao-1/series"))
-    assert filtro.filter(linha("GET", "/comparacoes"))
-    assert filtro.filter(linha("POST", "/comparacoes/comparacao-1"))
-    assert filtro.filter(linha("DELETE", "/comparacoes/comparacao-1"))
+    assert not filtro.filter(linha("GET", "/experimentos/experimento-1"))
+    assert filtro.filter(linha("GET", "/experimentos/experimento-1/series"))
+    assert filtro.filter(linha("GET", "/experimentos"))
+    assert filtro.filter(linha("POST", "/experimentos/experimento-1"))
+    assert filtro.filter(linha("DELETE", "/experimentos/experimento-1"))
 
 
 def test_creating_lays_the_queue_without_running_anything(client):
@@ -89,17 +89,17 @@ def test_each_comparison_gets_its_own_file(client, banks):
     segunda = create(client, runs=2)
     assert primeira["nome"] != segunda["nome"]
 
-    lista = client.get("/comparacoes").json()
+    lista = client.get("/experimentos").json()
     assert {row["nome"] for row in lista} == {primeira["nome"], segunda["nome"]}
-    assert len(list(banks.glob("comparacao-*.db"))) == 2, "um arquivo por comparação"
+    assert len(list(banks.glob("experimento-*.db"))) == 2, "um arquivo por experimento"
 
 
 def test_running_only_enqueues(client):
     """`rodar` não roda: põe na fila, e o escalonador lança um processo por vez."""
     nome = create(client)["nome"]
-    assert client.post(f"/comparacoes/{nome}/rodar").status_code == 202
+    assert client.post(f"/experimentos/{nome}/rodar").status_code == 202
 
-    enfileirada = client.get(f"/comparacoes/{nome}").json()
+    enfileirada = client.get(f"/experimentos/{nome}").json()
     assert enfileirada["estado"] == "pendente"
     assert enfileirada["fila_em"] is not None
 
@@ -108,7 +108,7 @@ def test_running_empties_the_queue(client):
     nome = create(client)["nome"]
     rodar(nome)
 
-    estado = client.get(f"/comparacoes/{nome}").json()
+    estado = client.get(f"/experimentos/{nome}").json()
     assert estado["estado"] == "concluida"
     assert (estado["concluidas"], estado["falhas"]) == (4, 0)
     assert estado["duracao_ms"] > 0
@@ -119,7 +119,7 @@ def test_the_result_is_the_head_the_screen_opens_with(client):
     """A tela abre com o cabeçalho: dele saem o cenário, as seeds e os braços."""
     criada = create(client, runs=2)
     nome = criada["nome"]
-    resultado = client.get(f"/comparacoes/{nome}/resultado").json()
+    resultado = client.get(f"/experimentos/{nome}/resultado").json()
 
     assert resultado["nome"] == nome
     assert resultado["seeds"] == 2
@@ -133,7 +133,7 @@ def test_the_series_comes_reduced_from_the_api(client):
     nome = create(client, runs=3)["nome"]
     rodar(nome)
 
-    geral = client.get(f"/comparacoes/{nome}/series").json()
+    geral = client.get(f"/experimentos/{nome}/series").json()
     assert geral["axis"] == "overall"
     assert geral["groups"] == ["overall"]
     assert set(geral["arms"]) == {"ranking_greedy", "credits_return"}
@@ -152,13 +152,13 @@ def test_the_bands_are_cut_in_sql_with_the_asked_cuts(client):
     rodar(nome)
 
     recorte = client.get(
-        f"/comparacoes/{nome}/series?eixo=grade_average&cortes=5,7"
+        f"/experimentos/{nome}/series?eixo=grade_average&cortes=5,7"
     ).json()
     assert recorte["groups"] == ["0–5", "5–7", "7–10"]
     assert recorte["arms"], "cada braço com os seus grupos"
 
     outro = client.get(
-        f"/comparacoes/{nome}/series?eixo=grade_average&cortes=3.5,5,6.5,8"
+        f"/experimentos/{nome}/series?eixo=grade_average&cortes=3.5,5,6.5,8"
     ).json()
     assert outro["groups"] == ["0–3,5", "3,5–5", "5–6,5", "6,5–8", "8–10"]
 
@@ -169,7 +169,7 @@ def test_the_curve_shares_its_x_between_the_arms(client):
     nome = create(client, runs=3)["nome"]
     rodar(nome)
 
-    curva = client.get(f"/comparacoes/{nome}/curva?eixo=grade_average&pontos=4").json()
+    curva = client.get(f"/experimentos/{nome}/curva?eixo=grade_average&pontos=4").json()
     assert curva["axis"] == "grade_average"
     posicoes = {
         braco: [ponto["x"] for ponto in metricas["satisfaction"]]
@@ -200,7 +200,7 @@ def test_the_history_is_a_query_and_not_a_rerun(client):
     rodar(nome)
     sufixo = "braco=ranking_greedy&seed=1"
 
-    alunos = client.get(f"/comparacoes/{nome}/traco/alunos?{sufixo}")
+    alunos = client.get(f"/experimentos/{nome}/traco/alunos?{sufixo}")
     assert alunos.status_code == 200, alunos.text[:400]
     indice = alunos.json()
     assert indice["braco"] == "ranking_greedy" and indice["seed"] == 1
@@ -210,22 +210,22 @@ def test_the_history_is_a_query_and_not_a_rerun(client):
         linha["saida"] in ("formado", "jubilado") for linha in indice["alunos"]
     )
 
-    oferta = client.get(f"/comparacoes/{nome}/traco/disciplinas?{sufixo}").json()
+    oferta = client.get(f"/experimentos/{nome}/traco/disciplinas?{sufixo}").json()
     assert oferta["disciplinas"]
 
     aluno = indice["alunos"][0]["aluno"]
-    roteiro = client.get(f"/comparacoes/{nome}/traco/aluno/{aluno}?{sufixo}").json()
+    roteiro = client.get(f"/experimentos/{nome}/traco/aluno/{aluno}?{sufixo}").json()
     assert roteiro["aluno"]["aluno"] == aluno
     assert all(periodo["solicitacoes"] for periodo in roteiro["periodos"])
 
     disciplina = oferta["disciplinas"][0]["disciplina"]
     historia = client.get(
-        f"/comparacoes/{nome}/traco/disciplina/{disciplina}?{sufixo}"
+        f"/experimentos/{nome}/traco/disciplina/{disciplina}?{sufixo}"
     ).json()
     assert historia["disciplina"]["disciplina"] == disciplina
     assert all(periodo["solicitacoes"] for periodo in historia["periodos"])
 
-    vazio = client.get(f"/comparacoes/{nome}/traco/alunos?braco=ranking_greedy&seed=99")
+    vazio = client.get(f"/experimentos/{nome}/traco/alunos?braco=ranking_greedy&seed=99")
     assert vazio.status_code == 404
 
 
@@ -233,7 +233,7 @@ def test_the_boxes_come_ready_with_the_pairing(client):
     nome = create(client, runs=3)["nome"]
     rodar(nome)
 
-    caixas = client.get(f"/comparacoes/{nome}/caixas").json()
+    caixas = client.get(f"/experimentos/{nome}/caixas").json()
     assert caixas["baseline"] == "ranking_greedy"
     assert len(caixas["seeds"]) == 6, "uma linha por (braço, seed)"
 
@@ -253,7 +253,7 @@ def test_the_graduation_fraction_never_passes_one(client):
     """`periodo.concluiram` conta toda coorte; a fração só olha a medida."""
     nome = create(client)["nome"]
     rodar(nome)
-    geral = client.get(f"/comparacoes/{nome}/series").json()
+    geral = client.get(f"/experimentos/{nome}/series").json()
 
     for grupos in geral["arms"].values():
         fracoes = [
@@ -265,10 +265,10 @@ def test_the_graduation_fraction_never_passes_one(client):
 
 def test_pausing_marks_the_state_and_running_again_is_the_resume(client):
     nome = create(client)["nome"]
-    assert client.post(f"/comparacoes/{nome}/pausar").json()["estado"] == "pausada"
+    assert client.post(f"/experimentos/{nome}/pausar").json()["estado"] == "pausada"
 
     rodar(nome)
-    retomada = client.get(f"/comparacoes/{nome}").json()
+    retomada = client.get(f"/experimentos/{nome}").json()
     assert retomada["estado"] == "concluida"
     assert retomada["concluidas"] == 4
 
@@ -289,10 +289,10 @@ def test_deleting_takes_the_file_and_everything_in_it(client, banks):
         }
     assert all(quantas > 0 for quantas in antes.values()), antes
 
-    assert client.delete(f"/comparacoes/{nome}").status_code == 204
+    assert client.delete(f"/experimentos/{nome}").status_code == 204
     assert not comparisons.bank_path(nome).exists(), "o arquivo inteiro foi embora"
-    assert client.get("/comparacoes").json() == []
-    assert client.delete(f"/comparacoes/{nome}").status_code == 404
+    assert client.get("/experimentos").json() == []
+    assert client.delete(f"/experimentos/{nome}").status_code == 404
 
 
 def test_deleting_one_comparison_leaves_the_other(client):
@@ -301,10 +301,10 @@ def test_deleting_one_comparison_leaves_the_other(client):
     rodar(fica)
     rodar(sai)
 
-    assert client.delete(f"/comparacoes/{sai}").status_code == 204
-    assert [row["nome"] for row in client.get("/comparacoes").json()] == [fica]
-    assert client.get(f"/comparacoes/{fica}").json()["concluidas"] == 2
-    assert client.get(f"/comparacoes/{fica}/series").json()["arms"]
+    assert client.delete(f"/experimentos/{sai}").status_code == 204
+    assert [row["nome"] for row in client.get("/experimentos").json()] == [fica]
+    assert client.get(f"/experimentos/{fica}").json()["concluidas"] == 2
+    assert client.get(f"/experimentos/{fica}/series").json()["arms"]
 
 
 def test_deleting_a_bank_in_use_depends_on_the_system(client):
@@ -320,7 +320,7 @@ def test_deleting_a_bank_in_use_depends_on_the_system(client):
     nome = create(client, runs=1)["nome"]
     segurando = open_store(comparisons.bank_path(nome), create=False)
     try:
-        resposta = client.delete(f"/comparacoes/{nome}")
+        resposta = client.delete(f"/experimentos/{nome}")
         if sys.platform.startswith("win"):
             assert resposta.status_code == 409
             assert "em uso" in resposta.json()["detail"]
@@ -340,23 +340,45 @@ def test_deleting_a_stale_bank_is_allowed(client):
     nome = create(client, runs=1)["nome"]
     with store(comparisons.bank_path(nome), create=False) as connection:
         claim_simulation(connection, owner=owner_token())
-    assert client.get(f"/comparacoes/{nome}").json()["rodando"] == 1
+    assert client.get(f"/experimentos/{nome}").json()["rodando"] == 1
 
-    assert client.delete(f"/comparacoes/{nome}").status_code == 204
+    assert client.delete(f"/experimentos/{nome}").status_code == 204
     assert not comparisons.bank_path(nome).exists()
 
 
 def test_bad_requests_answer_clearly(client):
     nome = create(client, runs=1)["nome"]
     for rota in ("", "/resultado", "/series", "/caixas"):
-        assert client.get(f"/comparacoes/nao-existe{rota}").status_code == 404
-    assert client.get(f"/comparacoes/{nome}/series?eixo=xyz").status_code == 400
+        assert client.get(f"/experimentos/nao-existe{rota}").status_code == 404
+    assert client.get(f"/experimentos/{nome}/series?eixo=xyz").status_code == 400
     assert (
         client.get(
-            f"/comparacoes/{nome}/series?eixo=grade_average&cortes=a,b"
+            f"/experimentos/{nome}/series?eixo=grade_average&cortes=a,b"
         ).status_code
         == 400
     )
-    assert client.get(f"/comparacoes/{nome}/curva?eixo=xyz").status_code == 400
+    assert client.get(f"/experimentos/{nome}/curva?eixo=xyz").status_code == 400
     for ruim in ("..", ".oculto", "sub%2Fdir"):
-        assert client.get(f"/comparacoes/{ruim}").status_code in (400, 404)
+        assert client.get(f"/experimentos/{ruim}").status_code in (400, 404)
+
+
+def test_o_nome_do_arquivo_e_o_numero_de_workers_vem_do_pedido(client, banks):
+    criado = create(client, runs=1, workers=2)
+    assert criado["nome"].startswith("experimento-")
+    assert criado["workers"] == 2
+    assert (banks / f"{criado['nome']}.db").is_file()
+
+
+def test_rodando_sem_ninguem_vivo_e_execucao_interrompida(client):
+    """A listagem não escreve, então ela não corrige o estado: ela diz que não
+    há ninguém vivo, e é a tela que chama isso de interrompido."""
+    from leilao.api.comparisons import bank_path
+    from leilao.store.lock import BankLock
+
+    criado = create(client, runs=1)
+    assert client.get("/experimentos").json()[0]["vivo"] is False
+
+    with BankLock(bank_path(criado["nome"])):
+        assert client.get("/experimentos").json()[0]["vivo"] is True
+
+    assert client.get(f"/experimentos/{criado['nome']}").json()["vivo"] is False

@@ -21,7 +21,7 @@ import { StudentIndex } from "./StudentIndex";
 type View = "students" | "disciplines";
 
 export function Trace({ run }: { run: ComparisonRun }) {
-   /** Só os braços que esta comparação de fato rodou: uma gravada antes de um braço existir não o traz, e pedir o histórico dele não encontraria simulação */
+   /** Só os braços que este experimento de fato rodou: uma gravada antes de um braço existir não o traz, e pedir o histórico dele não encontraria simulação */
   const arms = useMemo(
     () => COMPARISON_ARMS.filter((arm) => run.arms.includes(arm.key)),
     [run.arms]

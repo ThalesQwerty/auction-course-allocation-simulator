@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import os
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Literal
@@ -19,6 +20,14 @@ from .equations import (
     schedule_names,
     transitive_closure,
 )
+
+MAX_WORKERS = os.cpu_count() or 1
+"""Teto de simulações em paralelo: o que a máquina diz ter. São processadores
+**lógicos**, então acima dos núcleos físicos o ganho cai (o CBC roda em uma
+thread só e `branch and bound` tira pouco de SMT) e a memória continua
+subindo 1,3 GB por worker no cenário cheio. É teto, não recomendação."""
+
+DEFAULT_WORKERS = MAX_WORKERS
 
 @lru_cache(maxsize=16)
 def _curriculum_closures(

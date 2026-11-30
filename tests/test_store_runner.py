@@ -68,7 +68,7 @@ def test_the_steps_given_add_up_to_the_ceiling_computed_at_creation(ready):
     ainda que períodos tenham fechado antes do teto de rodadas."""
     connection, _, config, bank = ready
 
-    teto = connection.execute("SELECT etapas_total FROM comparacao").fetchone()
+    teto = connection.execute("SELECT etapas_total FROM experimento").fetchone()
     assert teto["etapas_total"] == total_steps(config, seeds=2, arms=len(ARMS))
 
     run_into_store(connection, config=config, bank=bank)
@@ -94,7 +94,7 @@ def test_running_empties_the_queue_and_closes_the_comparison(ready):
     assert sorted(vistas) == [(arm, seed) for arm in sorted(ARMS) for seed in (1, 2)]
 
     linha = connection.execute(
-        "SELECT estado, terminada_em, duracao_ms FROM comparacao"
+        "SELECT estado, terminada_em, duracao_ms FROM experimento"
     ).fetchone()
     assert linha["estado"] == "concluida"
     assert linha["terminada_em"] is not None
@@ -202,7 +202,7 @@ def test_pausing_stops_at_the_boundary_and_running_again_resumes(ready):
     assert not primeiro.done
     assert (
         connection.execute(
-            "SELECT estado FROM comparacao"
+            "SELECT estado FROM experimento"
         ).fetchone()["estado"]
         == "pausada"
     )
@@ -482,7 +482,7 @@ def test_a_timed_out_allocation_marks_the_simulation_and_the_queue_goes_on(
     ).fetchone()
     assert "900 s" in erro["erro"]
 
-    assert connection.execute("SELECT estado FROM comparacao").fetchone()[
+    assert connection.execute("SELECT estado FROM experimento").fetchone()[
         "estado"
     ] == "concluida"
     assert connection.execute(

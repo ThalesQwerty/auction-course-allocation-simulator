@@ -13,7 +13,7 @@ Simula a matrícula de uma universidade ao longo de vários períodos letivos: o
 usuário configura a grade de disciplinas e a população, e a simulação gera os
 alunos a partir de uma seed, roda as rodadas de alocação de cada período e
 devolve as métricas. São dois mecanismos sobre o mesmo cenário, o leilão por
-créditos e a ordenação por CR, e a comparação roda ambos N vezes com as mesmas
+créditos e a ordenação por CR, e o experimento roda ambos N vezes com as mesmas
 seeds.
 
 ## Como rodar
@@ -34,7 +34,7 @@ por `[api]` e `[web]`; `Ctrl+C` derruba as duas.
 | `make web` | só a interface — `http://localhost:5173` |
 | `make test` | suíte pytest |
 | `make example` | cenário de exemplo direto no terminal |
-| `make compare` | roda um banco de comparação fora do servidor, ver abaixo |
+| `make compare` | roda um banco de experimento fora do servidor, ver abaixo |
 | `make install` | venv e dependências |
 
 No Windows os alvos delegam para o PowerShell (`dev.ps1`), então funcionam
@@ -52,24 +52,24 @@ Um teste só, já que não há alvo no Makefile:
 Checagem de tipos do front: `cd web && npm run build`, que roda `tsc -b` antes
 do Vite. Não há linter configurado.
 
-### Quem roda a comparação
+### Quem roda o experimento
 
 A execução **não acontece dentro da API**. Quem cria o banco é o `POST
-/comparacoes`; quem o esvazia é um processo próprio, que a API lança com
+/experimentos`; quem o esvazia é um processo próprio, que a API lança com
 `Popen` e que roda de uma cópia do código. No Windows o filho sobrevive ao
 `--reload` do uvicorn e continua morrendo no `Ctrl+C` do `make dev`.
 
-A mesma porta serve ao terminal, e é como se roda uma comparação de horas sem
+A mesma porta serve ao terminal, e é como se roda um experimento de horas sem
 o servidor aberto:
 
 ```sh
-python -m leilao.cli --bank resultados/comparacao-20261127-032737.db --workers 3
+python -m leilao.cli --bank resultados/experimento-20261127-032737.db --workers 3
 ```
 
 O processo roda de um **snapshot do código**, em `resultados/.codigo/<hash>/`,
-e a comparação guarda o hash. O snapshot é pinado no primeiro `rodar`: a
+e o experimento guarda o hash. O snapshot é pinado no primeiro `rodar`: a
 retomada de janeiro roda o código de janeiro, e não o de agora. Sem isso,
-pausar, editar um arquivo e retomar produziria uma comparação de dois códigos
+pausar, editar um arquivo e retomar produziria um experimento de dois códigos
 — o que atinge "dois mecanismos, um cenário" sem deixar rastro.
 
 Quem está vivo se descobre por um **lock exclusivo** ao lado do banco: se a API
@@ -77,7 +77,7 @@ consegue tomá-lo, ninguém está rodando. É o que autoriza a limpeza das linha
 parciais de uma execução interrompida; pid sozinho mente por reuso de pid.
 
 `--workers` é quantas simulações correm ao mesmo tempo **dentro de uma
-comparação**, e o teto é a **memória livre, não o número de núcleos**: cada
+experimento**, e o teto é a **memória livre, não o número de núcleos**: cada
 worker pede o pico do processo Python e o do `cbc.exe` ao mesmo tempo, e como
 as simulações começam juntas elas picam juntas. Se a máquina começar a paginar,
 o lote deixa de terminar. `--workers 1` roda em linha, e é como se depura uma
@@ -101,65 +101,65 @@ nota ou grade. A linha de base por CR aloca por ordenação gulosa
 `period`/`rounds`/`closing` rodam, `snapshots`/`reports` recortam.
 `comparison.py` roda o mesmo cenário em cada braço de `ARMS`, N vezes.
 
-**`store/`** — o banco de uma comparação. O motor não sabe que ele existe:
+**`store/`** — o banco de um experimento. O motor não sabe que ele existe:
 `run_simulation` aceita um `on_period` e entrega cada período fechado, e quem
 grava é o `store`. Assim nada se acumula no worker, que era o teto de memória
 do `--workers`. Ali também moram `connection.py` (pragmas, migrações e a
 triagem do cabeçalho), `lock.py` (quem está vivo) e `snapshot.py` (a cópia do
-código que cada comparação roda).
+código que cada experimento roda).
 
 **`steps.py`** — o andamento. `run_simulation` aceita também um `on_step` e
 anuncia cada fase; o `StepTracker` conta, imprime uma linha por fase no terminal
 e grava quantos passos a simulação já deu, que é a porcentagem que a tela
-mostra. O teto, que a criação da comparação já sabe, é
+mostra. O teto, que a criação do experimento já sabe, é
 `simulações × períodos × (rodadas × 2 + 1)`.
 
 ### API e interface
 
-Cada comparação é um **banco SQLite** em `resultados/comparacao-<carimbo>.db`
+Cada experimento é um **banco SQLite** em `resultados/experimento-<carimbo>.db`
 (git-ignored, pasta em `LEILAO_RESULTS_DIR`), endereçado pelo nome do arquivo.
-Apagar é `unlink`. Como há uma comparação por arquivo, a tabela `comparacao`
-não tem identidade e nada carrega `comparacao_id`.
+Apagar é `unlink`. Como há um experimento por arquivo, a tabela `experimento`
+não tem identidade e nada carrega o id dela.
 
-- `GET /comparacoes` — a lista, com o progresso de cada uma. **Não escreve**:
+- `GET /experimentos` — a lista, com o progresso de cada uma. **Não escreve**:
   a triagem é o cabeçalho do arquivo e a abertura é `mode=ro`
-- `POST /comparacoes` — cria o banco e a fila de simulações, **sem rodar**
-- `PATCH /comparacoes/{nome}?rotulo=` — troca o nome; o arquivo não se renomeia
-- `GET /comparacoes/{nome}` — o estado de cada simulação
-- `GET /comparacoes/{nome}/resultado` — o cabeçalho com que a tela abre
-- `POST /comparacoes/{nome}/rodar` — põe na fila; serve de começo e de retomada
-- `POST /comparacoes/{nome}/pausar` — termina a seed em voo nos dois braços e
+- `POST /experimentos` — cria o banco e a fila de simulações, **sem rodar**
+- `PATCH /experimentos/{nome}?rotulo=` — troca o nome; o arquivo não se renomeia
+- `GET /experimentos/{nome}` — o estado de cada simulação
+- `GET /experimentos/{nome}/resultado` — o cabeçalho com que a tela abre
+- `POST /experimentos/{nome}/rodar` — põe na fila; serve de começo e de retomada
+- `POST /experimentos/{nome}/pausar` — termina a seed em voo nos dois braços e
   para. Não perde trabalho
-- `POST /comparacoes/{nome}/interromper` — mata o processo agora e descarta a
+- `POST /experimentos/{nome}/interromper` — mata o processo agora e descarta a
   simulação em voo. A seed que já fechou do outro lado continua fechada
-- `DELETE /comparacoes/{nome}` — apaga o arquivo
-- `/playground` continua, e é a única rota fora das comparações
+- `DELETE /experimentos/{nome}` — apaga o arquivo
+- `/playground` continua, e é a única rota fora dos experimentos
 
 Há **um escalonador só**, uma thread na API, e ele nunca lança a segunda
-comparação antes de a primeira sair. A ordem mora em cada banco, na coluna
-`fila_em`, e não num índice central: o arquivo continua sendo a comparação.
+experimento antes de o primeiro sair. A ordem mora em cada banco, na coluna
+`fila_em`, e não num índice central: o arquivo continua sendo o experimento.
 Enfileirada é estado derivado — `pendente` com `fila_em` preenchido.
 
 **A tela só desenha.** Cada visualização é uma consulta que já devolve o
 resultado pronto, e não há transformação de dado no navegador:
 
-- `GET /comparacoes/{nome}/series?eixo=&cortes=` — a série por período,
+- `GET /experimentos/{nome}/series?eixo=&cortes=` — a série por período,
   recortada em faixas pelo SQL, com mediana e interquartil por braço
-- `GET /comparacoes/{nome}/curva?eixo=&pontos=` — a métrica sobre CR final ou
+- `GET /experimentos/{nome}/curva?eixo=&pontos=` — a métrica sobre CR final ou
   intensidade de demanda, em faixas de quantil com bordas comuns aos dois braços
-- `GET /comparacoes/{nome}/caixas` — os cinco números de cada caixa, o
+- `GET /experimentos/{nome}/caixas` — os cinco números de cada caixa, o
   pareamento contra a linha de base e uma linha por seed
 
 A seção de histórico tem quatro consultas estreitas, duas de índice e duas de
 detalhe, e abre pelo índice:
 
-- `GET /comparacoes/{nome}/traco/alunos?braco=&seed=` — uma linha por aluno
+- `GET /experimentos/{nome}/traco/alunos?braco=&seed=` — uma linha por aluno
   medido daquela simulação
-- `GET /comparacoes/{nome}/traco/disciplinas?braco=&seed=` — uma linha por
+- `GET /experimentos/{nome}/traco/disciplinas?braco=&seed=` — uma linha por
   disciplina da oferta
-- `GET /comparacoes/{nome}/traco/aluno/{aluno}?braco=&seed=` — o histórico de um
+- `GET /experimentos/{nome}/traco/aluno/{aluno}?braco=&seed=` — o histórico de um
   aluno, sem os períodos em que ele não pediu nada
-- `GET /comparacoes/{nome}/traco/disciplina/{disciplina}?braco=&seed=` — o
+- `GET /experimentos/{nome}/traco/disciplina/{disciplina}?braco=&seed=` — o
   histórico de uma disciplina: o período, as turmas dela e quem pediu
 
 A unidade de recuperação é a **simulação**, o par (braço, seed): como ela é

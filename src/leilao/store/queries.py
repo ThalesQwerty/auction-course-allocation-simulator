@@ -12,6 +12,7 @@ import sqlite3
 from dataclasses import dataclass
 
 __all__ = [
+    "experiment_table",
     "ComparisonHead",
     "PeriodPoint",
     "SemSimulacao",
@@ -32,9 +33,9 @@ __all__ = [
 
 @dataclass(frozen=True)
 class ComparisonHead:
-    """A comparação sem o resultado: o que a lista mostra.
+    """O experimento sem o resultado: o que a lista mostra.
 
-    Sem identidade: há uma comparação por banco, e quem a identifica é o arquivo.
+    Sem identidade: há um experimento por banco, e quem a identifica é o arquivo.
     """
 
     rotulo: str | None
@@ -53,6 +54,7 @@ class ComparisonHead:
     fila_em: str | None
     trecho_em: str | None
     codigo_hash: str | None
+    workers: int | None
     erro: str | None
     pendentes: int
     rodando: int
@@ -116,12 +118,27 @@ class StudentPoint:
     concluiu: bool
 
 
+def experiment_table(connection: sqlite3.Connection) -> str:
+    """`experimento` da versão 9 em diante, `comparacao` antes dela.
+
+    A listagem e o escalonador leem em `mode=ro`, que não migra, então o nome
+    da tabela não é constante: banco antigo só ganha o nome novo no dia em que
+    for aberto para escrita.
+    """
+    achou = connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'experimento'"
+    ).fetchone()
+    return "experimento" if achou else "comparacao"
+
+
 def comparison_head(connection: sqlite3.Connection) -> ComparisonHead | None:
     colunas = {
         linha[1] for linha in connection.execute("PRAGMA table_info(simulacao)")
     }
     etapas = "SUM(m.etapas)" if "etapas" in colunas else "0"
-    row = connection.execute(_HEAD_SELECT.format(etapas=etapas)).fetchone()
+    row = connection.execute(
+        _HEAD_SELECT.format(etapas=etapas, tabela=experiment_table(connection))
+    ).fetchone()
     return _head(row) if row else None
 
 
@@ -205,7 +222,7 @@ def period_points(
         )
         SELECT medidas.*, descartes.excluidas, rodadas_do_periodo.rodadas,
                formados.concluiram_ate, coorte.tamanho,
-               (SELECT rodadas_teto FROM comparacao) AS teto
+               (SELECT rodadas_teto FROM experimento) AS teto
           FROM medidas
           LEFT JOIN descartes          USING (simulacao_id, periodo)
           LEFT JOIN rodadas_do_periodo USING (simulacao_id, periodo)
@@ -753,7 +770,7 @@ SELECT c.*,
        SUM(m.estado = 'falhou')    AS falhas,
        SUM(m.estado = 'estourou')  AS estouros,
        {etapas}                    AS etapas
-  FROM comparacao c LEFT JOIN simulacao m
+  FROM {tabela} c LEFT JOIN simulacao m
 """
 
 
@@ -786,6 +803,7 @@ def _head(row: sqlite3.Row) -> ComparisonHead:
         fila_em=_maybe(row, "fila_em"),
         trecho_em=_maybe(row, "trecho_em"),
         codigo_hash=_maybe(row, "codigo_hash"),
+        workers=_maybe(row, "workers"),
         erro=row["erro"],
         pendentes=row["pendentes"] or 0,
         rodando=row["rodando"] or 0,

@@ -1,6 +1,6 @@
-"""As rotas das comparações.
+"""As rotas dos experimentos.
 
-**Um banco por comparação**, em `resultados/comparacao-<carimbo>.db`
+**Um banco por experimento**, em `resultados/experimento-<carimbo>.db`
 (git-ignored, pasta em `LEILAO_RESULTS_DIR`), endereçado pelo nome do arquivo.
 Apagar é `unlink` e arquivar é guardar um arquivo, e por isso a tabela
 `comparacao` tem uma linha só e não carrega identidade: quem identifica é o
@@ -24,6 +24,7 @@ from ..config import SimulationConfig
 from ..store import create_comparison, pause_comparison, store
 from ..store import queries, views
 from ..store.connection import reading, recognized_bank
+from ..store.lock import nobody_running
 from ..store.lifecycle import (
     discard_running,
     enqueue_comparison,
@@ -56,15 +57,15 @@ __all__ = [
     "run",
 ]
 
-PREFIX = "comparacao-"
+PREFIX = "experimento-"
 
 
 class Running(Exception):
-    """Pedido que não se atende com a comparação em curso."""
+    """Pedido que não se atende com o experimento em curso."""
 
 
 class Missing(Exception):
-    """Não há comparação com esse nome."""
+    """Não há experimento com esse nome."""
 
 
 def bank_path(name: str) -> Path:
@@ -75,11 +76,11 @@ def bank_path(name: str) -> Path:
     pelo nome o fazia aparecer na lista e dar 400 em todas as outras rotas.
     """
     if not name or name.startswith("."):
-        raise ValueError(f"nome de comparação inválido: {name!r}")
+        raise ValueError(f"nome de experimento inválido: {name!r}")
     folder = results_dir().resolve()
     path = (folder / f"{name}.db").resolve()
     if path.parent != folder:
-        raise ValueError(f"nome de comparação inválido: {name!r}")
+        raise ValueError(f"nome de experimento inválido: {name!r}")
     return path
 
 
@@ -95,6 +96,7 @@ def create(request: CompareRequest, *, label: str | None = None) -> dict:
             seeds=request.runs,
             arms=list(request.arms),
             label=label,
+            workers=request.workers,
         )
     return read_state(name)
 
@@ -142,7 +144,7 @@ def interrupt(name: str) -> dict:
 
 
 def relabel(name: str, *, label: str | None) -> dict:
-    """Renomeia a comparação. O arquivo **não** muda: ele é o endereço."""
+    """Renomeia o experimento. O arquivo **não** muda: ele é o endereço."""
     with _open(name) as connection:
         _head(connection)
         label_comparison(connection, label=(label or None))
@@ -150,7 +152,7 @@ def relabel(name: str, *, label: str | None) -> dict:
 
 
 def listing() -> list[dict]:
-    """Toda comparação da pasta, da mais recente para a mais antiga.
+    """Todo experimento da pasta, da mais recente para a mais antiga.
 
     Enumerar **não escreve**: a triagem é o cabeçalho do arquivo, 100 bytes
     lidos antes de abrir, e a abertura é `mode=ro`. Abrir para escrever ligaria
@@ -170,7 +172,14 @@ def listing() -> list[dict]:
         except sqlite3.DatabaseError:
             continue
         if head is not None:
-            found.append({"nome": path.stem, "bytes": path.stat().st_size, **asdict(head)})
+            found.append(
+                {
+                    "nome": path.stem,
+                    "bytes": path.stat().st_size,
+                    "vivo": not nobody_running(path),
+                    **asdict(head),
+                }
+            )
     return sorted(found, key=lambda row: row["criada_em"], reverse=True)
 
 
@@ -182,6 +191,7 @@ def read_state(name: str) -> dict:
         return {
             "nome": name,
             "bytes": path.stat().st_size,
+            "vivo": not nobody_running(path),
             **asdict(head),
             "simulacoes": [
                 asdict(row) for row in queries.simulation_heads(connection)
@@ -194,7 +204,12 @@ def read_result(name: str) -> dict:
     path = bank_path(name)
     with _open(name) as connection:
         head = _head(connection)
-    return {"nome": name, "bytes": path.stat().st_size, **asdict(head)}
+    return {
+        "nome": name,
+        "bytes": path.stat().st_size,
+        "vivo": not nobody_running(path),
+        **asdict(head),
+    }
 
 
 def read_series(name: str, *, axis: str = "overall", cuts: str = "") -> dict:
@@ -279,9 +294,9 @@ def _addressed(arm: str, seed: int, simulation: int) -> dict:
 
 
 def delete(name: str) -> None:
-    """Apaga o arquivo. Não abre o banco: o arquivo **é** a comparação.
+    """Apaga o arquivo. Não abre o banco: o arquivo **é** o experimento.
 
-    Depois que a comparação termina ninguém segura o arquivo, e o `unlink` passa.
+    Depois que o experimento termina ninguém segura o arquivo, e o `unlink` passa.
     Com ela em curso o laço segura, o sistema recusa, e isso vira 409. No Linux,
     que deixa apagar arquivo aberto, o laço seguiria escrevendo num inode já
     sem nome e o trabalho se perderia em silêncio — lá a garantia é a pausa.
@@ -301,7 +316,7 @@ def delete(name: str) -> None:
             pass
         except OSError as erro:
             raise Running(
-                f"a comparação {name!r} está em uso: pause antes de apagar ({erro})"
+                f"o experimento {name!r} está em uso: pause antes de apagar ({erro})"
             ) from erro
 
 
@@ -328,7 +343,7 @@ def _cuts(raw: str) -> tuple[float, ...]:
 def _head(connection):
     head = queries.comparison_head(connection)
     if head is None:
-        raise Missing("o banco não tem comparação")
+        raise Missing("o banco não tem experimento")
     return head
 
 
@@ -337,7 +352,7 @@ def _config_of(connection) -> SimulationConfig:
 
 
 def _free_name() -> str:
-    """O primeiro nome livre. Duas comparações no mesmo segundo acontecem."""
+    """O primeiro nome livre. Dois experimentos no mesmo segundo acontecem."""
     moment = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     candidate, index = f"{PREFIX}{moment}", 2
     while bank_path(candidate).exists():

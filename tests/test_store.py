@@ -8,7 +8,7 @@ import pytest
 
 from disciplines import disciplines_from_predecessors
 from profiles import single_axis
-from leilao.config import SimulationConfig
+from leilao.config import DEFAULT_WORKERS, SimulationConfig
 from leilao.steps import steps_per_simulation
 from leilao.store import (
     SCHEMA_VERSION,
@@ -27,6 +27,7 @@ from leilao.store import (
     schema_version,
     timeout_simulation,
 )
+from leilao.store.connection import transaction
 from leilao.store.lifecycle import DETAIL_TABLES
 
 GRADE = disciplines_from_predecessors(
@@ -58,7 +59,14 @@ def store(tmp_path):
         yield connection
 
 
-def start(connection, *, seeds=2, arms=("ranking_greedy", "credits_return"), **kwargs):
+def start(
+    connection,
+    *,
+    seeds=2,
+    arms=("ranking_greedy", "credits_return"),
+    workers=DEFAULT_WORKERS,
+    **kwargs,
+):
     config = make_config(**kwargs)
     return config, create_comparison(
         connection,
@@ -66,6 +74,7 @@ def start(connection, *, seeds=2, arms=("ranking_greedy", "credits_return"), **k
         scenario=json.dumps({"runs": seeds}),
         seeds=seeds,
         arms=arms,
+        workers=workers,
     )
 
 
@@ -79,7 +88,7 @@ def test_a_new_file_gets_the_schema_and_stamps_the_version(tmp_path):
                 "SELECT name FROM sqlite_master WHERE type = 'table'"
             )
         }
-    assert {"comparacao", "simulacao", "aluno_periodo", "solicitacao"} <= tabelas
+    assert {"experimento", "simulacao", "aluno_periodo", "solicitacao"} <= tabelas
 
 
 def test_a_bank_from_another_schema_version_is_refused(tmp_path):
@@ -98,6 +107,7 @@ def test_a_bank_from_the_previous_version_gains_the_new_columns(tmp_path):
     é estado de simulação, e nada fora de uma execução a recalcula."""
     caminho = tmp_path / "anterior.db"
     with open_store(caminho) as connection:
+        connection.execute("ALTER TABLE experimento RENAME TO comparacao")
         connection.execute("ALTER TABLE comparacao DROP COLUMN etapas_total")
         connection.execute("ALTER TABLE simulacao DROP COLUMN etapas")
         connection.execute("ALTER TABLE aluno DROP COLUMN nome")
@@ -113,6 +123,7 @@ def test_a_bank_from_the_previous_version_gains_the_new_columns(tmp_path):
         connection.execute("ALTER TABLE comparacao DROP COLUMN fila_em")
         connection.execute("ALTER TABLE comparacao DROP COLUMN trecho_em")
         connection.execute("ALTER TABLE comparacao DROP COLUMN codigo_hash")
+        connection.execute("ALTER TABLE comparacao DROP COLUMN workers")
         connection.execute("PRAGMA application_id = 0")
         connection.execute("PRAGMA user_version = 2")
 
@@ -120,7 +131,7 @@ def test_a_bank_from_the_previous_version_gains_the_new_columns(tmp_path):
         assert schema_version(connection) == SCHEMA_VERSION
         config, _ = start(connection, seeds=1, arms=("ranking_greedy",))
         linha = connection.execute(
-            "SELECT c.etapas_total, m.etapas FROM comparacao c, simulacao m"
+            "SELECT c.etapas_total, m.etapas FROM experimento c, simulacao m"
         ).fetchone()
         colunas = {
             row["name"] for row in connection.execute("PRAGMA table_info(aluno)")
@@ -145,7 +156,7 @@ def test_a_bank_from_the_previous_version_gains_the_new_columns(tmp_path):
 def test_tables_without_a_version_mean_an_interrupted_creation(tmp_path):
     caminho = tmp_path / "meio.db"
     connection = sqlite3.connect(caminho)
-    connection.execute("CREATE TABLE comparacao (id INTEGER PRIMARY KEY)")
+    connection.execute("CREATE TABLE experimento (id INTEGER PRIMARY KEY)")
     connection.commit()
     connection.close()
     with pytest.raises(ValueError, match="criação interrompida"):
@@ -156,7 +167,7 @@ def test_creating_a_comparison_lays_the_offer_and_the_queue(store):
     config, comparacao = start(store, seeds=3)
 
     linha = store.execute(
-        "SELECT * FROM comparacao"
+        "SELECT * FROM experimento"
     ).fetchone()
     assert linha["estado"] == "pendente"
     assert linha["iniciada_em"] is None
@@ -339,7 +350,7 @@ def test_the_comparison_sums_its_duration_across_pauses(store):
 
     resume_comparison(store)
     primeiro = store.execute(
-        "SELECT iniciada_em, estado FROM comparacao"
+        "SELECT iniciada_em, estado FROM experimento"
     ).fetchone()
     assert primeiro["estado"] == "rodando"
     assert primeiro["iniciada_em"] is not None
@@ -347,21 +358,21 @@ def test_the_comparison_sums_its_duration_across_pauses(store):
     _rewind(store, seconds=60)
     pause_comparison(store)
     pausada = store.execute(
-        "SELECT duracao_ms, trecho_em FROM comparacao"
+        "SELECT duracao_ms, trecho_em FROM experimento"
     ).fetchone()
     assert 59_000 <= pausada["duracao_ms"] <= 61_000, "o trecho corrido entra na pausa"
     assert pausada["trecho_em"] is None
 
     resume_comparison(store)
     depois = store.execute(
-        "SELECT iniciada_em FROM comparacao"
+        "SELECT iniciada_em FROM experimento"
     ).fetchone()
     assert depois["iniciada_em"] == primeiro["iniciada_em"], "o início é carimbado uma vez"
 
     _rewind(store, seconds=30)
     finish_comparison(store)
     fechada = store.execute(
-        "SELECT estado, duracao_ms, terminada_em FROM comparacao"
+        "SELECT estado, duracao_ms, terminada_em FROM experimento"
     ).fetchone()
     assert fechada["estado"] == "concluida"
     assert 89_000 <= fechada["duracao_ms"] <= 91_000, "os dois trechos somam"
@@ -375,14 +386,14 @@ def _rewind(store, *, seconds: int) -> None:
     alvo = (datetime.now(timezone.utc) - timedelta(seconds=seconds)).isoformat(
         timespec="milliseconds"
     )
-    store.execute("UPDATE comparacao SET trecho_em = ?", (alvo,))
+    store.execute("UPDATE experimento SET trecho_em = ?", (alvo,))
 
 
 def test_an_unknown_state_is_refused_by_the_check(store):
     _, comparacao = start(store, seeds=1, arms=("ranking_greedy",))
     with pytest.raises(sqlite3.IntegrityError):
         store.execute(
-            "UPDATE comparacao SET estado = 'rampeamento'"
+            "UPDATE experimento SET estado = 'rampeamento'"
         )
     with pytest.raises(sqlite3.IntegrityError):
         store.execute(
@@ -393,10 +404,10 @@ def test_an_unknown_state_is_refused_by_the_check(store):
 def test_the_comparison_table_refuses_a_second_row(store):
     """Há uma comparação por arquivo: `unica` não é identidade, é guarda."""
     start(store, seeds=1, arms=("ranking_greedy",))
-    assert store.execute("SELECT COUNT(*) FROM comparacao").fetchone()[0] == 1
+    assert store.execute("SELECT COUNT(*) FROM experimento").fetchone()[0] == 1
     with pytest.raises(sqlite3.IntegrityError):
         store.execute(
-            "INSERT INTO comparacao"
+            "INSERT INTO experimento"
             " (criada_em, estado, cenario, seeds, bracos, rodadas_teto)"
             " VALUES ('agora', 'pendente', '{}', 1, 'x', 1)"
         )
@@ -445,3 +456,21 @@ def test_the_timeout_is_a_state_of_its_own_in_the_progress(store):
     ).fetchone()
     assert linha["estado"] == "estourou"
     assert "900 s" in linha["erro"]
+
+
+def test_a_fronteira_toma_o_lock_de_escrita_na_abertura(tmp_path):
+    """Com `DEFERRED` o lock só viria na primeira escrita, e outro escritor
+    caberia entre a leitura e ela. Quem paga isso é o `claim_simulation`, que
+    lê a fila e só depois a marca."""
+    caminho = tmp_path / "duas-conexoes.db"
+    with open_store(caminho) as primeira:
+        start(primeira, seeds=1)
+        with open_store(caminho, create=False) as segunda:
+            segunda.execute("PRAGMA busy_timeout = 100")
+            with transaction(primeira):
+                primeira.execute("SELECT id FROM simulacao LIMIT 1").fetchone()
+                with pytest.raises(sqlite3.OperationalError, match="locked"):
+                    segunda.execute("UPDATE experimento SET rotulo = 'de fora'")
+            assert segunda.execute(
+                "UPDATE experimento SET rotulo = 'depois'"
+            ) is not None
