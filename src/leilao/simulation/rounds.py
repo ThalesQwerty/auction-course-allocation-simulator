@@ -8,7 +8,7 @@ from ..auction import AuctionInput, Bid, run_auction
 from ..behavior import compute_bids
 from ..config import SimulationConfig
 from ..entities import Agent, Good, MutualExclusion
-from ..equations import available_goods, satisfaction
+from ..equations import GUARANTEED_BID, available_goods, satisfaction
 from ..population import Student
 from ..ranking import allocate_by_ranking, request_set
 from ..steps import PeriodSteps
@@ -70,14 +70,18 @@ def _run_credit_round(
     """O leilão: lances, PLI (ou varredura), preço e consumo."""
     bids: list[Bid] = []
     for student in active:
-        promised = state.guaranteed[student.id] if round_number == 1 else []
-        share = state.entry_bid[student.id]
+        promised = state.guaranteed[student.id]
+        if promised:
+            if round_number == 1:
+                bids.extend(
+                    Bid(student.id, name, GUARANTEED_BID, fixed=True)
+                    for name in promised
+                )
+            continue
         posted = compute_bids(
             utilities=utilities[student.id],
-            available=[
-                name for name in available[student.id] if name not in promised
-            ],
-            budget=state.budget[student.id] - share * len(promised),
+            available=available[student.id],
+            budget=state.budget[student.id],
             behavior=student.behavior,
             classes=draws.classes,
             interest=interests[student.id],
@@ -86,7 +90,6 @@ def _run_credit_round(
             state.record_bid(student.id, name, round_number, credits)
         state.bid_total[student.id] += sum(posted.values())
         bids.extend(Bid(student.id, name, credits) for name, credits in posted.items())
-        bids.extend(Bid(student.id, name, share, fixed=True) for name in promised)
 
     steps.bids_ready(round_number, count=len(bids))
     prices = {
@@ -146,6 +149,8 @@ def _run_ranking_round(
 ) -> float:
     requests: list[tuple[str, str]] = []
     for student in active:
+        if state.guaranteed[student.id]:
+            continue
         for name in request_set(
             utilities=utilities[student.id],
             available=available[student.id],

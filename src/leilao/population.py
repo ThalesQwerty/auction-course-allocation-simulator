@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .config import SimulationConfig
-from .equations import NEUTRAL, Behavior, grade_average
+from .equations import NEUTRAL, Behavior, entry_budget, grade_average
 from .names import sample_names
 
 
@@ -59,7 +59,7 @@ def generate_students(
             Student(
                 id=f"a{index:05d}",
                 name=names[index],
-                credits=config.min_credits,
+                credits=entry_budget(entry_count=len(config.entry_disciplines())),
                 entry_period=1 + index // config.students_per_period,
                 availability_anchor=float(levels[index, 0]),
                 selectivity_anchor=float(levels[index, 1]),

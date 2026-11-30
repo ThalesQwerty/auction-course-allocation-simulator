@@ -16,6 +16,7 @@ from .class_schedule import (
     schedule_cliques,
     schedule_names,
 )
+from .entry_budget import GUARANTEED_BID, entry_budget
 from .entry_class import (
     entry_block,
     entry_class,
@@ -39,7 +40,6 @@ from .grade_for_attempt import MAX_GRADE, MIN_GRADE, grade_for_attempt
 from .grade_histogram import grade_histogram
 from .grade_mean import grade_mean
 from .graduation import has_graduated
-from .guaranteed_share import guaranteed_share
 from .clash_free_level import has_clash_free_combination
 from .interest_histogram import interest_histogram
 from .jain_index import jain_index
@@ -74,6 +74,7 @@ from .utility import utility
 from .weighted_mean import weighted_mean
 
 __all__ = [
+    "GUARANTEED_BID",
     "MAX_GRADE",
     "MIN_GRADE",
     "Behavior",
@@ -90,6 +91,7 @@ __all__ = [
     "schedule_cliques",
     "schedule_names",
     "entry_block",
+    "entry_budget",
     "entry_class",
     "entry_class_load",
     "rotated_index",
@@ -112,7 +114,6 @@ __all__ = [
     "grade_histogram",
     "grade_mean",
     "has_clash_free_combination",
-    "guaranteed_share",
     "has_graduated",
     "interest_histogram",
     "jain_index",

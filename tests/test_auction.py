@@ -49,6 +49,41 @@ def test_price_defaults_to_one_when_no_unsuccessful_bids():
     assert isinstance(result.prices["x1"], int)
 
 
+def test_a_fixed_bid_does_not_form_the_price():
+    """A vaga garantida ocupa a unidade e fica fora do teto pelo menor aceito:
+    com ela dentro, o preço continua sendo o do lado voluntário."""
+    auction_input = AuctionInput(
+        agents=[Agent("cal", 10), Agent("v1", 10), Agent("v2", 10)],
+        goods=[Good("x1", quantity=2, weight=1)],
+        budgets={"cal": 1, "v1": 100, "v2": 100},
+        bids=[Bid("cal", "x1", 1, fixed=True), Bid("v1", "x1", 7), Bid("v2", "x1", 3)],
+        seed=1,
+    )
+    result = run_auction(auction_input)
+    assert result.allocation[("cal", "x1")] == 1
+    assert result.allocation[("v1", "x1")] == 1
+    assert result.prices["x1"] == 3
+    assert result.consumption[("cal", "x1")] == 1
+    assert result.consumption[("v1", "x1")] == 3
+
+
+def test_a_good_filled_only_by_fixed_bids_prices_the_rejected_bid():
+    """Sem aceito voluntário, o mínimo é sobre conjunto vazio, logo +∞: o preço
+    é o maior recusado, que é o menor que torna a recusa racional."""
+    auction_input = AuctionInput(
+        agents=[Agent("cal", 10), Agent("v1", 10)],
+        goods=[Good("x1", quantity=1, weight=1)],
+        budgets={"cal": 1, "v1": 100},
+        bids=[Bid("cal", "x1", 1, fixed=True), Bid("v1", "x1", 6)],
+        seed=1,
+    )
+    result = run_auction(auction_input)
+    assert result.allocation[("cal", "x1")] == 1
+    assert result.allocation.get(("v1", "x1"), 0) == 0
+    assert result.prices["x1"] == 6
+    assert result.consumption[("cal", "x1")] == 1
+
+
 def test_capacity_constraint_prevents_overload():
     auction_input = AuctionInput(
         agents=[Agent("a1", capacity=6)],

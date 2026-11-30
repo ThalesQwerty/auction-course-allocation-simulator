@@ -483,28 +483,37 @@ def test_entrants_get_every_entry_discipline_without_bidding():
         assert 0 < record.satisfaction <= 1 + 1e-9
 
 
-def test_the_entrant_bids_an_equal_share_and_pays_the_class_price():
-    """O lance da vaga garantida é a divisão igual do orçamento; o que sai do
-    saldo é o preço da turma, que nunca passa do lance."""
+def test_the_entry_budget_covers_the_guaranteed_block_and_nothing_else():
+    """A dotação do período de ingresso é |M_cal|, um crédito por vaga
+    garantida. Como π ≥ 1, o consumo de cada uma é o próprio lance, e o saldo
+    fecha o período em zero antes do retorno."""
     config = make_config(periods=4, min_credits=10)
     result = run_simulation(config)
     first = config.entry_disciplines()
-    share = config.min_credits // len(first)
 
     for _, record in entry_records(result, result.students):
-        assert record.credits_start == config.min_credits
-        assert all(r.bids[0] == share for r in record.requests)
-        assert all(r.paid <= share for r in record.requests)
-        assert record.credits_spent == sum(r.paid for r in record.requests)
+        assert record.credits_start == len(first)
+        assert all(r.bids[0] == 1 for r in record.requests)
+        assert all(r.paid == 1 for r in record.requests)
+        assert record.credits_spent == len(first)
+        assert record.credits_end >= config.min_credits
 
 
-def test_an_indivisible_budget_leaves_the_remainder_with_the_entrant():
-    """Divisão inteira: com 7 créditos e 2 disciplinas, lance 3 em cada."""
-    config = make_config(periods=2, min_credits=7)
-    result = run_simulation(config)
-    for _, record in entry_records(result, result.students):
-        assert sum(r.bids[0] for r in record.requests) == 6
-        assert record.credits_spent <= 6
+def test_the_entry_period_is_identical_in_both_mechanisms():
+    """O calouro não solicita nada além do pacote, nos dois mecanismos, então o
+    primeiro ponto de cada série é comum aos dois por construção."""
+
+    def entry_period(result):
+        return {
+            (student_id, record.period, record.satisfaction): sorted(
+                (r.discipline, r.won_round, r.excluded) for r in record.requests
+            )
+            for student_id, record in entry_records(result, result.students)
+        }
+
+    credits = run_simulation(make_config(periods=4, mechanism="credits"))
+    ranking = run_simulation(make_config(periods=4, mechanism="ranking"))
+    assert entry_period(credits) == entry_period(ranking)
 
 
 def test_the_entrant_credit_return_follows_what_was_paid():
@@ -767,12 +776,17 @@ def test_credit_return_is_added_to_the_budget_of_the_next_period():
 
 
 def test_the_budget_never_leaves_the_credit_band():
-    """A faixa vale em todo período e todo aluno, não só na transição."""
+    """A faixa vale em todo período, menos na dotação do de ingresso: ali o
+    orçamento é o pacote de entrada, e o clamp só age na recorrência."""
     config = make_config(min_credits=4, max_credits=6)
     result = run_simulation(config)
+    entry = {s.id: s.entry_period for s in result.students}
     for history in result.histories:
         for record in history.periods:
-            assert config.min_credits <= record.credits_start <= config.max_credits
+            if record.period == entry[history.student_id]:
+                assert record.credits_start == len(config.entry_disciplines())
+            else:
+                assert config.min_credits <= record.credits_start <= config.max_credits
             assert config.min_credits <= record.credits_end <= config.max_credits
 
 

@@ -99,6 +99,7 @@ def run_auction(auction_input: AuctionInput) -> AuctionResult:
         quantities={g.id: g.quantity for g in auction_input.goods},
         bids=bids,
         allocation=allocation,
+        fixed={(b.agent_id, b.good_id) for b in auction_input.bids if b.fixed},
     )
     consumed = consumption(bids=bids, allocation=allocation, prices=prices)
 
