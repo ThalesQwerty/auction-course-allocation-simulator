@@ -256,7 +256,11 @@ export function statusOf(entry: HistoryEntry): Status | null {
     case "pausada":
       return { texto: "pausado", tom: "pausado" };
     case "concluida":
-      return null;
+      // A fila esvaziar não quer dizer que tudo deu certo: o estado do
+      // experimento é da fila, e a falha mora em cada simulação.
+      return entry.failed
+        ? { texto: `${entry.failed} falharam`, tom: "falho" }
+        : null;
     case "falhou":
       return { texto: "falhou", tom: "falho" };
   }

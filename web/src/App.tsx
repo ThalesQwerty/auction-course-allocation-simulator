@@ -19,6 +19,7 @@ import {
   saveSavedPresets,
   upsertSavedPreset,
 } from "./savedPresets";
+import type { RunSettings } from "./savedPresets";
 import {
   entryFromComparison,
   formatRunDate,
@@ -73,6 +74,23 @@ export default function App() {
       alive = false;
     };
   }, []);
+
+  // A sidebar desenha a lista, e o estado dela muda sozinho enquanto algo roda:
+  // sem este pulso ela congela no que foi lido da última vez. Para quando nada
+  // está vivo, porque aí não há o que mudar.
+  const algoVivo = history.some(
+    (entry) =>
+      entry.state === "rodando" ||
+      (entry.state === "pendente" && entry.queuedAt !== null)
+  );
+
+  useEffect(() => {
+    if (!algoVivo) return;
+    const pulso = setInterval(() => {
+      refreshHistory().catch(() => undefined);
+    }, POLL_MS);
+    return () => clearInterval(pulso);
+  }, [algoVivo]);
 
   useEffect(() => {
     if (view.kind !== "run" || opened?.id === view.id) return;
@@ -245,6 +263,13 @@ export default function App() {
     }
   }
 
+   /** O que o cenário salvo guarda além do cenário; o que ele não trouxer fica como está */
+  function applyRunSettings({ runs: count, arms: chosen, workers: quantos }: RunSettings) {
+    if (typeof count === "number") setRuns(count);
+    if (chosen?.length) setArms(chosen);
+    if (typeof quantos === "number") setWorkers(quantos);
+  }
+
    /** Volta ao formulário com o cenário de uma execução carregado */
   function reuseConfig(entry: HistoryEntry) {
     const { runs: count, arms: chosen, workers: quantos, ...scenario } = entry.config;
@@ -301,11 +326,15 @@ export default function App() {
             hasCustom={choice.custom !== null}
             onSelectPreset={(id) => {
               setChoice((c) => choosePreset(c, id, saved));
+              const stored = saved.find((entry) => entry.id === id);
+              if (stored) applyRunSettings(stored.config);
               setError(null);
             }}
             saved={saved}
             onSave={(name) => {
-              const next = saveSavedPresets(upsertSavedPreset(saved, name, config));
+              const next = saveSavedPresets(
+                upsertSavedPreset(saved, name, { ...config, runs, arms, workers })
+              );
               setSaved(next);
               const stored = next.find((entry) => entry.name === name.trim());
               if (stored) setChoice((c) => ({ ...c, presetId: stored.id }));
