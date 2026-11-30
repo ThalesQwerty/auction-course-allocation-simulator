@@ -8,7 +8,6 @@ import {
   scheduleCurve,
   selectivityCurve,
 } from "./distributions";
-import { RunProgress, shareOf } from "./RunProgress";
 import type { Curve } from "./distributions";
 import { schedulePressure } from "./equations";
 import { PresetList } from "./PresetList";
@@ -49,6 +48,8 @@ const minSlots = (config: Scenario): number =>
 export function Config({
   config,
   setConfig,
+  name,
+  setName,
   runs,
   setRuns,
   workers,
@@ -56,8 +57,6 @@ export function Config({
   maxWorkers,
   arms,
   setArms,
-  running,
-  progress,
   onRun,
   presetId,
   hasCustom,
@@ -68,6 +67,8 @@ export function Config({
 }: {
   config: Scenario;
   setConfig: (update: (current: Scenario) => Scenario) => void;
+  name: string;
+  setName: (name: string) => void;
   runs: number;
   setRuns: (runs: number) => void;
   workers: number;
@@ -75,9 +76,6 @@ export function Config({
   maxWorkers: number;
   arms: string[];
   setArms: (arms: string[]) => void;
-  running: boolean;
-   /** Quantas simulações já fecharam, enquanto roda */
-  progress: RunProgress | null;
   onRun: () => void;
   presetId: string | null;
   hasCustom: boolean;
@@ -139,6 +137,18 @@ export function Config({
 
         <div className="panel">
           <h2>Configurações gerais</h2>
+          <div className="field-row">
+            <div className="field grow">
+              <label>Nome da simulação (opcional)</label>
+              <input
+                type="text"
+                maxLength={60}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+          </div>
+
           <div className="field-row">
             <div className="field">
               <label>Modelos</label>
@@ -720,16 +730,8 @@ export function Config({
         </div>
 
         <div className="actions sticky-actions">
-          <button className="primary" disabled={running} onClick={onRun}>
-            {running
-              ? `Comparando — ${
-                  progress ? `${Math.floor(shareOf(progress) * 100)}%, ` : ""
-                }${progress ? progress.done : 0} de ${
-                  progress ? progress.total : runs * arms.length
-                } simulações`
-              : arms.length === 1
-                ? "Rodar modelo"
-                : `Comparar ${arms.length} modelos`}
+          <button className="primary" onClick={onRun}>
+            Iniciar experimento
           </button>
           <div className="actions-right">
             <SaveScenario
