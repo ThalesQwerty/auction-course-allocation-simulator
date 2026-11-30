@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { DensityChart, LineSample, STATUS } from "./charts";
-import { entryDisciplines } from "./curriculum";
+import { curriculumPeriods, entryDisciplines } from "./curriculum";
 import {
   availabilityCurve,
   gradeCurve,
@@ -9,7 +9,7 @@ import {
   selectivityCurve,
 } from "./distributions";
 import type { Curve } from "./distributions";
-import { schedulePressure } from "./equations";
+import { coincidentScheduleSets, schedulePressure } from "./equations";
 import { PresetList } from "./PresetList";
 import { nameExists } from "./savedPresets";
 import type { SavedPreset } from "./savedPresets";
@@ -41,9 +41,9 @@ const curveAxis = (curve: Curve) => {
   };
 };
 
-/** O piso dos horários: duas turmas da mesma disciplina não podem dividir um, senão a oferta efetiva encolhe sem avisar */
+/** O piso dos horários: na igualdade a maior disciplina ocupa a régua inteira, e duas assim ofertadas ficariam indistinguíveis */
 const minSlots = (config: Scenario): number =>
-  Math.max(1, ...config.disciplines.map((d) => d.classes));
+  Math.max(1, ...config.disciplines.map((d) => d.classes)) + 1;
 
 export function Config({
   config,
@@ -93,6 +93,11 @@ export function Config({
   const entryHours = entryCourses.reduce((sum, d) => sum + d.hours, 0);
   const entryTooLarge = config.students_per_entry_class > config.class_size;
   const entryTooHeavy = entryHours > config.max_hours;
+  const horariosCoincidentes = coincidentScheduleSets(
+    config.disciplines,
+    config.slots,
+    curriculumPeriods(config.disciplines),
+  );
 
   const percent = (share: number) =>
     `${(share * 100).toLocaleString("pt-BR", { maximumSignificantDigits: 2 })}%`;
@@ -655,11 +660,20 @@ export function Config({
                     min={minSlots(config)}
                     max={48}
                     step={1}
+                    className={horariosCoincidentes.length ? "invalid" : undefined}
                     value={config.slots}
                     onChange={(e) => patch({ slots: Number(e.target.value) })}
                   />
                 </div>
               </div>
+
+              {horariosCoincidentes.length > 0 && (
+                <p className="invalid-text">
+                  {horariosCoincidentes[0].join(", ")} ofertam exatamente nos mesmos
+                  horários.
+                </p>
+              )}
+
               <p className="note">{scheduleLoad(config)}</p>
             </div>
 

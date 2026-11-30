@@ -18,10 +18,10 @@ from .class_schedule import (
 )
 from .entry_budget import GUARANTEED_BID, entry_budget
 from .entry_class import (
+    clashing_entry_block,
     entry_block,
     entry_class,
     entry_class_load,
-    rotated_index,
 )
 from .concave_bids import concave_bids
 from .credit_consumption import consumption
@@ -43,6 +43,7 @@ from .graduation import has_graduated
 from .clash_free_level import has_clash_free_combination
 from .interest_histogram import interest_histogram
 from .jain_index import jain_index
+from .level_schedule_sets import coincident_schedule_sets
 from .market_price import market_prices
 from .mean_grade_average import mean_grade_average
 from .mean_price import mean_price
@@ -94,7 +95,8 @@ __all__ = [
     "entry_budget",
     "entry_class",
     "entry_class_load",
-    "rotated_index",
+    "clashing_entry_block",
+    "coincident_schedule_sets",
     "concave_bids",
     "consumption",
     "credit_return",

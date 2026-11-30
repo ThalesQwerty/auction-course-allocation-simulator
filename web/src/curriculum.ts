@@ -12,14 +12,18 @@ type StoredDiscipline = Omit<DisciplineInput, "unlocks" | "entry"> & {
   entry?: boolean;
 };
 
+/** Os campos que não dependem da grade: o que a migração carrega inalterado */
+function semGrade(discipline: StoredDiscipline): Omit<Unlocked, "unlocks"> {
+  const { name, classes, hours, elective, fluctuation } = discipline;
+  return { name, classes, hours, elective, fluctuation };
+}
+
 /** Aceita grade nova (`unlocks`) ou legada (`prerequisites`) */
 export function withUnlocks(disciplines: StoredDiscipline[]): DisciplineInput[] {
   const normalized = disciplines.every((d) => Array.isArray(d.unlocks))
-    ? disciplines.map(({ name, classes, hours, unlocks }) => ({
-        name,
-        classes,
-        hours,
-        unlocks: unlocks ?? [],
+    ? disciplines.map((discipline) => ({
+        ...semGrade(discipline),
+        unlocks: discipline.unlocks ?? [],
       }))
     : fromPrerequisites(disciplines);
 
@@ -39,11 +43,9 @@ function fromPrerequisites(disciplines: StoredDiscipline[]): Unlocked[] {
       unlocks.get(predecessor)?.push(discipline.name);
     }
   }
-  return disciplines.map(({ name, classes, hours }) => ({
-    name,
-    classes,
-    hours,
-    unlocks: unlocks.get(name) ?? [],
+  return disciplines.map((discipline) => ({
+    ...semGrade(discipline),
+    unlocks: unlocks.get(discipline.name) ?? [],
   }));
 }
 

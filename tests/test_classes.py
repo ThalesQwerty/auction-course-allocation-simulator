@@ -19,9 +19,9 @@ from leilao.equations import (
     RequestStates,
     class_schedules,
     concave_bids,
+    clashing_entry_block,
     entry_class_load,
     market_prices,
-    rotated_index,
     request_states,
     utility,
 )
@@ -101,8 +101,51 @@ def test_the_classes_of_a_discipline_never_share_a_schedule():
 
 
 def test_a_scenario_with_fewer_schedules_than_classes_is_refused():
-    with pytest.raises(ValueError, match="ao menos 5 horários"):
+    with pytest.raises(ValueError, match="mais de 5 horários"):
         make_config(classes=5, slots=4)
+
+
+def test_as_many_schedules_as_classes_is_refused():
+    """Na igualdade a disciplina ocupa a régua inteira, e duas assim ofertadas"""
+    with pytest.raises(ValueError, match="mais de 5 horários"):
+        make_config(classes=5, slots=5)
+
+
+def levelled_config(*, disciplines: int, classes: int, slots: int) -> SimulationConfig:
+    """Um nível só, com `disciplines` obrigatórias de `classes` turmas cada."""
+    return SimulationConfig(
+        disciplines=[
+            Discipline(
+                f"Obrigatória {index + 1}",
+                seats=classes,
+                hours=10,
+                classes=classes,
+                entry=(index == 0),
+            )
+            for index in range(disciplines)
+        ],
+        periods=3,
+        students_per_entry_class=2,
+        rounds=2,
+        max_hours=WORKLOAD,
+        slots=slots,
+        seed=7,
+        **single_axis(WORKLOAD),
+    )
+
+
+def test_disciplines_of_a_level_never_share_the_same_set_of_schedules():
+    """Seis disciplinas de seis turmas em doze horários partem o nível em dois"""
+    with pytest.raises(ValueError, match="ofertam exatamente nos mesmos horários"):
+        levelled_config(disciplines=6, classes=6, slots=12)
+
+    config = levelled_config(disciplines=6, classes=6, slots=11)
+    horarios = config.schedule_by_class()
+    classes = config.classes_by_discipline()
+    conjuntos = [
+        frozenset(horarios[name] for name in names) for names in classes.values()
+    ]
+    assert len(set(conjuntos)) == len(conjuntos)
 
 
 def test_the_classes_per_schedule_differ_by_at_most_one():
@@ -546,12 +589,10 @@ def test_the_cohort_is_spread_evenly_over_the_entry_classes():
 
     por_turma = {s.name: s.granted for s in primeiro.disciplines}
     assert sum(por_turma.values()) == 3 * config.students_per_period
-    offsets = config.entry_offsets() or {}
-    for discipline, names in config.classes_by_discipline().items():
+    for names in config.classes_by_discipline().values():
         esperado = entry_class_load(
             cohort=config.students_per_period,
             classes=names,
-            offset=offsets.get(discipline, 0),
         )
         assert {name: por_turma[name] for name in names} == esperado
         assert max(esperado.values()) - min(esperado.values()) <= 1
@@ -559,26 +600,19 @@ def test_the_cohort_is_spread_evenly_over_the_entry_classes():
 
 def test_the_guaranteed_package_never_clashes_with_itself():
     """O pacote de entrada é entregue inteiro e fora do mecanismo, então ele"""
-    config = make_config(classes=9, slots=9)
-    schedule = config.schedule_by_class()
-    classes = config.classes_by_discipline()
-    offsets = config.entry_offsets()
-    assert offsets is not None
-    assert any(offset for offset in offsets.values())
-    for block in range(9):
-        horarios = [
-            schedule[
-                classes[discipline][
-                    rotated_index(block=block, offset=offset, classes=9)
-                ]
-            ]
-            for discipline, offset in offsets.items()
-        ]
-        assert len(horarios) == len(set(horarios)), (block, horarios)
+    config = make_config(classes=9, slots=10)
+    assert (
+        clashing_entry_block(
+            disciplines=config.entry_disciplines(),
+            classes=config.classes_by_discipline(),
+            schedule=config.schedule_by_class(),
+        )
+        is None
+    )
 
 
 def test_a_clashing_guaranteed_package_is_refused():
-    """Onde o giro não encontra pacote sem choque, o cenário é recusado em vez"""
+    """Onde o pacote de entrada choca consigo mesmo, o cenário é recusado em vez"""
     with pytest.raises(ValueError, match="mesmo horário"):
         make_config(classes=1, slots=2)
 
