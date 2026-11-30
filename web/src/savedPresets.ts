@@ -4,10 +4,17 @@ import { entryClasses } from "./curriculum";
 import { cohortSize } from "./equations";
 import { GRADE, strategyDefaults } from "./presets";
 import { horizonFor } from "./types";
-import type { Scenario } from "./types";
+import type { DisciplineInput, Scenario } from "./types";
+
+/** O que o formulário pede e o cenário não carrega: o experimento em si. Opcional porque um cenário salvo antes destes campos não os tem */
+export interface RunSettings {
+  runs?: number;
+  arms?: string[];
+  workers?: number;
+}
 
 /** O que um cenário salvo guarda: tudo **menos a grade** */
-export type SavedScenario = Omit<Scenario, "disciplines">;
+export type SavedScenario = Omit<Scenario, "disciplines"> & RunSettings;
 
 export interface SavedPreset {
   id: string;
@@ -23,8 +30,8 @@ const STORAGE_KEY = "leilao.cenarios.v2";
 /** Teto de cenários guardados */
 export const MAX_SAVED = 30;
 
-function withStrategy(config: Scenario): Scenario {
-  return { ...strategyDefaults(), ...config };
+function withStrategy<T extends object>(config: T): T {
+  return { ...strategyDefaults(), ...config } as T;
 }
 
 export function loadSavedPresets(): SavedPreset[] {
@@ -36,7 +43,7 @@ export function loadSavedPresets(): SavedPreset[] {
       .filter((entry) => entry && typeof entry.id === "string" && entry.config)
       .map((entry) => ({
         ...entry,
-        config: withoutGrade(withStrategy(migrateInterest(entry.config as Scenario))),
+        config: withoutGrade(withStrategy(migrateInterest(entry.config))),
       }));
   } catch {
     return [];
@@ -72,7 +79,7 @@ export const nameExists = (entries: SavedPreset[], name: string): boolean =>
 export function upsertSavedPreset(
   entries: SavedPreset[],
   name: string,
-  config: Scenario
+  config: Scenario & RunSettings
 ): SavedPreset[] {
   const existing = entries.find((entry) => sameName(entry.name, name));
   const saved: SavedPreset = {
@@ -85,7 +92,9 @@ export function upsertSavedPreset(
 }
 
 /** Tira a grade do que vai para o disco */
-const withoutGrade = (config: Scenario): SavedScenario => {
+const withoutGrade = (
+  config: SavedScenario & { disciplines?: DisciplineInput[] }
+): SavedScenario => {
   const { disciplines: _grade, ...rest } = config;
   return rest;
 };
