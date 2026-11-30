@@ -122,7 +122,6 @@ class SimulationConfig:
 
     disciplines: list[Discipline] = field(default_factory=list)
     periods: int = 1
-    warmup_periods: int = 0
     measured_cohorts: int = 0
     students_per_entry_class: int = 8
     max_residence: int | None = None
@@ -245,31 +244,18 @@ class SimulationConfig:
                 raise ValueError(f"a flutuação {nome} deve ser >= 0")
         if self.schedule_sigma < 0.0:
             raise ValueError("o desvio do interesse por horário deve ser >= 0")
-        if not 0 <= self.warmup_periods < self.periods:
-            raise ValueError(
-                "o aquecimento tem de caber no horizonte e deixar ao menos um "
-                "período medido"
-            )
         if self.measured_cohorts < 0:
             raise ValueError("o número de coortes observadas deve ser >= 0")
+        if self.measured_cohorts and self.max_residence is None:
+            raise ValueError(
+                "com coorte observada o jubilamento é obrigatório: sem ele "
+                "a coorte não tem quando sair e o horizonte não fecha"
+            )
         if self.warmup_periods + self.measured_cohorts > self.periods:
             raise ValueError(
                 "o horizonte tem de comportar o aquecimento e o ingresso de "
                 "todas as coortes observadas"
             )
-        if self.measured_cohorts:
-            if self.max_residence is None:
-                raise ValueError(
-                    "com coorte observada o jubilamento é obrigatório: sem ele "
-                    "a coorte não tem quando sair e o horizonte não fecha"
-                )
-            piso = default_warmup(max_residence=self.max_residence)
-            if self.warmup_periods < piso:
-                raise ValueError(
-                    f"o aquecimento precisa de ao menos {piso} períodos para a "
-                    "universidade encher: com menos, a primeira coorte observada "
-                    "ingressa numa população que ainda está crescendo"
-                )
         if self.slots < 1:
             raise ValueError("é preciso ao menos um horário")
         maior_turma = max(d.classes for d in self.disciplines)
@@ -476,6 +462,13 @@ class SimulationConfig:
         return self.students_per_period * self.entry_span
 
     @property
+    def warmup_periods(self) -> int:
+        """w — a pré-população, ver `warmup_for`. Sem coorte medida não há fase."""
+        if not self.measured_cohorts or self.max_residence is None:
+            return 0
+        return warmup_for(max_residence=self.max_residence)
+
+    @property
     def measured_cohort(self) -> int | None:
         """A primeira coorte medida: a que ingressa logo após o aquecimento."""
         return self.warmup_periods + 1 if self.measured_cohorts else None
@@ -633,13 +626,11 @@ class SimulationConfig:
         return max(by_hours, by_chain)
 
 
-def horizon_for_window(
-    *, max_residence: int, warmup_periods: int, measured_cohorts: int
-) -> int:
-    """|L| = w + c + j − 1, o horizonte que leva a última coorte medida ao fim."""
-    return warmup_periods + measured_cohorts + max_residence - 1
-
-
-def default_warmup(*, max_residence: int) -> int:
-    """O piso do aquecimento: w = j − 1 põe a primeira coorte medida em t = j."""
+def warmup_for(*, max_residence: int) -> int:
+    """w = j − 1, a pré-população: a primeira coorte medida ingressa em t = j."""
     return max(max_residence - 1, 0)
+
+
+def horizon_for_window(*, max_residence: int, measured_cohorts: int) -> int:
+    """|L| = 2·(j − 1) + c, o horizonte que leva a última coorte medida ao fim."""
+    return warmup_for(max_residence=max_residence) + measured_cohorts + max_residence - 1

@@ -1,7 +1,7 @@
 """Os schemas da API: o que entra e o que sai de cada rota."""
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 from ..comparison import ARMS, MAX_RUNS
 from ..config import (
@@ -10,7 +10,6 @@ from ..config import (
     MAX_CUTS,
     MAX_WORKERS,
     Mechanism,
-    default_warmup,
     horizon_for_window,
 )
 
@@ -232,47 +231,28 @@ class ScenarioIn(BaseModel):
         le=40,
         description=(
             "períodos que o aluno tem para concluir, contados do ingresso. Quem chega "
-            "ao fim do último sem fechar a grade é jubilado e sai da simulação. É "
-            "também o tamanho da pré-população, porque a população só fica constante "
-            "a partir dele"
+            "ao fim do último sem fechar a grade é jubilado e sai da simulação. Fixa "
+            "também a pré-população, de j − 1 períodos, porque a população só fica "
+            "constante a partir de j"
         ),
     )
 
-    warmup_periods: int | None = Field(
-        default=None,
-        ge=0,
-        le=200,
-        description=(
-            "w — períodos de aquecimento, que rodam inteiros e ficam fora da "
-            "medição. Nulo usa o piso, que é o prazo de jubilamento menos um, e "
-            "põe a primeira coorte observada no primeiro período de população "
-            "estável"
-        ),
-    )
     measured_cohorts: int = Field(
         default=1,
         ge=1,
         le=50,
         description=(
             "c — quantas coortes consecutivas são observadas, a partir do "
-            "período seguinte ao aquecimento. As séries empilham-se pelo período "
-            "local do aluno"
+            "período de jubilamento. As séries empilham-se pelo período local "
+            "do aluno"
         ),
     )
-
-    @property
-    def warmup(self) -> int:
-        """w, com o piso aplicado quando o cenário não o declara."""
-        if self.warmup_periods is None:
-            return default_warmup(max_residence=self.max_residence)
-        return self.warmup_periods
 
     @property
     def periods(self) -> int:
         """|L|, derivado — ver `config.horizon_for_window`."""
         return horizon_for_window(
             max_residence=self.max_residence,
-            warmup_periods=self.warmup,
             measured_cohorts=self.measured_cohorts,
         )
     rounds: int = Field(default=1, ge=1, le=10, description="|R| — rodadas por período")
@@ -299,18 +279,6 @@ class ScenarioIn(BaseModel):
             "inteira, nos dois braços."
         ),
     )
-
-    @model_validator(mode="after")
-    def _warmup_reaches_steady_state(self) -> "ScenarioIn":
-        piso = default_warmup(max_residence=self.max_residence)
-        if self.warmup_periods is not None and self.warmup_periods < piso:
-            raise ValueError(
-                f"o aquecimento precisa de ao menos {piso} períodos para a "
-                "universidade encher: com menos, a primeira coorte observada "
-                "ingressa numa população que ainda está crescendo"
-            )
-        return self
-
 
 class CompareRequest(ScenarioIn):
     """Um experimento entre os dois modelos sobre o mesmo cenário."""
