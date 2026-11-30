@@ -29,12 +29,18 @@ METRICS = (
 )
 """As grandezas que uma série publica, nos nomes que a tela usa."""
 
-BAND_AXES = {"grade_average": "ap.cr", "demand": "demandas.media"}
+BAND_AXES = {"grade_average": "base.cr", "demand": "demandas.media"}
 """Por qual coluna o recorte em faixas corta.
 
 O CR corta no valor corrente; a intensidade de demanda corta na média dos
 períodos do aluno, que não depende do período e por isso não o faz trocar de
 faixa ao longo da série.
+"""
+
+WEIGHTS = {"progress": "measured"}
+"""Por qual contagem cada métrica pondera os períodos ao colapsar o eixo X.
+
+O progresso pondera pela sua, que conta também o observado que já concluiu.
 """
 
 CURVE_AXES = {"grade_average": "cr_final", "demand": "demanda_media"}
@@ -150,11 +156,13 @@ def boxes(
     cruas: dict[str, dict[str, list[tuple[int, float]]]] = {}
     for braco, seeds in por_seed.items():
         for seed, pontos in seeds.items():
-            pesos = [ponto["students"] for ponto in pontos]
             for metric in METRICS:
                 if metric == "students":
                     continue
-                valor = _weighted([ponto[metric] for ponto in pontos], pesos)
+                valor = _weighted(
+                    [ponto[metric] for ponto in pontos],
+                    [ponto[WEIGHTS.get(metric, "students")] for ponto in pontos],
+                )
                 if valor is not None:
                     cruas.setdefault(braco, {}).setdefault(metric, []).append(
                         (seed, valor)
@@ -171,7 +179,7 @@ def boxes(
             **{
                 metric: _weighted(
                     [ponto[metric] for ponto in pontos],
-                    [ponto["students"] for ponto in pontos],
+                    [ponto[WEIGHTS.get(metric, "students")] for ponto in pontos],
                 )
                 for metric in METRICS
                 if metric != "students"
@@ -216,24 +224,89 @@ def _paired(
 # --------------------------------------------------------------------- SQL
 
 _AGGREGATE = """
-WITH {demandas}medidas AS (
-  SELECT m.braco, m.seed, ap.simulacao_id,
-         ap.periodo - a.ingresso + 1        AS periodo_local,
-         {faixa}                            AS faixa,
-         COUNT(*)                           AS alunos,
-         AVG(ap.satisfacao)                 AS satisfacao,
-         SUM(ap.satisfacao)                 AS soma,
-         SUM(ap.satisfacao * ap.satisfacao) AS soma_quadrados,
-         AVG(ap.aproveitamento)             AS aproveitamento,
-         AVG(ap.progresso)                  AS progresso,
-         SUM(ap.rodada_media * ap.vagas)    AS rodadas_peso,
-         SUM(CASE WHEN ap.rodada_media IS NOT NULL THEN ap.vagas ELSE 0 END)
-                                            AS vagas_peso
-    FROM aluno_periodo ap
-    JOIN simulacao_valida m ON m.id = ap.simulacao_id
-    JOIN aluno a ON a.simulacao_id = ap.simulacao_id AND a.aluno = ap.aluno
+WITH RECURSIVE {demandas}concluintes AS (
+  -- O CR e o final dele, que e o mesmo com que entraria em qualquer periodo
+  -- depois da conclusao.
+  SELECT a.simulacao_id, a.aluno, a.cr_final AS cr,
+         a.concluiu_em - a.ingresso + 1 AS idade_da_conclusao
+    FROM aluno a
+   WHERE a.medido = 1 AND a.concluiu_em IS NOT NULL
+),
+-- Ate que idade o eixo vai. Sai de `aluno` e de `periodo`, que tem milhares de
+-- linhas, e nao de `aluno_periodo`, que tem milhoes.
+limite AS (
+  SELECT a.simulacao_id,
+         MAX(COALESCE(a.concluiu_em, a.jubilou_em, fim.periodo) - a.ingresso + 1)
+           AS idade
+    FROM aluno a
+    JOIN (SELECT simulacao_id, MAX(periodo) AS periodo
+            FROM periodo GROUP BY simulacao_id) fim
+      ON fim.simulacao_id = a.simulacao_id
+   WHERE a.medido = 1
+   GROUP BY a.simulacao_id
+),
+idades(simulacao_id, idade) AS (
+  SELECT simulacao_id, 1 FROM limite
+  UNION ALL
+  SELECT i.simulacao_id, i.idade + 1
+    FROM idades i JOIN limite l ON l.simulacao_id = i.simulacao_id
+   WHERE i.idade < l.idade
+),
+-- Dois agregados parciais com a mesma chave: o dos matriculados, que e uma
+-- varredura so de `aluno_periodo`, e o de quem ja concluiu, que so alimenta o
+-- progresso e e pequeno. A segunda etapa os soma.
+parciais AS (
+  SELECT m.braco, m.seed, base.simulacao_id,
+         base.periodo - a.ingresso + 1          AS periodo_local,
+         {faixa}                                AS faixa,
+         COUNT(*)                               AS alunos,
+         0                                      AS concluidos,
+         SUM(base.satisfacao)                   AS soma,
+         SUM(base.satisfacao * base.satisfacao) AS soma_quadrados,
+         SUM(base.aproveitamento)               AS soma_aproveitamento,
+         COUNT(base.aproveitamento)             AS com_aproveitamento,
+         SUM(base.progresso)                    AS soma_progresso,
+         SUM(base.rodada_media * base.vagas)    AS rodadas_peso,
+         SUM(CASE WHEN base.rodada_media IS NOT NULL THEN base.vagas ELSE 0 END)
+                                                AS vagas_peso
+    FROM aluno_periodo base
+    JOIN simulacao_valida m ON m.id = base.simulacao_id
+    JOIN aluno a ON a.simulacao_id = base.simulacao_id AND a.aluno = base.aluno
          {juncao}
    GROUP BY m.braco, m.seed, periodo_local, faixa
+  UNION ALL
+  SELECT m.braco, m.seed, base.simulacao_id,
+         i.idade  AS periodo_local,
+         {faixa}  AS faixa,
+         0        AS alunos,
+         COUNT(*) AS concluidos,
+         NULL     AS soma,
+         NULL     AS soma_quadrados,
+         NULL     AS soma_aproveitamento,
+         0        AS com_aproveitamento,
+         COUNT(*) AS soma_progresso,
+         NULL     AS rodadas_peso,
+         0        AS vagas_peso
+    FROM concluintes base
+    JOIN simulacao_valida m ON m.id = base.simulacao_id
+    JOIN idades i
+      ON i.simulacao_id = base.simulacao_id AND i.idade > base.idade_da_conclusao
+         {juncao}
+   GROUP BY m.braco, m.seed, periodo_local, faixa
+),
+medidas AS (
+  SELECT braco, seed, simulacao_id, periodo_local, faixa,
+         SUM(alunos)                     AS alunos,
+         SUM(alunos) + SUM(concluidos)   AS medidos,
+         SUM(soma)                    AS soma,
+         SUM(soma_quadrados)          AS soma_quadrados,
+         SUM(soma) / SUM(alunos)      AS satisfacao,
+         SUM(soma_aproveitamento) / SUM(com_aproveitamento) AS aproveitamento,
+         SUM(soma_progresso) / (SUM(alunos) + SUM(concluidos)) AS progresso,
+         SUM(rodadas_peso)            AS rodadas_peso,
+         SUM(vagas_peso)              AS vagas_peso
+    FROM parciais
+   GROUP BY braco, seed, simulacao_id, periodo_local, faixa
 ),
 coorte AS (
   SELECT simulacao_id, COUNT(*) AS tamanho FROM aluno
@@ -273,8 +346,8 @@ _DEMANDAS_CTE = """demandas AS (
 """
 
 _DEMANDAS_JOIN = """JOIN demandas
-           ON demandas.simulacao_id = ap.simulacao_id
-          AND demandas.aluno = ap.aluno"""
+           ON demandas.simulacao_id = base.simulacao_id
+          AND demandas.aluno = base.aluno"""
 
 _CURVE = """
 WITH alunos AS (
@@ -375,10 +448,15 @@ def _measures(row: sqlite3.Row) -> dict[str, float | None]:
     """As grandezas de um grupo num período de uma seed."""
     return {
         "students": float(row["alunos"]),
+        "measured": float(row["medidos"]),
         "satisfaction": row["satisfacao"],
         "attendance": row["aproveitamento"],
         "progress": row["progresso"],
-        "fairness": _jain(row["soma"], row["soma_quadrados"], row["alunos"]),
+        "fairness": (
+            _jain(row["soma"], row["soma_quadrados"], row["alunos"])
+            if row["alunos"]
+            else None
+        ),
         "mean_round": (
             row["rodadas_peso"] / row["vagas_peso"] if row["vagas_peso"] else None
         ),

@@ -368,7 +368,6 @@ def run_period(
                     ordinal=ordinal,
                     cohort=len(newcomers),
                     classes=draws.classes[discipline],
-                    offset=draws.entry_offsets.get(discipline, 0),
                 )
                 for discipline in draws.entry_courses
             ],

@@ -564,7 +564,11 @@ O aluno é \textbf{jubilado} quando não consegue concluir o curso antes do temp
     \quad \forall a \in A^{(t)}
 \end{equation}
 
-O subconjunto dos alunos que já concluíram o curso é denotado por $A_\text{fim}^{(t)} \subseteq A \setminus A^{(t)}$, e não inclui os jubilados.
+O subconjunto dos alunos que já concluíram o curso é denotado por $A_\text{fim}^{(t)} \subseteq A \setminus A^{(t)}$, e não inclui os jubilados. A conclusão é definitiva, de modo que quem concluiu num período permanece no subconjunto em todos os seguintes:
+\begin{equation}
+    a \in A_\text{fim}^{(t)} \implies a \in A_\text{fim}^{(t + 1)}
+    \quad \forall t \in \mathbb{N}^*_{< |T|}
+\end{equation}
 
 \subsubsection{Fases da simulação}
 
@@ -805,24 +809,50 @@ Como $\pi_x^{(r)} \geq 1$, o consumo de cada vaga garantida é de exatamente um 
 
 \subsubsection{Horários}
 
+O número de horários existentes é parâmetro do cenário, e precisa superar o maior número de turmas ofertadas por uma disciplina:
+\begin{equation} \label{eq:piso-de-horarios}
+    |Q| > \max_{M_1 \in M} |M_1|
+\end{equation}
+
+O piso decorre da Equação \ref{disciplina-horario-define-turma}, que obriga as turmas de uma mesma disciplina a ocupar horários distintos entre si. Na igualdade, a disciplina de maior oferta ocuparia todos os horários existentes, e duas disciplinas assim ofertadas seriam indistinguíveis quanto ao horário, o que a Equação \ref{eq:horarios-distintos-no-nivel} proíbe.
+
 As turmas da grade são distribuídas igualmente entre os horários existentes:
-\begin{equation}
+\begin{equation} \label{eq:horarios-igualitarios}
     \left||Q_1| - |Q_2|\right| \leq 1 \quad \forall Q_1, Q_2 \in Q
 \end{equation}
 
-Para todos os níveis da grade obrigatória, há ao menos uma combinação de turmas de disciplinas distintas sem choque de horários; ou seja, a distribuição de horários nunca impede, por si somente, que um estudante curse todas as disciplinas de um nível no mesmo período.
+Denota-se por $M^{[k]} \subseteq M_\text{obg}$ o conjunto das disciplinas obrigatórias de um mesmo nível $k$:
 \begin{equation}
-    \exists x \in X : \left(\nexists y \in Y : \left(\exists Q_1 \in Q : \{x, y\} \subseteq Q_1 \right)\right)
-    \quad \forall X, Y \in M_\text{obg} : \mathrm{niv}(X) = \mathrm{niv}(Y)
+    M^{[k]} = \{X \in M_\text{obg} \mid \mathrm{niv}(X) = k\}
 \end{equation}
 
-A carga horária máxima também não impede, por si somente, que um estudante curse todas as disciplinas de um nível no mesmo período.
+Para todo nível da grade obrigatória, existe uma escolha de exatamente uma turma por disciplina em que nenhum par de turmas escolhidas divide horário; ou seja, a distribuição de horários nunca impede, por si somente, que um estudante curse todas as disciplinas de um nível no mesmo período:
+\begin{equation} \label{eq:nivel-sem-choque}
+    \exists S \subseteq B :
+    \left(|S \cap X| = 1 \quad \forall X \in M^{[k]}\right)
+    \land
+    \left(|S \cap Q_1| \leq 1 \quad \forall Q_1 \in Q\right)
+    \quad \forall k \in \mathbb{N}^*
+\end{equation}
+
+Denotando por $\mathrm{hor}: M \xrightarrow{} \mathcal{P}(Q)$ o conjunto dos horários em que uma disciplina oferta turma, duas disciplinas de um mesmo nível nunca ocupam o mesmo conjunto de horários:
 \begin{equation}
-    \sum_{X \in M : \mathrm{niv}(X) = k} w_X \leq W_a
+    \mathrm{hor}(X) = \{Q_1 \in Q \mid X \cap Q_1 \neq \emptyset\} \quad \forall X \in M
+\end{equation}
+\begin{equation} \label{eq:horarios-distintos-no-nivel}
+    \mathrm{hor}(X) \neq \mathrm{hor}(Y)
+    \quad \forall k \in \mathbb{N}^*, \forall X, Y \in M^{[k]} : X \neq Y
+\end{equation}
+
+Esta última restrição protege a independência entre os dois atributos que descrevem uma turma. Sem ela, duas disciplinas do mesmo nível tornam-se intercambiáveis quanto ao horário: o aluno que aprecia um horário encontra as duas ofertadas nele, e o horário que o desagrada o desagrada nas duas. Como o horário é o único atributo que distingue turmas irmãs, conforme a Equação \ref{disciplina-horario-define-turma}, o eixo de horário deixaria de ser independente e passaria a funcionar como um rótulo da disciplina. O caso extremo ocorre quando o número de horários e o número de turmas por disciplina compartilham divisores, pois então o nível se parte em blocos de disciplinas que só se encontram dentro do próprio bloco.
+
+A carga horária máxima também não impede, por si somente, que um estudante curse todas as disciplinas de um nível no mesmo período:
+\begin{equation}
+    \sum_{X \in M^{[k]}} w_X \leq W_a
     \quad \forall a \in A, \forall k \in \mathbb{N^*}
 \end{equation}
 
-Estas restrições existem para garantir que as regras da universidade não acabem impedindo o estudante de percorrer o "caminho ideal", que consiste em cursar todas as obrigatórias de um nível por período letivo.
+Estas restrições existem para garantir que as regras da universidade não acabem impedindo o estudante de percorrer o "caminho ideal", que consiste em cursar todas as obrigatórias de um nível por período letivo. O cenário cujo número de horários viole qualquer uma delas é recusado na configuração.
 
 \section{Simulação do comportamento dos estudantes}
 
@@ -1043,7 +1073,7 @@ Para a avaliação dos resultados obtidos das simulações, será analisado como
     A_\text{obs}^{(t)} = A_\text{obs} \cap A^{(t)}
 \end{equation}
 
-Para toda grandeza definida por estudante, $f_a^{(t)}$, denota-se por $\bar{f}^{(t)}$ a sua média sobre esse subconjunto. A fórmula é a mesma em todas, e por isso não se repete em cada uma delas:
+Para toda grandeza definida por estudante, $f_a^{(t)}$, denota-se por $\bar{f}^{(t)}$ a sua média sobre esse subconjunto. A fórmula é a mesma em todas, com a única exceção do progresso, definido na Seção \ref{sec:progresso}, e por isso não se repete em cada uma delas:
 \begin{equation}
     \bar{f}^{(t)} =
     \frac{1}{\left| A_\text{obs}^{(t)} \right|} \cdot
@@ -1051,6 +1081,8 @@ Para toda grandeza definida por estudante, $f_a^{(t)}$, denota-se por $\bar{f}^{
 \end{equation}
 
 Caso o subconjunto esteja vazio, nenhuma métrica é publicada para o período, e a média não chega a ser calculada.
+
+O eixo das séries é a \textbf{idade} do aluno, $g_a^{(t)}$, e não o período letivo, de modo que as coortes observadas se empilham e o efeito cumulativo fica visível. O corte transversal por período letivo mistura idades e não o exibe.
 
 \subsubsection{Satisfação}
  
@@ -1085,7 +1117,7 @@ Por exemplo, se metade das vagas saem na primeira rodada e outra metade na segun
 
 \textbf{[TO-DO: Rever se o nome eficiência é realmente adequado aqui]}
 
-\subsubsection{Progresso}
+\subsubsection{Progresso} \label{sec:progresso}
 
 Determina-se o \textbf{progresso}, $\rho_a^{(t)} \in [0, 1]$, como a fração da exigência do curso que o estudante já cumpriu. As duas parcelas do numerador contam de formas distintas, pois a conclusão as exige de formas distintas: a carga obrigatória aprovada entra integralmente, ao passo que a optativa entra limitada superiormente pela exigência $W_\text{opt}$:
 \begin{equation}
@@ -1103,13 +1135,24 @@ Determina-se o \textbf{progresso}, $\rho_a^{(t)} \in [0, 1]$, como a fração da
 
 Com esse recorte, $\rho_a^{(t)} = 1$ equivale à conclusão do curso: a primeira parcela só atinge $W_\text{obg}$ quando nenhuma obrigatória ficou para trás, e a segunda só atinge $W_\text{opt}$ quando a exigência optativa foi cumprida, que são exatamente as duas condições da equação \eqref{eq:conclusao}. Aprovar optativas além da exigência, portanto, não aumenta o progresso, do mesmo modo que não antecipa a formatura.
 
-O progresso mede quanto falta do curso inteiro, e não o ritmo com que o estudante avança: o calouro bem-sucedido pontua baixo por definição. A média carrega viés de sobrevivência, visto que o estudante deixa de ser medido no período seguinte ao da conclusão. Lê-se, portanto, ao lado da fração de concluintes de cada coorte, e não isoladamente.
+O progresso mede quanto falta do curso inteiro, e não o ritmo com que o estudante avança: o calouro bem-sucedido pontua baixo por definição.
 
-\textbf{[TO-DO: Avaliar se faz sentido incluir os formandos e jubilados especificamente na métrica de progresso]}
+A média do progresso é a única que não corre apenas sobre $A_\text{obs}^{(t)}$. Restringi-la aos matriculados carregaria viés de sobrevivência, visto que quem conclui o curso é precisamente quem alcançou $\rho_a^{(t)} = 1$, e sairia da medição no período seguinte. Mede-se, por consequência, sobre os observados matriculados e sobre os observados que já concluíram, cujo progresso é $1$ por construção:
+\begin{equation}
+    \bar{\rho}^{(t)} = \frac{
+        \sum_{a \in A_\text{obs}^{(t)}} \rho_a^{(t)}
+        + \left| A_\text{obs} \cap A_\text{fim}^{(t)} \right|
+    }{
+        \left| A_\text{obs}^{(t)} \right|
+        + \left| A_\text{obs} \cap A_\text{fim}^{(t)} \right|
+    }
+\end{equation}
+
+O jubilado fica de fora, e isso não altera a série. O jubilamento se dá em $g_a = j$, de modo que todo aluno observado está matriculado ou concluinte em cada uma das $j$ idades medidas, e por consequência entra uma única vez em cada ponto do eixo. O denominador da série é por isso constante ao longo dela e igual a $|A_\text{obs}|$ nos dois mecanismos, ainda que o de um período isolado varie com o ingresso e a saída das coortes. Lê-se ao lado da fração de concluintes de cada coorte, e não isoladamente, visto que o progresso é uma soma e a conclusão é uma conjunção.
 
 \subsubsection{Equidade}
 
-A equidade (\textit{fairness}), denotada por $\phi^{(t)} \in \{0\} \cup [\frac{1}{|A_\text{obs}^{(t)}|}, 1]$, por sua vez, mede a proximidade entre as satisfações dos estudantes, por meio do Índice de Equidade de Jain, no qual o limite inferior, $\frac{1}{|A_\text{obs}^{(t)}|}$, indica um cenário onde um único agente concentra todos os bens alocados, e o limite superior, $1$, indica um cenário onde todos os agentes obtêm exatamente a mesma satisfação da alocação dos bens \cite{jain1984quantitative}. Não é uma média, mas é medida sobre o mesmo subconjunto:
+A \textbf{equidade} (\textit{fairness}), denotada por $\phi^{(t)} \in \{0\} \cup [\frac{1}{|A_\text{obs}^{(t)}|}, 1]$, por sua vez, mede a proximidade entre as satisfações dos estudantes, por meio do Índice de Equidade de Jain, no qual o limite inferior, $\frac{1}{|A_\text{obs}^{(t)}|}$, indica um cenário onde um único agente concentra todos os bens alocados, e o limite superior, $1$, indica um cenário onde todos os agentes obtêm exatamente a mesma satisfação da alocação dos bens \cite{jain1984quantitative}. Não é uma média, mas é medida sobre o mesmo subconjunto:
 \begin{equation}
     \phi^{(t)} = \frac{
         \left( \sum_{a \in A_\text{obs}^{(t)}} \psi_a^{(t)} \right)^2
@@ -1127,17 +1170,49 @@ Além das séries por período, os resultados são lidos por \textbf{dispersões
 
 Para o recorte das séries por período, a população é dividida em \textbf{faixas} sobre essas mesmas duas grandezas, com os pontos de corte declarados no cenário. O CR é lido no valor corrente, que é o que a série acompanha. A utilidade de reserva é lida na média dos períodos do estudante, a mesma grandeza de vida inteira que vai à dispersão, porque ela flutua de um período para o outro e cortá-la no valor corrente faria o estudante trocar de faixa ao longo da série, de modo que a faixa deixaria de designar um conjunto de pessoas. O corte é teórico, e não amostral: as fronteiras são as mesmas em toda execução, de modo que a média sobre múltiplas sementes soma faixas que designam o mesmo recorte. Cortar nos quantis amostrais produziria faixas equilibradas dentro de cada simulação, porém fronteiras distintas a cada semente.
 
+\subsection{Desenho da comparação}
+
+A comparação entre os dois mecanismos emprega \textbf{números aleatórios comuns}: cada semente fixa toda a aleatoriedade na inicialização, e a mesma semente alimenta os dois mecanismos, de modo que população, matriz de interesses, aptidões e sorteios de nota sejam idênticos de um lado e do outro, e apenas o miolo da rodada de alocação difira.
+
+Disso decorrem duas consequências que organizam a leitura dos resultados. A primeira é que a unidade de réplica é a \textbf{semente}, e não o estudante: $n$ sementes produzem $n$ observações independentes, ao passo que os registros de aluno-período de uma mesma semente não são independentes entre si, visto que disputam as mesmas vagas, e tratá-los como réplicas inflaria artificialmente qualquer teste. A segunda é que a grandeza de interesse é a \textbf{diferença pareada} por semente, e não a média de cada mecanismo isoladamente, dado que a subtração cancela a dificuldade própria do universo sorteado.
+
+Denota-se por $f^{[\text{lei}](s)}$ o valor de uma grandeza agregada sobre a fase de observação da semente $s$ sob o leilão por créditos, e por $f^{[\text{CR}](s)}$ o seu valor sob a linha de base. A diferença pareada da semente, $d^{(s)}$, é a subtração entre os dois:
+\begin{equation}
+    d^{(s)} = f^{[\text{lei}](s)} - f^{[\text{CR}](s)}
+\end{equation}
+
+A média dessa diferença sobre as $n$ sementes da bateria é denotada por $\bar{d}$. Cabe notar que a barra, aqui, denota média sobre as \emph{sementes}, e não sobre os alunos observados como em $\bar{\psi}^{(t)}$:
+\begin{equation}
+    \bar{d} = \frac{1}{n} \cdot \sum_{s = 1}^{n} d^{(s)}
+\end{equation}
+
+\subsection{Intervalo de confiança e erro de Monte Carlo}
+
+O \textbf{erro padrão de Monte Carlo}, denotado por $\mathrm{EPMC}$, mede quanto da estimativa é consequência de se ter sorteado $n$ universos em vez de infinitos. Dá-se pelo desvio padrão amostral das diferenças pareadas dividido pela raiz do número de sementes:
+\begin{equation}
+    \mathrm{EPMC} = \frac{\sigma_d}{\sqrt{n}}
+    \quad \text{, onde} \quad
+    \sigma_d = \sqrt{\frac{1}{n - 1} \cdot \sum_{s = 1}^{n} \left( d^{(s)} - \bar{d} \right)^2}
+\end{equation}
+
+O intervalo de confiança de 95\% da diferença pareada decorre dele pela aproximação normal:
+\begin{equation}
+    \mathrm{IC}_{95\%} = \left[\, \bar{d} - 1{,}96 \cdot \mathrm{EPMC}, \;\; \bar{d} + 1{,}96 \cdot \mathrm{EPMC} \,\right]
+\end{equation}
+
+O $\mathrm{EPMC}$ é lido relativamente ao efeito que acompanha, visto que o que ele informa é qual fração da diferença medida ainda é ruído de amostragem; é essa razão, e não o valor absoluto, que diz se $n$ sementes bastam para sustentar a afirmação. Reporta-se ao lado dela a contagem de sementes em que o sinal da diferença se repete, que é a evidência comprada pelo pareamento e que não depende de suposição distributiva alguma.
+
+Vale observar que, num estudo de simulação, o $p$-valor responde a uma pergunta mais modesta do que num estudo empírico. A hipótese nula de que dois algoritmos distintos produzem a mesma esperança é falsa por construção, e com sementes suficientes qualquer diferença não nula se torna significante. Por esta razão, o relato dos resultados lidera pela magnitude do efeito e pela sua precisão, e não pelo teste.
+
 \chapter{Resultados e discussão}
 
-Os resultados abaixo saem de uma única bateria, executada em 27 de novembro de 2026, na qual o mesmo cenário foi simulado nos dois mecanismos sob sementes idênticas. As grandezas reportadas são as definidas no capítulo anterior, e o eixo das séries é sempre a \textbf{idade} do aluno, $g_a^{(t)} = 1 + t - G_a$, de modo que as coortes observadas se empilham e o efeito cumulativo fica visível.
+Os resultados abaixo saem de uma única bateria, executada em 27 de novembro de 2026, na qual o mesmo cenário foi simulado nos dois mecanismos sob sementes idênticas. As grandezas reportadas e o procedimento de comparação são os definidos no capítulo anterior.
 
 \section{Configurações da simulação}
 
 \subsection{Desenho do experimento}
 
-A Tabela \ref{tab:desenho} reúne os parâmetros do experimento. Cada semente fixa toda a aleatoriedade na inicialização, e a mesma semente alimenta os dois mecanismos: população, matriz de interesses, aptidões e sorteios de nota são idênticos de um lado e do outro, e só o miolo da rodada de alocação difere. Esse é o procedimento de \textit{números aleatórios comuns}, e ele tem duas consequências que organizam toda a leitura seguinte.
-
-A primeira é que a unidade de réplica é a \textbf{semente}, e não o estudante. As 50 sementes produzem 50 observações independentes; os milhões de registros de aluno-período dentro de uma semente não são independentes entre si, porque disputam as mesmas vagas, e tratá-los como réplicas inflaria artificialmente qualquer teste. A segunda é que a grandeza de interesse é a \textbf{diferença pareada} por semente, e não a média de cada mecanismo isoladamente: ao subtrair, a dificuldade própria daquele universo sorteado se cancela.
+A Tabela \ref{tab:desenho} reúne os parâmetros do experimento.
 
 \begin{table}[htbp]
 \centering
@@ -1163,7 +1238,7 @@ Duração total da bateria & 22,5 h \\
 
 \subsection{Grade de disciplinas}
 
-A grade é um funil deliberado: a oferta encolhe nível a nível, de modo que o gargalo não venha de dificuldade de disciplina nem de turno, mas do estreitamento da oferta ao longo do curso.
+A grade é um funil: a oferta encolhe nível a nível, e o gargalo do cenário vem desse estreitamento.
 
 \begin{table}[htbp]
 \centering
@@ -1233,7 +1308,7 @@ Disponibilidade ($\sigma$ em horas) & 3,0 & 0,15 \\
 
 \section{Verificação da hipótese}
 
-A Tabela \ref{tab:veredito} resume o experimento. Denota-se por $d^{(s)}$ a diferença, na semente $s$, entre o valor de uma grandeza sob o leilão por créditos e o seu valor sob a linha de base, e por $\bar{d}$ a média dessa diferença sobre as sementes. Cabe notar que a barra, aqui, denota média sobre as \emph{sementes}, e não sobre os alunos observados como em $\bar{\psi}^{(t)}$. Para cada grandeza a tabela traz a média de cada mecanismo, $\bar{d}$, o intervalo de confiança de 95\% dessa diferença, o erro padrão de Monte Carlo e em quantas das 50 sementes o leilão superou a linha de base.
+A Tabela \ref{tab:veredito} resume o experimento. Para cada grandeza, traz a média de cada mecanismo, a diferença pareada $\bar{d}$, o seu intervalo de confiança de 95\%, o erro padrão de Monte Carlo e em quantas das 50 sementes o leilão superou a linha de base.
 
 \begin{table}[htbp]
 \centering
@@ -1247,7 +1322,7 @@ Grandeza & CR & Leilão & $\bar{d}$ & IC 95\% de $\bar{d}$ & MCSE & Sementes \\
 \midrule
 Satisfação $\bar{\psi}$ & $0{,}2830$ & $0{,}3337$ & $0{,}0507$ & $[0{,}0501;\,0{,}0513]$ & $0{,}00029$ & 50/50 \\
 Aproveitamento $\bar{\theta}$ & $0{,}9229$ & $0{,}9664$ & $0{,}0435$ & $[0{,}0432;\,0{,}0439]$ & $0{,}00016$ & 50/50 \\
-Progresso $\bar{\rho}$ & $0{,}4679$ & $0{,}4839$ & $0{,}0160$ & $[0{,}0154;\,0{,}0167]$ & $0{,}00030$ & 50/50 \\
+Progresso $\bar{\rho}$ & $0{,}4834$ & $0{,}4867$ & $0{,}0033$ & $[0{,}0027;\,0{,}0039]$ & $0{,}00031$ & 47/50 \\
 Equidade $\phi$ & $0{,}6439$ & $0{,}8224$ & $0{,}1785$ & $[0{,}1776;\,0{,}1794]$ & $0{,}00045$ & 50/50 \\
 Rodada média $\bar{r}$ & $1{,}0363$ & $1{,}1055$ & $0{,}0692$ & $[0{,}0684;\,0{,}0701]$ & $0{,}00042$ & 50/50 \\
 Taxa de conclusão & $0{,}0407$ & $0{,}0122$ & $-0{,}0285$ & $[-0{,}0288;\,-0{,}0282]$ & $0{,}00017$ & 0/50 \\
@@ -1255,11 +1330,9 @@ Taxa de conclusão & $0{,}0407$ & $0{,}0122$ & $-0{,}0285$ & $[-0{,}0288;\,-0{,}
 \end{tabular}
 \end{table}
 
-O primeiro ponto a registrar é de \textbf{confiabilidade}, e ele é o que autoriza ler o resto. O erro padrão de Monte Carlo mede quanto da estimativa é consequência de se ter sorteado 50 universos em vez de infinitos. Aqui ele fica entre 0,00016 e 0,00045, o que corresponde a algo entre 0,25\% e 1,9\% do efeito medido em cada grandeza. Em outras palavras, a imprecisão devida à amostragem é duas ordens de grandeza menor que a diferença que se quer afirmar. Pela mesma razão, o sinal da diferença é unânime: em todas as seis grandezas, as 50 sementes concordam, sem uma única exceção. Reduzir a bateria a três sementes já teria produzido estimativas a menos de 2\% das aqui reportadas, de modo que nenhuma das conclusões abaixo depende do tamanho da amostra.
+O erro padrão de Monte Carlo fica entre 0,00016 e 0,00045, de mesma ordem nas seis grandezas. Em cinco delas corresponde a algo entre 0,25\% e 0,61\% da diferença medida, e nelas as 50 sementes concordam quanto ao sinal. No progresso corresponde a 9,4\%, dado que a diferença é de apenas 0,0033, e três sementes discordam do sinal: é a única grandeza cuja conclusão depende do tamanho da bateria. Os $p$-valores pareados ficam todos abaixo de $10^{-44}$.
 
-Vale observar que, num estudo de simulação, o $p$-valor responde a uma pergunta mais modesta do que num estudo empírico. A hipótese nula de que dois algoritmos distintos produzem a mesma esperança é falsa por construção, e com sementes suficientes qualquer diferença não nula se torna significante. É por isso que o relato aqui lidera pela magnitude do efeito e pela sua precisão, e não pelo teste: os $p$-valores pareados ficam todos abaixo de $10^{-44}$, o que informa apenas que a bateria é grande, e não que o efeito importe.
-
-Quatro das cinco afirmações da hipótese se sustentam. A satisfação, o aproveitamento, o progresso e a equidade são todos superiores sob o leilão, com as 50 sementes de acordo. A afirmação sobre eficiência de alocação, medida pela rodada média, \textbf{não} se sustenta: o leilão precisa de mais rodadas, não menos. E surge um efeito adverso que a hipótese não previa, na taxa de conclusão do curso.
+Três das quatro afirmações da hipótese se sustentam. A satisfação, o aproveitamento e a equidade são superiores sob o leilão, com as 50 sementes de acordo. A afirmação sobre eficiência de alocação, medida pela rodada média, \textbf{não} se sustenta: o leilão precisa de mais rodadas, não menos. Fora da hipótese, o progresso é superior por 0,0033, com 47 sementes das 50, e surge um efeito adverso na taxa de conclusão do curso.
 
 \begin{figure}[htbp]
 \centering
@@ -1354,7 +1427,7 @@ A leitura é imediata. Sob a ordenação pelo CR, quem está no topo da fila sol
 
 A hipótese não previa este resultado e ele é desfavorável ao mecanismo proposto. A taxa de conclusão do curso cai de 0,0407 na linha de base para 0,0122 sob o leilão, com as 50 sementes de acordo em desfavor do leilão. O efeito é grande: a conclusão é reduzida a menos de um terço.
 
-O que o torna peculiar é que ele coexiste com progresso \textbf{superior}. A Figura \ref{fig:series} mostra o progresso do leilão ultrapassando o da linha de base a partir de $g_a = 11$ e terminando em 0,810 contra 0,694. O aluno do leilão acumula mais carga aprovada e ainda assim conclui menos. A razão é que progresso é uma soma e conclusão é uma conjunção: o leilão distribui a carga de modo mais uniforme entre as disciplinas que o aluno quer, enquanto a ordenação pelo CR concentra o deferimento num subconjunto que, para a minoria de alta prioridade, fecha todos os requisitos. Sob o leilão há mais alunos a um ou dois requisitos do fim; sob a linha de base há menos alunos perto do fim, mas os que chegam lá fecham.
+O que o torna peculiar é que ele coexiste com progresso \textbf{equivalente}. As curvas acompanham-se ao longo de toda a permanência, com a linha de base ligeiramente à frente até $g_a = 11$ e o leilão à frente a partir de $g_a = 12$, terminando em 0,820 contra 0,750. O aluno do leilão acumula tanta carga aprovada quanto o da linha de base, e um pouco mais ao fim da permanência, e ainda assim conclui muito menos. A razão é que progresso é uma soma e conclusão é uma conjunção: o leilão distribui a carga de modo mais uniforme entre as disciplinas que o aluno quer, enquanto a ordenação pelo CR concentra o deferimento num subconjunto que, para a minoria de alta prioridade, fecha todos os requisitos. A distribuição do progresso ao fim da permanência expõe o efeito: sob o leilão, 53,7\% da coorte observada termina entre 0,8 e 1, e apenas 4,4\% fica abaixo da metade do curso; na linha de base são 34,6\% e 21,9\%. A ordenação pelo CR polariza, levando mais gente ao fim e deixando mais gente muito atrás, ao passo que o leilão agrupa a coorte perto da conclusão sem fechá-la.
 
 Esse achado é o limite mais claro do experimento na forma como ele está montado, e merece a ressalva de que o tempo máximo de permanência de $j = 15$ períodos pode estar cortando conclusões que ocorreriam pouco depois. Não foi possível verificar essa hipótese dentro do horizonte simulado.
 
@@ -1390,6 +1463,18 @@ O volume de dados foi o segundo. Registrar uma linha por aluno-período e uma po
 
 O terceiro desafio é de interpretação e foi tratado na subseção de eficiência de alocação: a rodada média não é comensurável entre os dois mecanismos, porque uma rodada adicional designa eventos de natureza distinta em cada um. A grandeza foi mantida no relato, com a ressalva explícita, porque era uma das afirmações da hipótese e omiti-la seria selecionar resultado.
 
+\chapter{Conclusão}
+
+Este trabalho propôs, formalizou e avaliou comparativamente um mecanismo de leilão por créditos para a alocação de vagas em disciplinas universitárias, tomando a ordenação pelo Coeficiente de Rendimento como linha de base. A avaliação deu-se por simulação computacional multi-período de uma universidade sintética, na qual os dois mecanismos enfrentaram a mesma população, a mesma grade e os mesmos sorteios, de modo que as diferenças medidas sejam atribuíveis ao mecanismo.
+
+Os quatro objetivos específicos foram cumpridos. O problema de alocação e os dois mecanismos foram formalizados sobre a mesma tupla $P$, diferindo apenas no critério de decisão e no resolvedor. O ambiente de simulação foi construído e é reprodutível, visto que toda a aleatoriedade sai da semente na inicialização. As métricas de bem-estar, equidade, desperdício, eficiência e progressão curricular foram definidas sobre o subconjunto dos alunos observados, e o procedimento de comparação pareada por semente permitiu atribuir causalidade às diferenças. Por fim, os resultados foram comparados e discutidos, inclusive os desfavoráveis ao mecanismo proposto.
+
+Três das quatro afirmações da hipótese encontram sustentação nas evidências coletadas. O bem-estar, medido pela satisfação média, é superior sob o leilão em 0,051. A equidade é o resultado mais nítido da bateria, dado que a amplitude da satisfação entre as faixas de CR cai de 0,294 para 0,045 e o índice de Jain sobe 0,179. O desperdício diminui, visto que o aproveitamento sobe 0,044 e deixa de decrescer com o CR do estudante. A quarta afirmação, a de maior eficiência de alocação, não se sustenta: o leilão exige mais rodadas que a linha de base, e não menos, ainda que o excesso se concentre no início da vida acadêmica e inverta de sinal a partir de $g_a = 11$.
+
+Duas observações fora da hipótese merecem registro. O progresso curricular é marginalmente superior sob o leilão, por 0,0033, e é a única grandeza da bateria cuja conclusão depende do tamanho da amostra. A taxa de conclusão do curso, por sua vez, é inferior sob o leilão, e este é o resultado mais desfavorável ao mecanismo proposto: o leilão agrupa a coorte perto da integralização sem fechá-la, ao passo que a ordenação pelo CR polariza, levando mais gente ao fim e deixando mais gente muito atrás.
+
+O que as evidências autorizam afirmar é que o leilão por créditos é uma alternativa viável e computacionalmente tratável à ordenação pelo CR, com ganho substancial em bem-estar e em equidade e com um custo em integralização que uma adoção real precisaria acompanhar.
+
 \section{Implicações práticas}
 
 A primeira implicação é que o ganho do mecanismo proposto não vem de alocar melhor em um único período, e sim de corrigir o incentivo à solicitação especulativa. Em $g_a = 1$, em que a vaga é garantida e nenhum mecanismo decide nada, os dois mecanismos são indistinguíveis. A diferença se acumula período a período, à medida que o desperdício de um lado se converte em escassez para os demais.
@@ -1398,9 +1483,9 @@ A segunda é que o efeito sobre a equidade não exige sacrificar o estudante de 
 
 A terceira é uma advertência de implantação. O efeito adverso sobre a conclusão do curso e a deriva ao longo das coortes observadas indicam que o mecanismo interage com o calendário de integralização de maneira que uma adoção real precisaria acompanhar. Nenhum dos dois é razão para descartar a proposta, e ambos são razão para não tratá-la como melhoria uniforme.
 
-\section{Possíveis expansões do experimento}
+\section{Limitações e possíveis expansões}
 
-O modelo simulado é deliberadamente homogêneo em várias dimensões, e cada uma dessas simplificações é uma expansão natural.
+Os limites do experimento ficam declarados. O modelo simulado é deliberadamente homogêneo em várias dimensões, pressupõe o estudante sincero na repartição do orçamento, e o tempo máximo de permanência de $j = 15$ períodos pode estar cortando conclusões pouco posteriores a ele. Cada uma dessas simplificações delimita o alcance das conclusões acima e aponta uma expansão natural do trabalho.
 
 A primeira é a \textbf{dificuldade das disciplinas}. Hoje a probabilidade de aprovação é um parâmetro global, de modo que o CR mede realização e não capacidade, e o gargalo vem apenas do funil da oferta. Atribuir dificuldade própria a cada disciplina introduziria um segundo gargalo, acadêmico, e permitiria investigar se o leilão continua a compensar o estudante de baixo desempenho quando parte da sua dificuldade é mérito e não sorte.
 
@@ -1409,8 +1494,6 @@ A segunda é a \textbf{heterogeneidade de curso}. A universidade simulada tem um
 A terceira é a \textbf{incorporação de vieses ao lance}. Regras universitárias de priorização, como a proximidade da conclusão ou a condição de formando, poderiam ser emuladas por um termo somado ao lance em vez de por uma regra de desempate. Isso permitiria comparar o leilão puro com leilões regulados, e medir quanto de prioridade administrativa cabe no mecanismo antes que ele volte a se comportar como uma fila.
 
 A quarta, e a mais ambiciosa, é a \textbf{evolução de estratégias}. O simulador atual pressupõe que o estudante é sincero: ele reparte o orçamento segundo a própria utilidade, sem antecipar preços nem o comportamento dos demais. É uma hipótese forte, e os resultados de equidade e de aproveitamento dependem dela. Dotar o estudante de aprendizado entre períodos, de modo que ele ajuste o lance conforme os preços observados, permitiria verificar se a vantagem do mecanismo sobrevive a uma população estratégica ou se parte dela é consequência da sinceridade imposta.
-
-\chapter{Conclusão}
 
 % ----------------------------------------------------------
 % ELEMENTOS PÓS-TEXTUAIS

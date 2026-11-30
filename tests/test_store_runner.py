@@ -360,8 +360,67 @@ def test_the_demand_band_follows_the_student_lifetime_mean(tmp_path):
     for braco, grupos in serie["arms"].items():
         for grupo in grupos:
             for periodo, quartis in zip(grupo["x"], grupo["values"]["students"]):
-                assert quartis[1] == esperado[(braco, grupo["group"], periodo)]
+                # A faixa sobrevive ao último matriculado dela: o concluinte
+                # continua no progresso, e ali não há aluno a contar.
+                assert quartis[1] == esperado.get((braco, grupo["group"], periodo), 0)
     connection.close()
+
+
+def test_the_progress_also_measures_the_observed_who_graduated(ready):
+    """O progresso corre sobre os observados matriculados e sobre os observados
+    que já concluíram, que entram com 1. O jubilado fica de fora, e não muda
+    nada: ele sai na última idade medida.
+    """
+    import numpy as np
+
+    from leilao.store.views import band_series
+
+    connection, _, config, bank = ready
+    run_into_store(connection, config=config, bank=bank)
+
+    ativos: dict[tuple, list[float]] = {}
+    for linha in connection.execute(
+        "SELECT m.braco, m.seed, ap.periodo - a.ingresso + 1 AS idade, ap.progresso"
+        "  FROM aluno_periodo ap"
+        "  JOIN simulacao m ON m.id = ap.simulacao_id"
+        "  JOIN aluno a ON a.simulacao_id = ap.simulacao_id AND a.aluno = ap.aluno"
+    ):
+        ativos.setdefault(
+            (linha["braco"], linha["seed"], linha["idade"]), []
+        ).append(linha["progresso"])
+
+    concluintes: dict[tuple, list[int]] = {}
+    for linha in connection.execute(
+        "SELECT m.braco, m.seed, a.concluiu_em - a.ingresso + 1 AS idade"
+        "  FROM aluno a JOIN simulacao m ON m.id = a.simulacao_id"
+        " WHERE a.medido = 1 AND a.concluiu_em IS NOT NULL"
+    ):
+        concluintes.setdefault((linha["braco"], linha["seed"]), []).append(
+            linha["idade"]
+        )
+
+    fim = max(idade for _, _, idade in ativos)
+    assert any(
+        idade < fim for idades in concluintes.values() for idade in idades
+    ), "ninguém concluiu antes do fim, e aí a regra não se exerce"
+
+    serie = band_series(connection)
+    for braco, grupos in serie["arms"].items():
+        (grupo,) = grupos
+        for idade, quartis in zip(grupo["x"], grupo["values"]["progress"]):
+            por_seed = []
+            for seed in (1, 2):
+                formados = [
+                    1.0
+                    for quando in concluintes.get((braco, seed), ())
+                    if quando < idade
+                ]
+                presentes = ativos[(braco, seed, idade)]
+                assert len(presentes) + len(formados) == config.students_per_period
+                por_seed.append(float(np.mean(presentes + formados)))
+            assert quartis[1] == pytest.approx(
+                round(float(np.percentile(por_seed, 50)), 4)
+            )
 
 
 def test_the_indexes_and_the_histories_come_from_the_bank(ready):

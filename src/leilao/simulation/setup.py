@@ -36,7 +36,6 @@ class Draws:
     exclusions: tuple[frozenset[str], ...]
     curriculum: dict[str, int]
     entry_courses: list[str]
-    entry_offsets: dict[str, int]
     required: set[str]
     elective_hours_by_discipline: dict[str, int]
     hours_to_graduate: int
@@ -83,7 +82,6 @@ def prepare(config: SimulationConfig) -> Draws:
         exclusions=config.exclusion_cliques(),
         curriculum=config.curriculum_periods(),
         entry_courses=config.entry_disciplines(),
-        entry_offsets=config.entry_offsets() or {},
         required=config.required_disciplines(),
         elective_hours_by_discipline=config.elective_hours_by_discipline(),
         hours_to_graduate=config.hours_to_graduate(),

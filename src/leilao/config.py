@@ -11,11 +11,12 @@ from .equations import (
     grade_mean,
     availability_shape,
     class_schedules,
+    clashing_entry_block,
+    coincident_schedule_sets,
     curriculum_periods,
     eligible_set,
     has_clash_free_combination,
     inverse_edges,
-    rotated_index,
     schedule_cliques,
     schedule_names,
     transitive_closure,
@@ -259,11 +260,11 @@ class SimulationConfig:
         if self.slots < 1:
             raise ValueError("é preciso ao menos um horário")
         maior_turma = max(d.classes for d in self.disciplines)
-        if self.slots < maior_turma:
+        if self.slots <= maior_turma:
             raise ValueError(
-                f"são precisos ao menos {maior_turma} horários: é o maior número de "
-                "turmas entre as disciplinas, e com menos duas turmas da mesma "
-                "disciplina cairiam no mesmo horário"
+                f"são precisos mais de {maior_turma} horários: é o maior número de "
+                "turmas entre as disciplinas, e na igualdade essa disciplina ocuparia "
+                "todos os horários, o que torna duas delas indistinguíveis"
             )
         if self.interest_sigma <= 0:
             raise ValueError("desvio do interesse (sigma) deve ser > 0")
@@ -352,6 +353,16 @@ class SimulationConfig:
                     "de turmas sem choque de horário: a distribuição da grade, "
                     "sozinha, já impediria cursar o nível num período"
                 )
+            coincidentes = coincident_schedule_sets(
+                disciplines=names, classes=classes, schedule=schedule
+            )
+            if coincidentes:
+                grupo = ", ".join(coincidentes[0])
+                raise ValueError(
+                    f"com {self.slots} horários, as obrigatórias {grupo} do nível "
+                    f"{level} ofertam exatamente nos mesmos horários: o horário "
+                    "deixa de distinguir essas disciplinas e vira rótulo delas"
+                )
 
     def _check_graduation(self) -> None:
         if self.elective_hours < 0:
@@ -376,14 +387,17 @@ class SimulationConfig:
                 "contagens distintas implicariam uma coorte por disciplina"
             )
 
-        offsets = self.entry_offsets()
-        if offsets is None:
+        bloco = clashing_entry_block(
+            disciplines=entry,
+            classes=self.classes_by_discipline(),
+            schedule=self.schedule_by_class(),
+        )
+        if bloco is not None:
             raise ValueError(
-                "a matrícula garantida põe duas turmas no mesmo horário para o "
-                "mesmo ingressante, e giro nenhum do bloco de entrada desfaz o "
-                "choque: o pacote de entrada é entregue inteiro e não pode "
-                "chocar consigo mesmo — mude o número de turmas das disciplinas "
-                "de entrada ou o número de horários"
+                f"a matrícula garantida põe duas turmas no mesmo horário para o "
+                f"ingressante do bloco {bloco}: o pacote de entrada é entregue "
+                "inteiro e não pode chocar consigo mesmo — mude o número de "
+                "turmas das disciplinas de entrada ou o número de horários"
             )
 
         newcomers = self.students_per_entry_class
@@ -406,38 +420,6 @@ class SimulationConfig:
                 f"cabem na carga horária máxima (W_a = {self.max_hours}) — eq. (4); o "
                 "ingressante cursa todas elas de uma vez"
             )
-
-    def entry_offsets(self) -> dict[str, int] | None:
-        entry = self.entry_disciplines()
-        if not entry:
-            return None
-        classes = self.classes_by_discipline()
-        schedule = self.schedule_by_class()
-        blocks = max(len(classes[name]) for name in entry)
-
-        def clash_free(step: int) -> bool:
-            for block in range(blocks):
-                taken: set[str] = set()
-                for position, discipline in enumerate(entry):
-                    names = classes[discipline]
-                    index = rotated_index(
-                        block=min(block, len(names) - 1),
-                        offset=position * step,
-                        classes=len(names),
-                    )
-                    slot = schedule[names[index]]
-                    if slot in taken:
-                        return False
-                    taken.add(slot)
-            return True
-
-        for step in range(blocks):
-            if clash_free(step):
-                return {
-                    discipline: position * step
-                    for position, discipline in enumerate(entry)
-                }
-        return None
 
     def dismissal_period(self, entry_period: int) -> int | None:
         if self.max_residence is None:
