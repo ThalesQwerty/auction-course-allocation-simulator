@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   capacity,
   comparisonResult,
@@ -37,6 +37,39 @@ import type { ComparisonState } from "./types";
 /** De quanto em quanto se pergunta à API como vai o experimento */
 const POLL_MS = 5_000;
 
+/** A simulação em curso. Com um worker é uma só; com vários, a primeira delas */
+function simulationNow(state: ComparisonState): RunningSimulation | null {
+  const now = state.simulacoes.find((s) => s.estado === "rodando");
+  if (!now || !state.etapas_total) return null;
+  const ceiling = state.etapas_total / state.simulacoes.length;
+  return {
+    arm: now.braco,
+    seed: now.seed,
+    seeds: state.seeds,
+    share: ceiling ? Math.min(1, now.etapas / ceiling) : 0,
+  };
+}
+
+/** O andamento de um experimento, ou nulo quando não há o que acompanhar:
+ * rodando, na fila e pausado têm card; criado, concluído e falho não */
+function progressOf(state: ComparisonState): RunProgress | null {
+  const enfileirado = state.estado === "pendente" && state.fila_em !== null;
+  const acompanha =
+    state.estado === "rodando" || state.estado === "pausada" || enfileirado;
+  if (!acompanha) return null;
+  return {
+    name: state.nome,
+    done: state.concluidas + state.falhas + state.estouros,
+    total: state.simulacoes.length,
+    share: state.etapas_total ? state.etapas / state.etapas_total : null,
+    elapsedMs: state.duracao_ms ?? 0,
+    runningSince: state.trecho_em ? Date.parse(state.trecho_em) : null,
+    paused: state.estado === "pausada",
+    current: simulationNow(state),
+  };
+}
+
+
 export default function App() {
   const [choice, setChoice] = useState<PresetChoice>(initialChoice);
   const [saved, setSaved] = useState(loadSavedPresets);
@@ -45,12 +78,14 @@ export default function App() {
   const [opened, setOpened] = useState<ComparisonRun | null>(null);
   const [view, setView] = useState<View>({ kind: "config" });
   const [playground, setPlayground] = useState<PlaygroundDraft | null>(null);
+  const [name, setName] = useState("");
   const [runs, setRuns] = useState(20);
   const [workers, setWorkers] = useState(WORKERS_FALLBACK);
   const [maxWorkers, setMaxWorkers] = useState(WORKERS_FALLBACK);
   const [arms, setArms] = useState<string[]>(() => COMPARISON_ARMS.map((arm) => arm.key));
-  const [running, setRunning] = useState(false);
-   /** Como vai o experimento em curso: o que a API respondeu na última consulta */
+   /** Trava do envio: dois cliques seguidos criariam dois experimentos */
+  const creating = useRef(false);
+   /** Como vai o experimento **aberto**: o que a API respondeu na última consulta */
   const [progress, setProgress] = useState<RunProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -92,6 +127,29 @@ export default function App() {
     return () => clearInterval(pulso);
   }, [algoVivo]);
 
+  const openId = view.kind === "run" ? view.id : null;
+
+   /** Pergunta como vai um experimento e refaz o card. Uma falha espera o pulso */
+  async function syncProgress(id: string) {
+    try {
+      setProgress(progressOf(await comparisonState(id)));
+    } catch {
+      return;
+    }
+  }
+
+  // O andamento é do experimento **aberto**, não do que esta aba lançou: a fila
+  // é do servidor, e segue sem a tela.
+  useEffect(() => {
+    if (openId === null) {
+      setProgress(null);
+      return;
+    }
+    void syncProgress(openId);
+    const pulso = setInterval(() => void syncProgress(openId), POLL_MS);
+    return () => clearInterval(pulso);
+  }, [openId]);
+
   useEffect(() => {
     if (view.kind !== "run" || opened?.id === view.id) return;
     const name = view.id;
@@ -122,74 +180,24 @@ export default function App() {
     setMenuOpen(false);
   }
 
-   /** Roda o experimento e **abre o resultado na hora**: o card de andamento é
-    * que acompanha, e os gráficos se preenchem quando a fila esvazia */
+   /** Cria o experimento, põe na fila e abre a tela dele. **Não espera**: quem
+    * roda é o escalonador, e a tela só acompanha */
   async function handleRun() {
-    setRunning(true);
+    if (creating.current) return;
+    creating.current = true;
     setError(null);
     try {
       const { seed: _seed, ...scenario } = config;
       const request = { ...scenario, runs, arms, workers };
-      const criada = await createComparison(request);
-      await refreshHistory();
+      const criada = await createComparison(request, name.trim() || undefined);
       await runComparison(criada.nome);
-      setProgress({
-        name: criada.nome,
-        done: 0,
-        total: runs * arms.length,
-        share: 0,
-        startedAt: Date.now(),
-        current: null,
-      });
-      navigate({ kind: "run", id: criada.nome });
-      const pronta = await waitFor(criada.nome);
       await refreshHistory();
-      if (pronta.falhas && pronta.falhas === pronta.simulacoes.length) {
-        throw new Error(
-          `as ${pronta.falhas} simulações falharam: ${
-            pronta.simulacoes.find((s) => s.erro)?.erro ?? "sem detalhe"
-          }`
-        );
-      }
+      navigate({ kind: "run", id: criada.nome });
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setRunning(false);
-      setProgress(null);
+      creating.current = false;
     }
-  }
-
-   /** Acompanha até a fila esvaziar. O WAL deixa a API ler enquanto o laço grava */
-  async function waitFor(name: string) {
-    while (true) {
-      const state = await comparisonState(name);
-      setProgress((atual) => ({
-        name,
-        done: state.concluidas + state.falhas + state.estouros,
-        total: state.simulacoes.length,
-        share: state.etapas_total ? state.etapas / state.etapas_total : null,
-        startedAt: atual?.startedAt ?? Date.now(),
-        current: simulationNow(state),
-      }));
-      if (state.pendentes + state.rodando === 0) return state;
-      if (state.estado === "falhou") {
-        throw new Error(state.erro ?? "o experimento falhou");
-      }
-      await new Promise((wake) => setTimeout(wake, POLL_MS));
-    }
-  }
-
-   /** A simulação em curso. Com um worker é uma só; com vários, a primeira delas */
-  function simulationNow(state: ComparisonState): RunningSimulation | null {
-    const now = state.simulacoes.find((s) => s.estado === "rodando");
-    if (!now || !state.etapas_total) return null;
-    const ceiling = state.etapas_total / state.simulacoes.length;
-    return {
-      arm: now.braco,
-      seed: now.seed,
-      seeds: state.seeds,
-      share: ceiling ? Math.min(1, now.etapas / ceiling) : 0,
-    };
   }
 
    /** Pausa: termina a seed em voo nos dois braços. Não perde trabalho, não pergunta */
@@ -197,6 +205,19 @@ export default function App() {
     setError(null);
     try {
       await pauseComparison(id);
+      await syncProgress(id);
+      await refreshHistory();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+   /** Retomar é entrar na fila de novo: o que já fechou fica, e o laço refaz o resto */
+  async function handleResume(id: string) {
+    setError(null);
+    try {
+      await runComparison(id);
+      await syncProgress(id);
       await refreshHistory();
     } catch (e) {
       setError((e as Error).message);
@@ -214,6 +235,7 @@ export default function App() {
     setError(null);
     try {
       await interruptComparison(id);
+      await syncProgress(id);
       await refreshHistory();
     } catch (e) {
       setError((e as Error).message);
@@ -274,6 +296,7 @@ export default function App() {
   function reuseConfig(entry: HistoryEntry) {
     const { runs: count, arms: chosen, workers: quantos, ...scenario } = entry.config;
     setChoice((c) => editConfig(c, { ...c.config, ...scenario }));
+    setName(entry.label ?? "");
     setRuns(count);
     setArms(chosen ?? COMPARISON_ARMS.map((arm) => arm.key));
     setWorkers(quantos ?? maxWorkers);
@@ -312,6 +335,8 @@ export default function App() {
           <Config
             config={config}
             setConfig={(update) => setChoice((c) => editConfig(c, update(c.config)))}
+            name={name}
+            setName={setName}
             runs={runs}
             workers={workers}
             setWorkers={setWorkers}
@@ -319,8 +344,6 @@ export default function App() {
             setRuns={setRuns}
             arms={arms}
             setArms={setArms}
-            running={running}
-            progress={progress}
             onRun={handleRun}
             presetId={choice.presetId}
             hasCustom={choice.custom !== null}
@@ -365,6 +388,7 @@ export default function App() {
             progress={progress?.name === current.id ? progress : null}
             onReuseConfig={() => reuseConfig(current)}
             onPause={() => handlePause(current.id)}
+            onResume={() => handleResume(current.id)}
             onInterrupt={() => handleInterrupt(current.id)}
           />
         )}

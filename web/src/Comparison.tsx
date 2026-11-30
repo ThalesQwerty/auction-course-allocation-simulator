@@ -109,13 +109,15 @@ export function Comparison({
   progress,
   onReuseConfig,
   onPause,
+  onResume,
   onInterrupt,
 }: {
   run: ComparisonRun;
-   /** Preenchido só enquanto este experimento roda: é o card de andamento */
+   /** Preenchido enquanto este experimento roda, espera ou está pausado: é o card de andamento */
   progress: RunProgress | null;
   onReuseConfig: () => void;
   onPause: () => void;
+  onResume: () => void;
   onInterrupt: () => void;
 }) {
   const dark = usePrefersDark();
@@ -353,6 +355,7 @@ export function Comparison({
         <RunProgressCard
           progress={progress}
           onPause={onPause}
+          onResume={onResume}
           onInterrupt={onInterrupt}
         />
       )}

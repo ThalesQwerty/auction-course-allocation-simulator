@@ -10,7 +10,7 @@ export interface RunningSimulation {
   share: number;
 }
 
-/** O andamento do experimento em curso: as simulações fechadas, a fração de passos que o motor já deu e quando esta execução começou */
+/** O andamento do experimento em curso: as simulações fechadas, a fração de passos que o motor já deu e o relógio dele */
 export interface RunProgress {
    /** O nome do experimento que está rodando, para o card não aparecer sobre outra */
   name: string;
@@ -18,7 +18,11 @@ export interface RunProgress {
   total: number;
    /** Nulo nos experimentos criadas antes de a conta de passos existir */
   share: number | null;
-  startedAt: number;
+   /** O que já correu nos trechos **fechados**: é o relógio do servidor, e por isso sobrevive ao F5 */
+  elapsedMs: number;
+   /** Quando o trecho corrente abriu, ou nulo com o relógio parado */
+  runningSince: number | null;
+  paused: boolean;
   current: RunningSimulation | null;
 }
 
@@ -32,10 +36,12 @@ export function shareOf(progress: RunProgress): number {
 export function RunProgressCard({
   progress,
   onPause,
+  onResume,
   onInterrupt,
 }: {
   progress: RunProgress;
   onPause?: () => void;
+  onResume?: () => void;
   onInterrupt?: () => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
@@ -46,16 +52,21 @@ export function RunProgressCard({
 
   const current = progress.current;
   const share = current ? current.share : shareOf(progress);
-  const elapsed = Math.max(0, now - progress.startedAt);
+  const stretch = progress.runningSince
+    ? Math.max(0, now - progress.runningSince)
+    : 0;
+  const elapsed = progress.elapsedMs + stretch;
   const whole = shareOf(progress);
-  const left = whole > 0 ? elapsed / whole - elapsed : null;
+  const left = whole > 0 && !progress.paused ? elapsed / whole - elapsed : null;
 
   return (
     <div className="panel run-progress">
       <p className="progress-now">
         {current
           ? `Simulando ${armShort(current.arm)} (${current.seed}/${current.seeds})`
-          : "Na fila"}
+          : progress.paused
+            ? "Pausado"
+            : "Na fila"}
         <span>{Math.floor(share * 100)}%</span>
       </p>
       <div
@@ -74,20 +85,28 @@ export function RunProgressCard({
         <span>{formatSpan(elapsed)} percorridos</span>
         {left != null && <span>faltam ~{formatSpan(left)}</span>}
       </p>
-      {(onPause || onInterrupt) && (
-        <p className="progress-actions">
-          {onPause && (
-            <button type="button" className="ghost" onClick={onPause}>
-              Pausar
+      <p className="progress-actions">
+        {progress.paused ? (
+          onResume && (
+            <button type="button" className="ghost" onClick={onResume}>
+              Retomar
             </button>
-          )}
-          {onInterrupt && (
-            <button type="button" className="ghost" onClick={onInterrupt}>
-              Interromper
-            </button>
-          )}
-        </p>
-      )}
+          )
+        ) : (
+          <>
+            {onPause && (
+              <button type="button" className="ghost" onClick={onPause}>
+                Pausar
+              </button>
+            )}
+            {onInterrupt && (
+              <button type="button" className="ghost" onClick={onInterrupt}>
+                Interromper
+              </button>
+            )}
+          </>
+        )}
+      </p>
     </div>
   );
 }
