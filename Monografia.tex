@@ -400,8 +400,10 @@ O conjunto $R_c = \{c^{(1)}, c^{(2)}, c^{(3)}, \dots, c^{(|R|)}\}$ contém todos
 Em cada rodada, o preço do bem $x$, denotado por $\pi_x^{(r)}$, é uniforme para todos os agentes que o obtiveram:
 \begin{itemize}
     \item Se ainda restaram unidades do bem, o preço é $1$;
-    \item Caso contrário, usa-se o maior lance recusado, limitado pelo menor lance aceito.
+    \item Caso contrário, usa-se o maior lance recusado, limitado pelo menor lance aceito entre os não forçados.
 \end{itemize}
+
+Os lances forçados pelo sistema, reunidos em $F^{(r)} \subseteq A \times B$, ocupam a unidade mas não limitam o preço: não são declaração de disposição a pagar, e mantê-los no teto faria a garantia tabelar a turma. O mínimo sobre conjunto vazio é $+\infty$, de modo que o bem cuja oferta se esgotou apenas em lances forçados tem preço igual ao maior lance recusado.
 \begin{equation}
     \pi_{x}^{(r)} =
     \begin{cases}
@@ -411,7 +413,7 @@ Em cada rodada, o preço do bem $x$, denotado por $\pi_x^{(r)}$, é uniforme par
             1,
             \min\left(
                 \displaystyle\max_{a \in A} c_{a, x}^{(r)} \cdot \left(1 - z_{a, x}^{(r)}\right),
-                \displaystyle\min_{\substack{a \in A \\ z_{a, x}^{(r)} = 1}} c_{a, x}^{(r)}
+                \displaystyle\min_{\substack{a \in A \\ z_{a, x}^{(r)} = 1 \\ (a, x) \notin F^{(r)}}} c_{a, x}^{(r)}
             \right)
         \right),
             & \text{caso contrário}
@@ -659,12 +661,14 @@ Ao início de cada próximo período letivo, o orçamento restante do período a
 
 \textbf{[TO-DO: Talvez falar sobre a explosão de complexidade quando o máximo não existe ou é muito permissivo]}
 
-No primeiro período matriculado de cada aluno, seu orçamento inicial é $C_{\min}$:
-\begin{equation}
-C_a^{(t, 1)} = C_{\min}
+No primeiro período matriculado de cada aluno, o orçamento inicial cobre exatamente as suas vagas garantidas, uma por disciplina de entrada:
+\begin{equation} \label{eq:dotacao-de-ingresso}
+C_a^{(t, 1)} = \left| M_\text{cal} \right|
 \quad
 \forall a \in A_{\text{cal}}^{(t)}
 \end{equation}
+
+O intervalo $[C_{\min}, C_{\max}]$ limita a recorrência, não a dotação de ingresso.
 
 
 \subsection{Grade curricular}
@@ -790,16 +794,14 @@ Dentre as disciplinas obrigatórias, haverá as \textbf{disciplinas de entrada},
     \quad \forall a \in A_{\text{cal}}^{(t)}, \forall  X \in M_\text{cal}
 \end{equation}
 
-A vaga garantida é contabilizada na própria oferta da turma, $q_x$, e a única diferença em relação às demais é entrar na primeira rodada com $z^{(t, 1)}_{a, x} = 1$ fixado. Como o mecanismo não aloca itens não solicitados, o sistema lança em nome do calouro, em cada vaga garantida, a divisão inteira do seu orçamento inicial entre as disciplinas de entrada:
-\begin{equation}
-    c_{a, x}^{(t, 1)} = \left\lfloor \frac{C_{\min}}{\left| M_\text{cal} \right|} \right\rfloor
+A vaga garantida é contabilizada na própria oferta da turma, $q_x$, e a única diferença em relação às demais é entrar na primeira rodada com $z^{(t, 1)}_{a, x} = 1$ fixado. Como o mecanismo não aloca itens não solicitados, o sistema lança em nome do calouro um crédito em cada vaga garantida, e são estes os lances forçados $F^{(t, 1)}$:
+\begin{equation} \label{eq:lance-garantido}
+    c_{a, x}^{(t, 1)} = 1
     \quad \forall a \in A_{\text{cal}}^{(t)},
     \forall x \in B : z^{(t, 1)}_{a, x} = 1
 \end{equation}
 
-O resto da divisão permanece no saldo, e pode ser usado pelo calouro para solicitar outras disciplinas além das de entrada.
-
-\textbf{[TO-DO: Averiguar a afirmação acima, e ver se no sistema de CR os calouros também conseguem solicitar outras matérias]}
+Como $\pi_x^{(r)} \geq 1$, o consumo de cada vaga garantida é de exatamente um crédito e, por serem forçados, estes lances não formam preço. A dotação de ingresso da Equação \ref{eq:dotacao-de-ingresso} cobre o pacote e nada mais: o calouro não solicita outras disciplinas no seu primeiro período.
 
 \subsubsection{Horários}
 
@@ -1029,6 +1031,8 @@ Os calouros continuam recebendo vagas garantidas nas disciplinas de entrada, con
     \quad \forall a \in A_{\text{cal}}^{(t)},
     \forall x \in B : z^{(t, 1)}_{a, x} = 1
 \end{equation}
+
+Como no leilão, o calouro não solicita outras disciplinas no seu primeiro período. O período de ingresso é, portanto, idêntico nos dois mecanismos, e é por isso que o primeiro ponto de cada série é comum aos dois por construção.
 
 As demais características do modelo de simulação, como a grade curricular, e os valores de interesse, seletividade, disponibilidade, notas e afins, serão mantidas, para que as diferenças entre os resultados obtidos possam ser atribuídas causalmente às diferenças entre os mecanismos. Por esta mesma razão, para a geração de valores aleatórios, toda comparação entre os mecanismos usará as mesmas \textit{seeds} em ambas as simulações, tornando os valores sorteados iguais em ambos os modelos.
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ..config import SimulationConfig
-from ..equations import guaranteed_share
+from ..equations import GUARANTEED_BID
 from ..population import Student
 from .reports import GUARANTEED_ROUND
 
@@ -26,7 +26,6 @@ class PeriodState:
     bid_log: dict[str, dict[str, list[int]]] = field(default_factory=dict)
     bid_total: dict[str, int] = field(default_factory=dict)
     guaranteed: dict[str, list[str]] = field(default_factory=dict)
-    entry_bid: dict[str, int] = field(default_factory=dict)
     granted: dict[str, int] = field(default_factory=dict)
     price_sum: dict[str, int] = field(default_factory=dict)
     price_rounds: dict[str, int] = field(default_factory=dict)
@@ -49,7 +48,6 @@ class PeriodState:
             bid_log={s.id: {} for s in active},
             bid_total={s.id: 0 for s in active},
             guaranteed={s.id: [] for s in active},
-            entry_bid={s.id: 0 for s in active},
             granted=dict.fromkeys(names, 0),
             price_sum=dict.fromkeys(names, 0),
             price_rounds=dict.fromkeys(names, 0),
@@ -89,23 +87,15 @@ class PeriodState:
     ) -> None:
         """Matrícula garantida: o par entra na primeira rodada com z fixado em 1.
 
-        No leilão quem defere e cobra é a própria rodada, de modo que o calouro
-        paga o preço da turma; na linha de base, onde não há preço, a vaga é
-        colocada aqui mesmo.
+        No leilão quem defere e cobra é a própria rodada, e a dotação do período
+        de ingresso cobre exatamente o pacote; na linha de base, onde não há
+        preço, a vaga é colocada aqui mesmo.
         """
-        share = (
-            guaranteed_share(
-                budget=self.budget[student_id], entry_count=len(entry_courses)
-            )
-            if uses_credits
-            else 0
-        )
-        self.entry_bid[student_id] = share
         for name in entry_courses:
             self.guaranteed[student_id].append(name)
-            self.record_bid(student_id, name, 1, share if uses_credits else 1)
+            self.record_bid(student_id, name, 1, GUARANTEED_BID)
             if uses_credits:
-                self.bid_total[student_id] += share
+                self.bid_total[student_id] += GUARANTEED_BID
             else:
                 self.grant(student_id, name, round_number=GUARANTEED_ROUND, hours=hours)
                 self.granted[name] += 1
