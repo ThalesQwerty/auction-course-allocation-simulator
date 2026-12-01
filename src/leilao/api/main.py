@@ -172,6 +172,18 @@ def comparison_interrupt(name: str) -> dict:
     return _bank(comparisons.interrupt, name)
 
 
+@app.post("/experimentos/{name}/refazer", status_code=202)
+def comparison_retry(name: str, workers: int | None = None) -> dict:
+    """Devolve à fila o que falhou ou estourou e põe o experimento na fila."""
+    return _bank(comparisons.retry, name, workers=workers)
+
+
+@app.post("/experimentos/{name}/estender", status_code=202)
+def comparison_extend(name: str, seeds: int, workers: int | None = None) -> dict:
+    """Acrescenta seeds ao mesmo banco, a partir da última, e põe na fila."""
+    return _bank(comparisons.extend, name, seeds=seeds, workers=workers)
+
+
 @app.patch("/experimentos/{name}")
 def comparison_relabel(name: str, rotulo: str | None = None) -> dict:
     """Troca o rótulo. O arquivo continua sendo o endereço do experimento."""

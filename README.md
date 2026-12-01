@@ -132,13 +132,20 @@ não tem identidade e nada carrega o id dela.
   para. Não perde trabalho
 - `POST /experimentos/{nome}/interromper` — mata o processo agora e descarta a
   simulação em voo. A seed que já fechou do outro lado continua fechada
+- `POST /experimentos/{nome}/refazer?workers=` — devolve à fila o que falhou ou
+  estourou, apagando as linhas parciais, e enfileira
+- `POST /experimentos/{nome}/estender?seeds=&workers=` — acrescenta seeds ao
+  mesmo banco, continuando da última, e enfileira
 - `DELETE /experimentos/{nome}` — apaga o arquivo
 - `/playground` continua, e é a única rota fora dos experimentos
 
 Há **um escalonador só**, uma thread na API, e ele nunca lança a segunda
 experimento antes de o primeiro sair. A ordem mora em cada banco, na coluna
 `fila_em`, e não num índice central: o arquivo continua sendo o experimento.
-Enfileirada é estado derivado — `pendente` com `fila_em` preenchido.
+Enfileirada é estado derivado — `pendente` com `fila_em` preenchido. Quantas
+simulações correm em paralelo sai da coluna `workers` do banco, e `refazer` e
+`estender` a reescrevem: o número que coube numa máquina pode não caber na
+outra.
 
 **A tela só desenha.** Cada visualização é uma consulta que já devolve o
 resultado pronto, e não há transformação de dado no navegador:

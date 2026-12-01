@@ -98,6 +98,17 @@ h1 {
   margin-bottom: 0;
 }
 
+.page-head-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.page-head-actions input {
+  width: 6rem;
+}
+
 .page-head .note {
   margin-top: 4px;
   margin-bottom: 8px;
@@ -1855,6 +1866,11 @@ td.failed {
 .run-progress {
   display: grid;
   gap: 8px;
+}
+
+.progress-bar {
+  display: grid;
+  gap: 4px;
 }
 
 .progress-now {

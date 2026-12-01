@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { armShort } from "./types";
 
-/** A simulação que está rodando agora: qual é e quanto dela já passou */
+/** Uma simulação em voo: qual é, onde ela entra na fila e quanto dela já passou */
 export interface RunningSimulation {
   arm: string;
   seed: number;
-   /** Quantas seeds cada braço roda, que é o denominador do rótulo */
-  seeds: number;
+   /** O lugar dela na fila do trecho corrente, contado a partir de 1 */
+  position: number;
+   /** Quantas simulações o trecho corrente vai rodar, que é o denominador do rótulo */
+  queued: number;
   share: number;
 }
 
@@ -23,7 +25,8 @@ export interface RunProgress {
    /** Quando o trecho corrente abriu, ou nulo com o relógio parado */
   runningSince: number | null;
   paused: boolean;
-  current: RunningSimulation | null;
+   /** Uma por worker ocupado, vazia na fila e na pausa */
+  running: RunningSimulation[];
 }
 
 /** A fração do experimento: os passos, ou as simulações fechadas quando não há teto de passos */
@@ -32,7 +35,7 @@ export function shareOf(progress: RunProgress): number {
   return progress.total ? progress.done / progress.total : 0;
 }
 
-/** A barra é da simulação em curso; os tempos, do experimento inteiro */
+/** Uma barra por simulação em voo; os tempos, do experimento inteiro */
 export function RunProgressCard({
   progress,
   onPause,
@@ -50,8 +53,6 @@ export function RunProgressCard({
     return () => window.clearInterval(tick);
   }, []);
 
-  const current = progress.current;
-  const share = current ? current.share : shareOf(progress);
   const stretch = progress.runningSince
     ? Math.max(0, now - progress.runningSince)
     : 0;
@@ -59,25 +60,23 @@ export function RunProgressCard({
   const whole = shareOf(progress);
   const left = whole > 0 && !progress.paused ? elapsed / whole - elapsed : null;
 
+  const idle = progress.paused ? "Pausado" : "Na fila";
+
   return (
     <div className="panel run-progress">
-      <p className="progress-now">
-        {current
-          ? `Simulando ${armShort(current.arm)} (${current.seed}/${current.seeds})`
-          : progress.paused
-            ? "Pausado"
-            : "Na fila"}
-        <span>{Math.floor(share * 100)}%</span>
-      </p>
-      <div
-        className="progress-track"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.floor(share * 100)}
-      >
-        <div className="progress-fill" style={{ width: `${share * 100}%` }} />
-      </div>
+      {progress.running.length === 0 ? (
+        <Bar label={idle} share={shareOf(progress)} />
+      ) : (
+        progress.running.map((simulation) => (
+          <Bar
+            key={`${simulation.arm}-${simulation.seed}`}
+            label={`Simulando ${armShort(simulation.arm)}, seed ${
+              simulation.seed
+            } (${simulation.position}/${simulation.queued})`}
+            share={simulation.share}
+          />
+        ))
+      )}
       <p className="progress-line">
         <span>
           {progress.done} de {progress.total} simulações
@@ -107,6 +106,28 @@ export function RunProgressCard({
           </>
         )}
       </p>
+    </div>
+  );
+}
+
+/** O rótulo e a barra de uma linha do card */
+function Bar({ label, share }: { label: string; share: number }) {
+  const percent = Math.floor(share * 100);
+  return (
+    <div className="progress-bar">
+      <p className="progress-now">
+        {label}
+        <span>{percent}%</span>
+      </p>
+      <div
+        className="progress-track"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
+        <div className="progress-fill" style={{ width: `${share * 100}%` }} />
+      </div>
     </div>
   );
 }

@@ -273,6 +273,98 @@ def test_pausing_marks_the_state_and_running_again_is_the_resume(client):
     assert retomada["concluidas"] == 4
 
 
+def quebrar(nome: str, *, estado: str = "falhou") -> int:
+    """Marca uma simulação como perdida, que é o que a máquina faz sem avisar."""
+    from leilao.api.comparisons import bank_path
+    from leilao.store import store
+    from leilao.store.lifecycle import fail_simulation, timeout_simulation
+
+    with store(bank_path(nome), create=False) as connection:
+        alvo = connection.execute("SELECT MIN(id) AS id FROM simulacao").fetchone()["id"]
+        marcar = fail_simulation if estado == "falhou" else timeout_simulation
+        marcar(connection, simulation_id=alvo, error="MemoryError", duration_ms=70_000)
+    return alvo
+
+
+def test_refazer_devolve_a_falha_a_fila_e_deixa_o_resto(client):
+    """O que concluiu fica; só a perdida volta, e o experimento entra na fila."""
+    nome = create(client, runs=2)["nome"]
+    rodar(nome)
+    alvo = quebrar(nome)
+
+    resposta = client.post(f"/experimentos/{nome}/refazer")
+    assert resposta.status_code == 202, resposta.text[:400]
+
+    estado = resposta.json()
+    assert (estado["estado"], estado["fila_em"] is not None) == ("pendente", True)
+    por_id = {s["id"]: s for s in estado["simulacoes"]}
+    assert por_id[alvo]["estado"] == "pendente"
+    assert (por_id[alvo]["erro"], por_id[alvo]["tentativas"]) == (None, 1)
+    assert sum(s["estado"] == "concluida" for s in estado["simulacoes"]) == 3
+
+    rodar(nome)
+    refeita = client.get(f"/experimentos/{nome}").json()
+    assert (refeita["concluidas"], refeita["falhas"]) == (4, 0)
+
+
+def test_refazer_leva_o_estouro_junto_e_troca_os_workers(client):
+    nome = create(client, runs=1, workers=2)["nome"]
+    rodar(nome)
+    quebrar(nome, estado="estourou")
+
+    estado = client.post(f"/experimentos/{nome}/refazer?workers=1").json()
+    assert estado["workers"] == 1
+    assert json.loads(estado["cenario"])["workers"] == 1
+    assert estado["pendentes"] == 1
+
+
+def test_refazer_sem_falha_nenhuma_e_recusado(client):
+    """Senão o botão reenfileiraria um experimento inteiro sem dizer o que faz."""
+    nome = create(client, runs=1)["nome"]
+    rodar(nome)
+    assert client.post(f"/experimentos/{nome}/refazer").status_code == 400
+
+
+def test_estender_acrescenta_seeds_no_mesmo_banco(client):
+    """As seeds novas continuam a contagem e entram na fila do mesmo arquivo."""
+    nome = create(client, runs=2)["nome"]
+    rodar(nome)
+
+    resposta = client.post(f"/experimentos/{nome}/estender?seeds=2&workers=1")
+    assert resposta.status_code == 202, resposta.text[:400]
+
+    estado = resposta.json()
+    assert estado["seeds"] == 4
+    assert json.loads(estado["cenario"])["runs"] == 4
+    assert (estado["estado"], estado["fila_em"] is not None) == ("pendente", True)
+    assert sorted({s["seed"] for s in estado["simulacoes"]}) == [1, 2, 3, 4]
+    assert estado["pendentes"] == 4 and estado["concluidas"] == 4
+
+    rodar(nome)
+    inteira = client.get(f"/experimentos/{nome}").json()
+    assert (inteira["concluidas"], inteira["falhas"]) == (8, 0)
+    assert inteira["etapas"] == inteira["etapas_total"]
+
+
+def test_estender_por_nada_e_recusado(client):
+    nome = create(client, runs=1)["nome"]
+    assert client.post(f"/experimentos/{nome}/estender?seeds=0").status_code == 400
+
+
+def test_mexer_na_fila_em_voo_e_recusado(client):
+    """O laço vivo reivindica; acrescentar linha debaixo dele seria corrida."""
+    from leilao.api.comparisons import bank_path
+    from leilao.store.lock import BankLock
+
+    nome = create(client, runs=1)["nome"]
+    rodar(nome)
+    quebrar(nome)
+
+    with BankLock(bank_path(nome)):
+        assert client.post(f"/experimentos/{nome}/refazer").status_code == 409
+        assert client.post(f"/experimentos/{nome}/estender?seeds=1").status_code == 409
+
+
 def test_deleting_takes_the_file_and_everything_in_it(client, banks):
     from leilao.api import comparisons
     from leilao.store import store

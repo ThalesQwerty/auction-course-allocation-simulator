@@ -5,10 +5,12 @@ import {
   comparisonState,
   createComparison,
   deleteComparison,
+  extendComparison,
   interruptComparison,
   pauseComparison,
   relabelComparison,
   listComparisons,
+  retryComparison,
   runComparison,
 } from "./api";
 import { Comparison } from "./Comparison";
@@ -37,17 +39,43 @@ import type { ComparisonState } from "./types";
 /** De quanto em quanto se pergunta à API como vai o experimento */
 const POLL_MS = 5_000;
 
-/** A simulação em curso. Com um worker é uma só; com vários, a primeira delas */
-function simulationNow(state: ComparisonState): RunningSimulation | null {
-  const now = state.simulacoes.find((s) => s.estado === "rodando");
-  if (!now || !state.etapas_total) return null;
-  const ceiling = state.etapas_total / state.simulacoes.length;
-  return {
-    arm: now.braco,
-    seed: now.seed,
-    seeds: state.seeds,
-    share: ceiling ? Math.min(1, now.etapas / ceiling) : 0,
-  };
+/** As simulações que este trecho ainda vai rodar, na ordem em que a fila as
+ * reivindica (`ORDER BY seed, braco`).
+ *
+ * É o conjunto do **trecho corrente**, não o do experimento: refazer o que
+ * falhou põe duas simulações na fila de um banco de sessenta, e dizer "1 de 60"
+ * ali descreveria uma execução que já aconteceu. Quem marca o trecho é
+ * `trecho_em`, e o que começou depois dele pertence a este. A comparação é
+ * truncada ao segundo porque `iniciada_em` só tem essa casa, e sem truncar a
+ * simulação reivindicada no mesmo segundo da retomada sairia da conta ao fechar. */
+function queueNow(state: ComparisonState) {
+  const since = state.trecho_em
+    ? Math.floor(Date.parse(state.trecho_em) / 1_000) * 1_000
+    : null;
+  const thisStretch = (s: ComparisonState["simulacoes"][number]) =>
+    s.estado !== "concluida" ||
+    (since !== null && s.iniciada_em !== null && Date.parse(s.iniciada_em) >= since);
+  return state.simulacoes
+    .filter(thisStretch)
+    .sort((a, b) => a.seed - b.seed || a.braco.localeCompare(b.braco));
+}
+
+/** Uma linha por simulação em voo: com vários workers há mais de uma ao mesmo tempo */
+function simulationsNow(state: ComparisonState): RunningSimulation[] {
+  const queue = queueNow(state);
+  const ceiling = state.etapas_total
+    ? state.etapas_total / state.simulacoes.length
+    : 0;
+  return queue
+    .map((s, index) => ({ ...s, position: index + 1 }))
+    .filter((s) => s.estado === "rodando")
+    .map((s) => ({
+      arm: s.braco,
+      seed: s.seed,
+      position: s.position,
+      queued: queue.length,
+      share: ceiling ? Math.min(1, s.etapas / ceiling) : 0,
+    }));
 }
 
 /** O andamento de um experimento, ou nulo quando não há o que acompanhar:
@@ -65,7 +93,7 @@ function progressOf(state: ComparisonState): RunProgress | null {
     elapsedMs: state.duracao_ms ?? 0,
     runningSince: state.trecho_em ? Date.parse(state.trecho_em) : null,
     paused: state.estado === "pausada",
-    current: simulationNow(state),
+    running: simulationsNow(state),
   };
 }
 
@@ -224,12 +252,41 @@ export default function App() {
     }
   }
 
+   /** Relê o experimento aberto. A fila mudou, e o cabeçalho dela com ela */
+  async function reopen(id: string) {
+    setOpened(runFromComparison(await comparisonResult(id)));
+    await syncProgress(id);
+    await refreshHistory();
+  }
+
+   /** Refazer o que falhou: o que concluiu fica, e o experimento volta à fila */
+  async function handleRetry(id: string, workers: number) {
+    setError(null);
+    try {
+      await retryComparison(id, workers);
+      await reopen(id);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+   /** Estender acrescenta seeds ao mesmo banco, continuando da última */
+  async function handleExtend(id: string, seeds: number, workers: number) {
+    setError(null);
+    try {
+      await extendComparison(id, seeds, workers);
+      await reopen(id);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
    /** Interromper descarta a simulação em voo, e por isso pergunta antes */
   async function handleInterrupt(id: string) {
-    const andando = progress?.current;
-    const perdida = andando
-      ? `a simulação ${armShort(andando.arm)} da seed ${andando.seed}`
-      : "a simulação em voo";
+    const andando = progress?.running ?? [];
+    const perdida = andando.length
+      ? andando.map((s) => `${armShort(s.arm)} (seed ${s.seed})`).join(" e ")
+      : "o que está em voo";
     if (!confirm(`Interromper agora descarta ${perdida}. O resto do que já fechou fica.`))
       return;
     setError(null);
@@ -386,10 +443,13 @@ export default function App() {
             key={`${current.id}-${progress?.name === current.id ? "rodando" : "pronta"}`}
             run={current}
             progress={progress?.name === current.id ? progress : null}
+            maxWorkers={maxWorkers}
             onReuseConfig={() => reuseConfig(current)}
             onPause={() => handlePause(current.id)}
             onResume={() => handleResume(current.id)}
             onInterrupt={() => handleInterrupt(current.id)}
+            onRetry={(quantos) => handleRetry(current.id, quantos)}
+            onExtend={(seeds, quantos) => handleExtend(current.id, seeds, quantos)}
           />
         )}
       </main>

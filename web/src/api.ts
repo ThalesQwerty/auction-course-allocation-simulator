@@ -55,6 +55,26 @@ export async function interruptComparison(name: string): Promise<ComparisonState
   return post(`/experimentos/${encodeURIComponent(name)}/interromper`, {});
 }
 
+/** Devolve à fila o que falhou ou estourou e enfileira de novo. Sem `workers`, mantém quantos o experimento já rodava */
+export async function retryComparison(
+  name: string,
+  workers?: number
+): Promise<ComparisonState> {
+  const query = workers ? `?workers=${workers}` : "";
+  return post(`/experimentos/${encodeURIComponent(name)}/refazer${query}`, {});
+}
+
+/** Acrescenta seeds ao mesmo banco, continuando da última, e enfileira */
+export async function extendComparison(
+  name: string,
+  seeds: number,
+  workers?: number
+): Promise<ComparisonState> {
+  const query = new URLSearchParams({ seeds: String(seeds) });
+  if (workers) query.set("workers", String(workers));
+  return post(`/experimentos/${encodeURIComponent(name)}/estender?${query}`, {});
+}
+
 /** Troca o rótulo. O arquivo continua sendo o endereço do experimento */
 export async function relabelComparison(
   name: string,

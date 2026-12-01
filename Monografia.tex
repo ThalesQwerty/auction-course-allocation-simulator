@@ -87,6 +87,7 @@
     width=0.40\textwidth, height=4.6cm, scale only axis,
     tick label style={font=\scriptsize},
     label style={font=\scriptsize},
+    ylabel style={rotate=-90},
     title style={font=\small, yshift=1pt},
     legend style={font=\scriptsize, draw=none, fill=none, /tikz/every even column/.append style={column sep=0.4cm}},
     grid=major,
@@ -95,8 +96,8 @@
     tick style={line width=0.4pt, draw=black!55},
     enlarge x limits=0.06,
   },
-  serieBase/.style={color=corBase, line width=1pt, mark=*, mark size=1.3pt, mark options={solid}},
-  serieLeilao/.style={color=corLeilao, line width=1pt, dashed, mark=square*, mark size=1.3pt, mark options={solid}},
+  serieBase/.style={color=corBase, line width=1pt, dashed, mark=square*, mark size=1.3pt, mark options={solid}},
+  serieLeilao/.style={color=corLeilao, line width=1pt, mark=*, mark size=1.3pt, mark options={solid}},
   serieDif/.style={color=corLeilao, line width=1pt, mark=*, mark size=1.2pt, mark options={solid}},
   zero/.style={color=black!55, line width=0.5pt, densely dashed, mark=none, forget plot},
 }
@@ -1113,7 +1114,7 @@ Três das quatro afirmações da hipótese se sustentam. A satisfação, o aprov
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}
-  \begin{groupplot}[grafico, group style={group size=2 by 2, horizontal sep=1.6cm, vertical sep=1.3cm, xlabels at=edge bottom}, xlabel={idade $g_a$}, xmin=1, xmax=15, xtick distance=2]
+  \begin{groupplot}[grafico, group style={group size=2 by 2, horizontal sep=1.6cm, vertical sep=2.0cm}, xlabel={idade $g_a$}, xmin=1, xmax=15, xtick distance=2]
       \nextgroupplot[title={Satisfação $\bar{\psi}$}, ylabel={$\bar{\psi}$}, legend to name=leg:mecanismos, legend columns=2, legend entries={ordenação pelo CR, leilão por créditos}]
       \addplot[serieBase]   coordinates {(1,0.2880) (2,0.3543) (3,0.3319) (4,0.3152) (5,0.3007) (6,0.2875) (7,0.2754) (8,0.2684) (9,0.2663) (10,0.2691) (11,0.2715) (12,0.2703) (13,0.2610) (14,0.2444) (15,0.2215)};
       \addplot[serieLeilao] coordinates {(1,0.2842) (2,0.3499) (3,0.3345) (4,0.3143) (5,0.2985) (6,0.2931) (7,0.2888) (8,0.2872) (9,0.2959) (10,0.3158) (11,0.3449) (12,0.3741) (13,0.4002) (14,0.4154) (15,0.4166)};

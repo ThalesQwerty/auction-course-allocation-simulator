@@ -18,6 +18,7 @@ import {
 import type { AxisChoice, CutChoice } from "./bands";
 import { comparisonCurve, comparisonSeries } from "./api";
 import { formatRunDate, formatRunSpan, ComparisonRun } from "./history";
+import { RunActions } from "./RunActions";
 import { RunProgress, RunProgressCard } from "./RunProgress";
 import { Trace } from "./trace/Trace";
 import { COMPARISON_ARMS } from "./types";
@@ -107,18 +108,24 @@ const METRICS: Metric[] = [
 export function Comparison({
   run,
   progress,
+  maxWorkers,
   onReuseConfig,
   onPause,
   onResume,
   onInterrupt,
+  onRetry,
+  onExtend,
 }: {
   run: ComparisonRun;
    /** Preenchido enquanto este experimento roda, espera ou está pausado: é o card de andamento */
   progress: RunProgress | null;
+  maxWorkers: number;
   onReuseConfig: () => void;
   onPause: () => void;
   onResume: () => void;
   onInterrupt: () => void;
+  onRetry: (workers: number) => Promise<void>;
+  onExtend: (seeds: number, workers: number) => Promise<void>;
 }) {
   const dark = usePrefersDark();
    /** As duas escolhas que governam todos os gráficos: a **régua** do eixo X (período, idade ou coorte) e o **recorte** das linhas (a universidade inteira ou um dos quatro eixos de perfil) */
@@ -346,9 +353,22 @@ export function Comparison({
             {run.failed ? ` · ${run.failed} estouraram / falharam` : null}
           </p>
         </div>
-        <button className="secondary" onClick={onReuseConfig}>
-          Reabrir esta configuração
-        </button>
+        {/* Mexer na fila de um laço vivo seria corrida, e a API recusa: os
+            botões só aparecem com o experimento parado. */}
+        {progress && !progress.paused ? (
+          <button className="secondary" onClick={onReuseConfig}>
+            Reabrir esta configuração
+          </button>
+        ) : (
+          <RunActions
+            failed={run.failed}
+            workers={run.config.workers ?? maxWorkers}
+            maxWorkers={maxWorkers}
+            onReuseConfig={onReuseConfig}
+            onRetry={onRetry}
+            onExtend={onExtend}
+          />
+        )}
       </div>
 
       {progress && (
