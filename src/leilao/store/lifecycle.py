@@ -17,6 +17,7 @@ __all__ = [
     "create_comparison",
     "discard_running",
     "enqueue_comparison",
+    "extend_comparison",
     "fail_comparison",
     "fail_simulation",
     "finish_comparison",
@@ -26,6 +27,8 @@ __all__ = [
     "progress_of",
     "requeue_stale",
     "resume_comparison",
+    "retry_failed",
+    "set_workers",
     "stamp_code",
     "timeout_simulation",
 ]
@@ -179,6 +182,42 @@ def _classes(config: SimulationConfig) -> list[tuple]:
     ]
 
 
+def extend_comparison(
+    connection: sqlite3.Connection,
+    *,
+    more: int,
+    workers: int,
+    scenario: str,
+    steps_total: int | None,
+) -> int:
+    """Acrescenta `more` seeds à fila, continuando a contagem de onde ela parou.
+
+    O cenário é o mesmo e o código também: `codigo_hash` já está pinado desde o
+    primeiro `rodar`, de modo que as seeds novas correm o código com que as
+    antigas correram. Devolve quantas simulações entraram na fila.
+    """
+    if more <= 0:
+        raise ValueError("estender pede ao menos uma seed")
+    head = connection.execute("SELECT seeds, bracos FROM experimento").fetchone()
+    last = connection.execute("SELECT MAX(seed) AS ultima FROM simulacao").fetchone()
+    if head is None or last["ultima"] is None:
+        raise ValueError("não há experimento com fila para continuar")
+    arms = str(head["bracos"]).split(",")
+    seeds = range(int(last["ultima"]) + 1, int(last["ultima"]) + 1 + more)
+
+    with transaction(connection):
+        connection.executemany(
+            "INSERT INTO simulacao (braco, seed, estado) VALUES (?, ?, 'pendente')",
+            [(arm, seed) for arm in arms for seed in seeds],
+        )
+        connection.execute(
+            "UPDATE experimento"
+            " SET seeds = ?, cenario = ?, etapas_total = ?, workers = ?",
+            (int(head["seeds"]) + more, scenario, steps_total, workers),
+        )
+    return len(arms) * more
+
+
 def claim_simulation(
     connection: sqlite3.Connection,
     *,
@@ -289,7 +328,8 @@ def fail_simulation(
     """Marca a falha e **mantém** as linhas parciais, que servem de autópsia.
 
     A retomada não tenta de novo: uma exceção determinística se repetiria igual
-    na mesma seed, e tentar viraria laço.
+    na mesma seed, e tentar viraria laço. Quem refaz é o `retry_failed`, pedido
+    de fora depois de a autópsia dizer que a falha foi da máquina.
     """
     _stop(connection, simulation_id, "falhou", error, duration_ms)
 
@@ -304,7 +344,8 @@ def timeout_simulation(
     """Marca o tempo esgotado, que não é falha: a instância era resolvível.
 
     A retomada também não tenta de novo, e a seed sai do resultado nos dois
-    braços — quem a tira é a view `simulacao_valida`, na leitura.
+    braços — quem a tira é a view `simulacao_valida`, na leitura. O
+    `retry_failed` a devolve à fila junto com as falhas.
     """
     _stop(connection, simulation_id, "estourou", error, duration_ms)
 
@@ -396,6 +437,53 @@ def discard_running(connection: sqlite3.Connection) -> int:
             em_voo,
         )
     return len(em_voo)
+
+
+def retry_failed(connection: sqlite3.Connection) -> int:
+    """Devolve à fila o que falhou ou estourou, e diz quantas simulações.
+
+    A retomada não refaz nada disso sozinha, e por boa razão: uma exceção
+    determinística se repetiria igual e o laço nunca fecharia. Falta de memória
+    e teto de tempo, porém, dependem da máquina e não da seed, e por isso quem
+    decide refazer é quem está olhando. As linhas parciais da autópsia vão
+    embora aqui, e `tentativas` guarda que aquela seed já foi tentada antes.
+    """
+    with transaction(connection):
+        rows = connection.execute(
+            "SELECT id FROM simulacao WHERE estado IN ('falhou', 'estourou')"
+        ).fetchall()
+        if not rows:
+            return 0
+        again = [(int(row["id"]),) for row in rows]
+        for table in DETAIL_TABLES:
+            connection.executemany(
+                f"DELETE FROM {table} WHERE simulacao_id = ?", again
+            )
+        connection.executemany(
+            "UPDATE simulacao"
+            " SET estado = 'pendente', dono = NULL, iniciada_em = NULL,"
+            "     terminada_em = NULL, duracao_ms = NULL, periodos = NULL,"
+            "     etapas = 0, erro = NULL, tentativas = tentativas + 1"
+            " WHERE id = ?",
+            again,
+        )
+    return len(again)
+
+
+def set_workers(
+    connection: sqlite3.Connection, *, workers: int, scenario: str
+) -> None:
+    """Quantas simulações em paralelo, da próxima execução em diante.
+
+    Vai junto no cenário gravado, que é de onde a tela relê o pedido: deixar os
+    dois divergindo faria o formulário reabrir com um número que não rodou.
+    """
+    if workers < 1:
+        raise ValueError("é preciso ao menos uma simulação em paralelo")
+    with transaction(connection):
+        connection.execute(
+            "UPDATE experimento SET workers = ?, cenario = ?", (workers, scenario)
+        )
 
 
 def label_comparison(connection: sqlite3.Connection, *, label: str | None) -> None:

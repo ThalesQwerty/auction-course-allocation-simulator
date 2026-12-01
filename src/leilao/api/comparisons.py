@@ -20,7 +20,8 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ..config import SimulationConfig
+from ..config import DEFAULT_WORKERS, SimulationConfig
+from ..steps import total_steps
 from ..store import create_comparison, pause_comparison, store
 from ..store import queries, views
 from ..store.connection import reading, recognized_bank
@@ -28,7 +29,10 @@ from ..store.lock import nobody_running
 from ..store.lifecycle import (
     discard_running,
     enqueue_comparison,
+    extend_comparison,
     label_comparison,
+    retry_failed,
+    set_workers,
 )
 from .scheduler import scheduler
 from .schemas import CompareRequest
@@ -41,6 +45,7 @@ __all__ = [
     "bank_path",
     "create",
     "delete",
+    "extend",
     "interrupt",
     "listing",
     "pause",
@@ -54,6 +59,7 @@ __all__ = [
     "read_state",
     "read_student_index",
     "read_student_trace",
+    "retry",
     "run",
 ]
 
@@ -139,6 +145,56 @@ def interrupt(name: str) -> dict:
         _head(connection)
         discard_running(connection)
         pause_comparison(connection)
+    scheduler.wake()
+    return read_state(name)
+
+
+def retry(name: str, *, workers: int | None = None) -> dict:
+    """Devolve à fila o que falhou ou estourou e enfileira o experimento.
+
+    O que concluiu fica onde está, e o snapshot de código continua pinado, de
+    modo que a segunda tentativa corre o mesmo código da primeira. `workers`
+    ausente mantém quantos o experimento já rodava.
+    """
+    with _idle(name) as connection:
+        head = _head(connection)
+        quantos = workers or head.workers or DEFAULT_WORKERS
+        refeitas = retry_failed(connection)
+        if not refeitas:
+            raise ValueError(
+                f"o experimento {name!r} não tem simulação falha ou estourada"
+            )
+        set_workers(
+            connection, workers=quantos, scenario=_scenario(head, workers=quantos)
+        )
+        enqueue_comparison(connection)
+    scheduler.wake()
+    return read_state(name)
+
+
+def extend(name: str, *, seeds: int, workers: int | None = None) -> dict:
+    """Acrescenta `seeds` seeds ao mesmo banco e enfileira o experimento.
+
+    As seeds novas continuam a contagem de onde a última parou, com o mesmo
+    cenário e o mesmo código, e por isso entram no resultado ao lado das
+    antigas. `workers` ausente mantém quantos o experimento já rodava.
+    """
+    if seeds < 1:
+        raise ValueError("estender pede ao menos uma seed")
+    with _idle(name) as connection:
+        head = _head(connection)
+        quantos = workers or head.workers or DEFAULT_WORKERS
+        total = head.seeds + seeds
+        extend_comparison(
+            connection,
+            more=seeds,
+            workers=quantos,
+            scenario=_scenario(head, runs=total, workers=quantos),
+            steps_total=total_steps(
+                _config_of(connection), seeds=total, arms=len(head.bracos)
+            ),
+        )
+        enqueue_comparison(connection)
     scheduler.wake()
     return read_state(name)
 
@@ -329,6 +385,23 @@ def _open(name: str):
     if not path.exists():
         raise Missing(name)
     return store(path, create=False)
+
+
+def _idle(name: str):
+    """Abre o banco que ninguém está rodando: mexer na fila em voo é corrida."""
+    path = bank_path(name)
+    if not path.exists():
+        raise Missing(name)
+    if not nobody_running(path):
+        raise Running(f"o experimento {name!r} está rodando: pause antes")
+    return store(path, create=False)
+
+
+def _scenario(head, **changes) -> str:
+    """O cenário gravado com campos trocados. É dele que a tela relê o pedido."""
+    return json.dumps(
+        {**json.loads(head.cenario), **changes}, ensure_ascii=False
+    )
 
 
 def _cuts(raw: str) -> tuple[float, ...]:

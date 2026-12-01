@@ -15,6 +15,7 @@ from leilao.store import (
     Progress,
     claim_simulation,
     create_comparison,
+    extend_comparison,
     fail_simulation,
     finish_comparison,
     finish_simulation,
@@ -24,7 +25,9 @@ from leilao.store import (
     progress_of,
     requeue_stale,
     resume_comparison,
+    retry_failed,
     schema_version,
+    set_workers,
     timeout_simulation,
 )
 from leilao.store.connection import transaction
@@ -324,6 +327,146 @@ def test_a_failed_simulation_keeps_its_rows_and_is_not_requeued(store):
     assert requeue_stale(store, owner=owner_token()) == 0
     assert claim_simulation(store, owner=dono) is None
     assert progress_of(store).done
+
+
+def test_the_explicit_retry_requeues_what_failed_and_drops_the_autopsy(store):
+    """A retomada não refaz a falha sozinha; o pedido de fora refaz.
+
+    Falta de memória e teto de tempo dependem da máquina, não da seed, e passam
+    numa segunda tentativa. As linhas parciais que serviram de autópsia saem
+    junto, porque a simulação vai correr inteira de novo.
+    """
+    _, comparacao = start(store, seeds=1, arms=("ranking_greedy", "credits_return"))
+    dono = owner_token()
+    quebrada = claim_simulation(store, owner=dono)
+    store.execute(
+        "INSERT INTO periodo"
+        " (simulacao_id, periodo, medido, rodadas, ativos, medidos,"
+        "  concluiram, jubilaram) VALUES (?, 1, 1, 2, 10, 9, 0, 0)",
+        (quebrada.simulation_id,),
+    )
+    fail_simulation(
+        store, simulation_id=quebrada.simulation_id, error="MemoryError", duration_ms=70_000
+    )
+    inteira = claim_simulation(store, owner=dono)
+    finish_simulation(
+        store, simulation_id=inteira.simulation_id, periods=5, duration_ms=1_000
+    )
+
+    assert retry_failed(store) == 1
+
+    linha = store.execute(
+        "SELECT * FROM simulacao WHERE id = ?", (quebrada.simulation_id,)
+    ).fetchone()
+    assert linha["estado"] == "pendente"
+    assert (linha["erro"], linha["duracao_ms"], linha["tentativas"]) == (None, None, 1)
+    for tabela in DETAIL_TABLES:
+        sobrou = store.execute(
+            f"SELECT COUNT(*) FROM {tabela} WHERE simulacao_id = ?",
+            (quebrada.simulation_id,),
+        ).fetchone()[0]
+        assert sobrou == 0, tabela
+
+    # a que concluiu não se mexe, e a refeita volta a ser a única da fila
+    de_novo = claim_simulation(store, owner=dono)
+    assert (de_novo.simulation_id, de_novo.attempt) == (quebrada.simulation_id, 2)
+    assert claim_simulation(store, owner=dono) is None
+
+
+def test_the_retry_takes_the_timed_out_seed_too(store):
+    """Estourar o teto é a mesma classe de acidente: depende da máquina."""
+    _, comparacao = start(store, seeds=1, arms=("credits_return",))
+    claim = claim_simulation(store, owner=owner_token())
+    timeout_simulation(store, simulation_id=claim.simulation_id, error="15 min")
+
+    assert retry_failed(store) == 1
+    assert progress_of(store) == Progress(pendente=1)
+
+
+def test_the_retry_of_a_sound_comparison_moves_nothing(store):
+    _, comparacao = start(store, seeds=1, arms=("ranking_greedy",))
+    claim = claim_simulation(store, owner=owner_token())
+    finish_simulation(
+        store, simulation_id=claim.simulation_id, periods=5, duration_ms=10
+    )
+    assert retry_failed(store) == 0
+    assert progress_of(store) == Progress(concluida=1)
+
+
+def test_extending_continues_the_seed_count_in_every_arm(store):
+    """As seeds novas seguem de onde a última parou, no mesmo banco."""
+    config, comparacao = start(
+        store, seeds=2, arms=("ranking_greedy", "credits_return")
+    )
+    teto = steps_per_simulation(config) * 5 * 2
+
+    assert (
+        extend_comparison(
+            store, more=3, workers=1, scenario='{"runs": 5}', steps_total=teto
+        )
+        == 6
+    )
+
+    por_braco = {}
+    for linha in store.execute("SELECT braco, seed, estado FROM simulacao"):
+        por_braco.setdefault(linha["braco"], []).append(
+            (linha["seed"], linha["estado"])
+        )
+    assert por_braco["ranking_greedy"] == [
+        (1, "pendente"), (2, "pendente"), (3, "pendente"),
+        (4, "pendente"), (5, "pendente"),
+    ]
+    assert por_braco["credits_return"] == por_braco["ranking_greedy"]
+
+    cabeca = store.execute(
+        "SELECT seeds, cenario, etapas_total, workers FROM experimento"
+    ).fetchone()
+    assert cabeca["seeds"] == 5
+    assert cabeca["cenario"] == '{"runs": 5}'
+    assert cabeca["etapas_total"] == teto
+    assert cabeca["workers"] == 1
+
+
+def test_extending_does_not_touch_what_already_ran(store):
+    """Estender é acrescentar: a seed que fechou não volta à fila."""
+    _, comparacao = start(store, seeds=1, arms=("ranking_greedy",))
+    claim = claim_simulation(store, owner=owner_token())
+    finish_simulation(
+        store, simulation_id=claim.simulation_id, periods=5, duration_ms=10
+    )
+
+    extend_comparison(
+        store, more=2, workers=1, scenario='{"runs": 3}', steps_total=None
+    )
+
+    assert progress_of(store) == Progress(concluida=1, pendente=2)
+    assert (
+        store.execute(
+            "SELECT estado FROM simulacao WHERE id = ?", (claim.simulation_id,)
+        ).fetchone()["estado"]
+        == "concluida"
+    )
+
+
+def test_extending_by_nothing_is_refused(store):
+    start(store, seeds=1, arms=("ranking_greedy",))
+    with pytest.raises(ValueError):
+        extend_comparison(
+            store, more=0, workers=1, scenario="{}", steps_total=None
+        )
+
+
+def test_the_worker_count_travels_with_the_scenario(store):
+    """Divergir faria o formulário reabrir com um número que não rodou."""
+    start(store, seeds=1, arms=("ranking_greedy",), workers=4)
+    set_workers(store, workers=2, scenario='{"runs": 1, "workers": 2}')
+
+    cabeca = store.execute("SELECT workers, cenario FROM experimento").fetchone()
+    assert cabeca["workers"] == 2
+    assert json.loads(cabeca["cenario"])["workers"] == 2
+
+    with pytest.raises(ValueError):
+        set_workers(store, workers=0, scenario="{}")
 
 
 def test_progress_counts_every_state_and_knows_when_the_queue_is_empty(store):
