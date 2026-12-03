@@ -7,7 +7,7 @@ from disciplines import disciplines_from_predecessors
 from profiles import single_axis
 from leilao.comparison import observations_of
 from leilao.config import SimulationConfig
-from leilao.equations import jain_index, value_band, value_band_name
+from leilao.equations import jain_index
 from leilao.equations._mean import mean
 from leilao.simulation import run_simulation
 
@@ -22,12 +22,6 @@ GRADE = disciplines_from_predecessors(
 
 WORKLOAD = 180
 
-AXES = (
-    ("grade_average", 1, 0.0, 10.0),
-    ("demand", 2, 0.0, 1.0),
-)
-
-
 def make_config(**overrides) -> SimulationConfig:
     base = dict(
         disciplines=GRADE,
@@ -40,19 +34,7 @@ def make_config(**overrides) -> SimulationConfig:
         **single_axis(WORKLOAD),
         seed=11,
     )
-    base.update(grade_cuts=(5.0, 7.0), demand_cuts=(0.25, 0.5, 0.75))
     return SimulationConfig(**{**base, **overrides})
-
-
-def band_of(row, axis: str, cuts, decimals: int, low: float, high: float) -> str:
-    value = getattr(row, axis)
-    return value_band_name(
-        band=value_band(value=value, cuts=cuts),
-        cuts=cuts,
-        low=low,
-        high=high,
-        decimals=decimals,
-    )
 
 
 def test_the_rows_are_the_measured_cohort_in_the_measured_periods():
@@ -78,97 +60,72 @@ def test_the_rows_are_the_measured_cohort_in_the_measured_periods():
 
 
 @pytest.mark.parametrize("mechanism", ["credits", "ranking"])
-def test_the_raw_rows_rebuild_the_bands_the_engine_cuts(mechanism):
-    """O recorte em faixas é conta de interface, não de simulação.
-
-    Mudar um corte não pode exigir simular de novo, e para isso as linhas cruas
-    têm de reproduzir, faixa por faixa, o que o motor mediria com aquele corte.
+def test_the_raw_rows_rebuild_what_the_engine_measures(mechanism):
+    """O motor não corta faixas: entrega as linhas cruas, e a tela de
+    resultados as recorta. Para isso as linhas têm de reproduzir, sozinhas, o
+    que o motor mede sobre a coorte observada em cada período.
     """
     config = make_config(mechanism=mechanism)
     result = run_simulation(config)
     visto = 0
 
     for period in result.observed:
-        for axis, decimals, low, high in AXES:
-            cuts = config.band_cuts(axis)
-            for snapshot in period.aggregate.by_profile[axis]:
-                linhas = [
-                    row
-                    for row in period.points
-                    if band_of(row, axis, cuts, decimals, low, high) == snapshot.group
-                ]
-                if snapshot.metrics is None:
-                    assert not linhas
-                    continue
-                visto += 1
-                assert len(linhas) == snapshot.metrics.students
-                satisfacoes = [row.satisfaction for row in linhas]
-                assert mean(satisfacoes) == pytest.approx(snapshot.metrics.satisfaction)
-                assert jain_index(satisfacoes) == pytest.approx(
-                    snapshot.metrics.fairness
-                )
-                assert mean([row.progress for row in linhas]) == pytest.approx(
-                    snapshot.metrics.progress
-                )
-                frequencias = [
-                    row.attendance for row in linhas if row.attendance is not None
-                ]
-                esperada = mean(frequencias) if frequencias else None
-                if esperada is None:
-                    assert snapshot.metrics.attendance is None
-                else:
-                    assert snapshot.metrics.attendance == pytest.approx(esperada)
+        overall = period.aggregate.overall
+        linhas = period.points
+        if overall.metrics is None:
+            assert not linhas
+            continue
+        visto += 1
+        assert len(linhas) == overall.metrics.students
+        satisfacoes = [row.satisfaction for row in linhas]
+        assert mean(satisfacoes) == pytest.approx(overall.metrics.satisfaction)
+        assert jain_index(satisfacoes) == pytest.approx(overall.metrics.fairness)
+        assert mean([row.progress for row in linhas]) == pytest.approx(
+            overall.metrics.progress
+        )
+        frequencias = [row.attendance for row in linhas if row.attendance is not None]
+        esperada = mean(frequencias) if frequencias else None
+        if esperada is None:
+            assert overall.metrics.attendance is None
+        else:
+            assert overall.metrics.attendance == pytest.approx(esperada)
 
     assert visto > 0
 
 
 @pytest.mark.parametrize("mechanism", ["credits", "ranking"])
-def test_the_mean_round_of_a_band_is_the_weighted_mean_of_its_students(mechanism):
+def test_the_mean_round_of_the_rows_is_weighted_by_the_seats_won(mechanism):
     """r̄ é média por **vaga concedida**, e é por isso que a linha crua leva
-    quantas o aluno ganhou: sem esse peso a faixa não reproduz a rodada média.
+    quantas o aluno ganhou: sem esse peso nenhum recorte das linhas reproduz a
+    rodada média.
     """
     config = make_config(mechanism=mechanism)
     result = run_simulation(config)
-    axis, decimals, low, high = AXES[0]
-    cuts = config.band_cuts(axis)
     comparados = 0
 
     for period in result.observed:
-        for snapshot in period.aggregate.by_profile[axis]:
-            if snapshot.metrics is None:
-                continue
-            linhas = [
-                row
-                for row in period.points
-                if band_of(row, axis, cuts, decimals, low, high) == snapshot.group
-            ]
-            concedidas = []
-            for report in period.rounds:
-                faixa = next(
-                    (s for s in report.by_profile[axis] if s.group == snapshot.group),
-                    None,
-                )
-                if faixa is None or faixa.metrics is None:
-                    continue
-                concedidas.append(faixa.metrics.allocated)
-            total = sum(concedidas)
-            if not total:
-                assert all(row.mean_round is None for row in linhas)
-                continue
-            do_motor = (
-                sum((indice + 1) * valor for indice, valor in enumerate(concedidas))
-                / total
-            )
-            pesos = [
-                (row.won, row.mean_round)
-                for row in linhas
-                if row.mean_round is not None
-            ]
-            das_linhas = sum(peso * rodada for peso, rodada in pesos) / sum(
-                peso for peso, _ in pesos
-            )
-            assert das_linhas == pytest.approx(do_motor)
-            comparados += 1
+        concedidas = [
+            report.overall.metrics.allocated
+            for report in period.rounds
+            if report.overall.metrics is not None
+        ]
+        total = sum(concedidas)
+        linhas = period.points
+        if not total:
+            assert all(row.mean_round is None for row in linhas)
+            continue
+        do_motor = (
+            sum((indice + 1) * valor for indice, valor in enumerate(concedidas))
+            / total
+        )
+        pesos = [
+            (row.won, row.mean_round) for row in linhas if row.mean_round is not None
+        ]
+        das_linhas = sum(peso * rodada for peso, rodada in pesos) / sum(
+            peso for peso, _ in pesos
+        )
+        assert das_linhas == pytest.approx(do_motor)
+        comparados += 1
 
     assert comparados > 0
 

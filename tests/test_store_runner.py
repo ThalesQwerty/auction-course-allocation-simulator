@@ -423,6 +423,170 @@ def test_the_progress_also_measures_the_observed_who_graduated(ready):
             )
 
 
+def test_a_cut_belongs_to_the_band_it_opens():
+    """Com cortes 5 e 7, um CR exatamente 7 está em "7–10": a comparação é
+    estrita à esquerda, e o corte abre a faixa de cima."""
+    import sqlite3
+
+    from leilao.store.views import _band_names, _band_sql
+
+    sql = _band_sql("grade_average", (5.0, 7.0))
+    memoria = sqlite3.connect(":memory:")
+    for cr, faixa in ((4.9, 0), (5.0, 1), (6.9, 1), (7.0, 2)):
+        lida = memoria.execute(
+            f"SELECT {sql} FROM (SELECT :v AS cr) AS base",
+            {"v": cr, "c0": 5.0, "c1": 7.0},
+        ).fetchone()[0]
+        assert lida == faixa, cr
+    assert _band_names((5.0, 7.0), 0.0, 10.0, 1) == ["0–5", "5–7", "7–10"]
+    memoria.close()
+
+
+def test_the_sql_bands_match_a_reference_built_from_the_raw_rows(tmp_path):
+    """A faixa é conta da tela de resultados, feita em SQL sobre as linhas
+    cruas que o motor gravou. Esta é a referência independente: refaz, em
+    Python e linha a linha, cada grandeza de cada faixa de CR em cada idade, e
+    a consulta tem de bater com ela. Inclui a rodada média, que é média por
+    vaga concedida e por isso pondera cada linha pelas vagas que o aluno
+    obteve naquele período, e o progresso, que conta também o observado que já
+    concluiu, na faixa do CR final dele.
+    """
+    from collections import defaultdict
+
+    from leilao.store.views import band_series
+
+    config = make_config(students_per_entry_class=6)
+    bank = tmp_path / "faixas.db"
+    connection = open_store(bank)
+    create_comparison(
+        connection,
+        config=config,
+        scenario=json.dumps({"runs": 1}),
+        seeds=1,
+        arms=ARMS,
+    )
+    run_into_store(connection, config=config, bank=bank)
+
+    linhas = connection.execute(
+        "SELECT m.braco, ap.periodo - a.ingresso + 1 AS idade, ap.cr,"
+        "       ap.satisfacao, ap.aproveitamento, ap.progresso,"
+        "       ap.rodada_media, ap.vagas"
+        "  FROM aluno_periodo ap"
+        "  JOIN simulacao m ON m.id = ap.simulacao_id"
+        "  JOIN aluno a ON a.simulacao_id = ap.simulacao_id AND a.aluno = ap.aluno"
+    ).fetchall()
+    crs = sorted(linha["cr"] for linha in linhas)
+    cortes = (round(crs[len(crs) // 3], 1), round(crs[2 * len(crs) // 3], 1))
+    assert cortes[0] < cortes[1], "o cenário tem de espalhar o CR"
+
+    def faixa(cr: float) -> int:
+        return sum(1 for corte in cortes if cr >= corte)
+
+    grupos: dict[tuple[str, int, int], list] = defaultdict(list)
+    for linha in linhas:
+        grupos[(linha["braco"], faixa(linha["cr"]), linha["idade"])].append(linha)
+
+    limite = {
+        linha["braco"]: linha["idade"]
+        for linha in connection.execute(
+            "SELECT m.braco,"
+            "       MAX(COALESCE(a.concluiu_em, a.jubilou_em, fim.periodo)"
+            "           - a.ingresso + 1) AS idade"
+            "  FROM aluno a"
+            "  JOIN simulacao m ON m.id = a.simulacao_id"
+            "  JOIN (SELECT simulacao_id, MAX(periodo) AS periodo"
+            "          FROM periodo GROUP BY simulacao_id) fim"
+            "    ON fim.simulacao_id = a.simulacao_id"
+            " WHERE a.medido = 1 GROUP BY m.braco"
+        )
+    }
+    formados: dict[tuple[str, int, int], int] = defaultdict(int)
+    for linha in connection.execute(
+        "SELECT m.braco, a.cr_final, a.concluiu_em - a.ingresso + 1 AS idade"
+        "  FROM aluno a JOIN simulacao m ON m.id = a.simulacao_id"
+        " WHERE a.medido = 1 AND a.concluiu_em IS NOT NULL"
+    ):
+        for idade in range(linha["idade"] + 1, limite[linha["braco"]] + 1):
+            formados[(linha["braco"], faixa(linha["cr_final"]), idade)] += 1
+
+    def referencia(chave) -> dict:
+        grupo = grupos.get(chave, [])
+        n = len(grupo)
+        satisfacoes = [linha["satisfacao"] for linha in grupo]
+        soma, quadrados = sum(satisfacoes), sum(v * v for v in satisfacoes)
+        frequencias = [
+            linha["aproveitamento"]
+            for linha in grupo
+            if linha["aproveitamento"] is not None
+        ]
+        pesadas = [
+            (linha["rodada_media"], linha["vagas"])
+            for linha in grupo
+            if linha["rodada_media"] is not None
+        ]
+        vagas = sum(peso for _, peso in pesadas)
+        concluidos = formados.get(chave, 0)
+        return {
+            "students": float(n),
+            "satisfaction": soma / n if n else None,
+            "fairness": (
+                (min(1.0, soma**2 / (n * quadrados)) if quadrados else 0.0)
+                if n
+                else None
+            ),
+            "attendance": (
+                sum(frequencias) / len(frequencias) if frequencias else None
+            ),
+            "mean_round": (
+                sum(rodada * peso for rodada, peso in pesadas) / vagas
+                if vagas
+                else None
+            ),
+            "progress": (
+                sum(linha["progresso"] for linha in grupo) + concluidos
+            )
+            / (n + concluidos),
+        }
+
+    serie = band_series(
+        connection, axis="grade_average", cuts=cortes, low=0.0, high=10.0, decimals=1
+    )
+    nomes = serie["groups"]
+    assert len(nomes) == 3
+
+    esperadas = set(grupos) | set(formados)
+    vistas = set()
+    for braco, por_faixa in serie["arms"].items():
+        for grupo in por_faixa:
+            indice = nomes.index(grupo["group"])
+            for posicao, idade in enumerate(grupo["x"]):
+                chave = (braco, indice, idade)
+                vistas.add(chave)
+                esperado = referencia(chave)
+                for metrica, valor in esperado.items():
+                    quartis = grupo["values"][metrica][posicao]
+                    if valor is None:
+                        assert quartis is None, (chave, metrica)
+                        continue
+                    assert quartis[0] == quartis[1] == quartis[2], "uma seed só"
+                    assert quartis[1] == pytest.approx(valor, abs=6e-5), (
+                        chave,
+                        metrica,
+                    )
+
+    assert vistas == esperadas, "nenhuma faixa sobra nem falta"
+    assert len({indice for _, indice, _ in vistas}) == 3, "as três faixas povoadas"
+    assert any(
+        referencia(chave)["mean_round"] is not None
+        and any(
+            linha["vagas"] > 1 and linha["rodada_media"] is not None
+            for linha in grupos.get(chave, [])
+        )
+        for chave in vistas
+    ), "alguém ganhou mais de uma vaga, senão o peso não se exerce"
+    connection.close()
+
+
 def test_the_indexes_and_the_histories_come_from_the_bank(ready):
     """As quatro consultas são leitura, não simulação.
 

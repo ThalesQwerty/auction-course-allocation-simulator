@@ -20,6 +20,4 @@ def single_axis(max_hours: int) -> dict:
     return {
         "availability": default_availability(max_hours),
         "selectivity_mean": SEM_SELETIVIDADE,
-        "grade_cuts": (),
-        "demand_cuts": (),
     }

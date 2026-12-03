@@ -15,6 +15,7 @@ que vai ser desenhado.
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -269,14 +270,21 @@ def read_result(name: str) -> dict:
 
 
 def read_series(name: str, *, axis: str = "overall", cuts: str = "") -> dict:
-    """A série por período, já recortada em faixas e reduzida entre as seeds."""
+    """A série por período, já recortada em faixas e reduzida entre as seeds.
+
+    Os cortes vêm da tela de resultados a cada pedido: o banco guarda só as
+    linhas cruas, e mudar um corte não exige simular de novo.
+    """
     low, high, decimals = _SCALES.get(axis, (0.0, 1.0, 0))
+    parsed = _cuts(cuts)
+    if axis in _SCALES:
+        _check_cuts(parsed, low=low, high=high)
     with _open(name) as connection:
         _head(connection)
         return views.band_series(
             connection,
             axis=axis,
-            cuts=_cuts(cuts),
+            cuts=parsed,
             low=low,
             high=high,
             decimals=decimals,
@@ -379,6 +387,9 @@ def delete(name: str) -> None:
 _SCALES = {"grade_average": (0.0, 10.0, 1), "demand": (0.0, 1.0, 2)}
 """O domínio e a casa decimal com que o rótulo da faixa se escreve."""
 
+MAX_BANDS = 5
+MAX_CUTS = MAX_BANDS - 1
+
 
 def _open(name: str):
     path = bank_path(name)
@@ -411,6 +422,22 @@ def _cuts(raw: str) -> tuple[float, ...]:
         return tuple(float(part) for part in raw.split(",") if part.strip())
     except ValueError as erro:
         raise ValueError(f"cortes inválidos: {raw!r}") from erro
+
+
+def _check_cuts(cuts: tuple[float, ...], *, low: float, high: float) -> None:
+    """Os cortes de um eixo: distintos, dentro do domínio, e no teto."""
+    if len(cuts) > MAX_CUTS:
+        raise ValueError(
+            f"os cortes são no máximo {MAX_CUTS}, que abrem {MAX_BANDS} faixas"
+        )
+    if len(set(cuts)) != len(cuts):
+        raise ValueError("há cortes repetidos")
+    for cut in cuts:
+        if not math.isfinite(cut) or not low < cut < high:
+            raise ValueError(
+                f"os cortes devem ficar entre {low:g} e {high:g}, "
+                f"exclusive: {cut:g} está fora"
+            )
 
 
 def _head(connection):

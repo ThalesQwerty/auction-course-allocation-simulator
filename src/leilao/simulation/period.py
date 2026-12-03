@@ -31,8 +31,6 @@ from .observations import period_points
 from .snapshots import Axis, Measurements, measure, snapshot_groups
 from .state import PeriodState
 
-CELL_AXIS = "cell:"
-
 
 @dataclass(frozen=True)
 class PeriodOutcome:
@@ -129,20 +127,12 @@ class _Reporter:
     period: int
     active: list[Student]
     axis: Axis
-    profiles: dict[str, Axis]
     state: PeriodState
     utilities: dict[str, dict[str, float]]
     grade_averages: dict[str, float]
     reserves: dict[str, float]
     scarcities: dict[str, float]
     contentions: dict[str, float]
-
-    @property
-    def cells(self) -> dict[str, Axis]:
-        """Os eixos de perfil cruzados com a coorte — ver `Axis.crossed`."""
-        return {
-            name: Axis.crossed(axis, self.axis) for name, axis in self.profiles.items()
-        }
 
     def measurements(
         self,
@@ -190,13 +180,12 @@ class _Reporter:
         prices: PriceStats | None,
         allocation_seconds: float,
     ) -> RoundReport:
-        cells = {f"{CELL_AXIS}{name}": axis for name, axis in self.cells.items()}
         overall, groups = snapshot_groups(
             config=self.config,
             active=self.active,
             students=self.draws.students,
             period=self.period,
-            axes={"cohort": self.axis, **self.profiles, **cells},
+            axes={"cohort": self.axis},
             values=values,
             total_seats=self.draws.total_seats,
         )
@@ -204,17 +193,7 @@ class _Reporter:
             period=self.period,
             round=round_number,
             overall=overall,
-            by_cohort=groups.pop("cohort"),
-            by_cell={
-                name.removeprefix(CELL_AXIS): snapshots
-                for name, snapshots in groups.items()
-                if name.startswith(CELL_AXIS)
-            },
-            by_profile={
-                name: snapshots
-                for name, snapshots in groups.items()
-                if not name.startswith(CELL_AXIS)
-            },
+            by_cohort=groups["cohort"],
             prices=prices,
             allocation_seconds=allocation_seconds,
         )
@@ -401,7 +380,6 @@ def run_period(
         period=period,
         active=active,
         axis=Axis.cohorts(draws.entry_periods, period),
-        profiles=Axis.states(config),
         state=state,
         utilities=utilities,
         grade_averages=grade_averages,

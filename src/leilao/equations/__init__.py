@@ -43,7 +43,6 @@ from .graduation import has_graduated
 from .clash_free_level import has_clash_free_combination
 from .interest_histogram import interest_histogram
 from .jain_index import jain_index
-from .level_schedule_sets import coincident_schedule_sets
 from .market_price import market_prices
 from .mean_grade_average import mean_grade_average
 from .mean_price import mean_price
@@ -51,12 +50,6 @@ from .mean_round import mean_round
 from .mean_satisfaction import mean_satisfaction
 from .next_budget import next_budget
 from .progress import progress
-from .value_band import (
-    ordered_cuts,
-    value_band,
-    value_band_name,
-    value_band_names,
-)
 from .period_return import period_return
 from .reflected_anchor import reflect, reflect_array, reflected_anchor
 from .remaining_budget import remaining_budget
@@ -96,7 +89,6 @@ __all__ = [
     "entry_class",
     "entry_class_load",
     "clashing_entry_block",
-    "coincident_schedule_sets",
     "concave_bids",
     "consumption",
     "credit_return",
@@ -126,7 +118,6 @@ __all__ = [
     "mean_satisfaction",
     "next_budget",
     "progress",
-    "ordered_cuts",
     "period_return",
     "reflect",
     "reflect_array",
@@ -147,8 +138,5 @@ __all__ = [
     "standard_normal_quantile",
     "standard_normal_quantiles",
     "utility",
-    "value_band",
-    "value_band_name",
-    "value_band_names",
     "weighted_mean",
 ]

@@ -12,7 +12,6 @@ from .equations import (
     availability_shape,
     class_schedules,
     clashing_entry_block,
-    coincident_schedule_sets,
     curriculum_periods,
     eligible_set,
     has_clash_free_combination,
@@ -38,12 +37,6 @@ def _curriculum_closures(
     return forward, inverse_edges(forward)
 
 Mechanism = Literal["credits", "ranking"]
-
-MAX_BANDS = 5
-MAX_CUTS = MAX_BANDS - 1
-
-GRADE_DOMAIN = (0.0, 10.0)
-DEMAND_DOMAIN = (0.0, 1.0)
 
 
 @dataclass(frozen=True)
@@ -138,8 +131,6 @@ class SimulationConfig:
     selectivity_mean: float = 0.7
     selectivity_sigma: float = 0.6
     selectivity_fluctuation: float = 0.0
-    grade_cuts: tuple[float, ...] = (5.0, 6.0, 7.0)
-    demand_cuts: tuple[float, ...] = (0.25, 0.5, 0.75)
     slots: int = 11
     first_seed: int = 1
     interest_mean: float = 1.0
@@ -158,26 +149,6 @@ class SimulationConfig:
     @property
     def uses_credits(self) -> bool:
         return self.mechanism == "credits"
-
-    def band_cuts(self, axis: str) -> tuple[float, ...]:
-        """Os cortes de um eixo de recorte, pelo nome com que a API o chama."""
-        cuts = {
-            "grade_average": tuple(float(c) for c in self.grade_cuts),
-            "demand": tuple(float(c) for c in self.demand_cuts),
-        }
-        if axis not in cuts:
-            raise ValueError(f"eixo de recorte desconhecido: {axis}")
-        return cuts[axis]
-
-    def band_domain(self, axis: str) -> tuple[float, float]:
-        """O domínio de um eixo de recorte — ver `equations.value_band`."""
-        domains = {
-            "grade_average": GRADE_DOMAIN,
-            "demand": DEMAND_DOMAIN,
-        }
-        if axis not in domains:
-            raise ValueError(f"eixo de recorte desconhecido: {axis}")
-        return domains[axis]
 
     def __post_init__(self) -> None:
         """Recusa o cenário que não produziria simulação legível."""
@@ -220,7 +191,6 @@ class SimulationConfig:
             raise ValueError(
                 "o cenário precisa de pelo menos um ingressante por turma de entrada"
             )
-        self._check_band_cuts()
         try:
             grade_mean(
                 min_grade=self.min_grade,
@@ -260,41 +230,16 @@ class SimulationConfig:
         if self.slots < 1:
             raise ValueError("é preciso ao menos um horário")
         maior_turma = max(d.classes for d in self.disciplines)
-        if self.slots <= maior_turma:
+        if self.slots < maior_turma:
             raise ValueError(
-                f"são precisos mais de {maior_turma} horários: é o maior número de "
-                "turmas entre as disciplinas, e na igualdade essa disciplina ocuparia "
-                "todos os horários, o que torna duas delas indistinguíveis"
+                f"são precisos ao menos {maior_turma} horários: é o maior número de "
+                "turmas entre as disciplinas, e com menos duas turmas da mesma "
+                "disciplina cairiam no mesmo horário"
             )
         if self.interest_sigma <= 0:
             raise ValueError("desvio do interesse (sigma) deve ser > 0")
         if not math.isfinite(self.interest_mean):
             raise ValueError("a média do interesse deve ser um número finito")
-
-    def _check_band_cuts(self) -> None:
-        """Os cortes de cada eixo: distintos, dentro do domínio, e no teto."""
-        for axis, nome in (
-            ("grade_average", "do CR"),
-            ("demand", "da intensidade de demanda"),
-        ):
-            cuts = self.band_cuts(axis)
-            low, high = self.band_domain(axis)
-            if len(cuts) > MAX_CUTS:
-                raise ValueError(
-                    f"os cortes {nome} são no máximo {MAX_CUTS}, que abrem "
-                    f"{MAX_BANDS} faixas"
-                )
-            if len(set(cuts)) != len(cuts):
-                raise ValueError(f"há cortes {nome} repetidos")
-            for cut in cuts:
-                if not math.isfinite(cut):
-                    raise ValueError(f"os cortes {nome} devem ser números finitos")
-                if not low < cut < high:
-                    teto = "∞" if math.isinf(high) else f"{high:g}"
-                    raise ValueError(
-                        f"os cortes {nome} devem ficar entre {low:g} e {teto}, "
-                        f"exclusive: {cut:g} está fora"
-                    )
 
     def _check_curriculum(self) -> None:
         names = [d.name for d in self.disciplines]
@@ -352,16 +297,6 @@ class SimulationConfig:
                     f"as obrigatórias do nível {level} não têm nenhuma combinação "
                     "de turmas sem choque de horário: a distribuição da grade, "
                     "sozinha, já impediria cursar o nível num período"
-                )
-            coincidentes = coincident_schedule_sets(
-                disciplines=names, classes=classes, schedule=schedule
-            )
-            if coincidentes:
-                grupo = ", ".join(coincidentes[0])
-                raise ValueError(
-                    f"com {self.slots} horários, as obrigatórias {grupo} do nível "
-                    f"{level} ofertam exatamente nos mesmos horários: o horário "
-                    "deixa de distinguir essas disciplinas e vira rótulo delas"
                 )
 
     def _check_graduation(self) -> None:

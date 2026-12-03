@@ -15,19 +15,11 @@ from ..equations import (
     request_states,
     semestralization,
     attendance,
-    value_band,
-    value_band_name,
-    value_band_names,
 )
 from ..equations._mean import mean
 from ..metrics import compute_metrics
 from ..population import Student
 from .reports import GroupSnapshot
-
-
-CELL_SEP = "|"
-
-OUTSIDE = "\x00fora"
 
 
 def measured_students(
@@ -44,28 +36,14 @@ def measured_students(
 
 @dataclass(frozen=True)
 class Axis:
-    """Como rotular cada aluno e em que ordem as séries saem."""
+    """Como rotular cada aluno e em que ordem as séries saem.
+
+    O motor só parte por coorte. Recortes por faixa de valor (CR, demanda)
+    são da tela de resultados, que os faz sobre as linhas cruas.
+    """
 
     key: Callable[[Student, "Measurements"], str]
     order: list[str]
-    partitions: bool = True
-
-    @classmethod
-    def crossed(cls, spatial: "Axis", cohort: "Axis") -> "Axis":
-        """O produto de um recorte espacial pela coorte — a **célula**."""
-        return cls(
-            key=lambda s, v: (
-                OUTSIDE
-                if spatial.key(s, v) == OUTSIDE
-                else f"{spatial.key(s, v)}{CELL_SEP}{cohort.key(s, v)}"
-            ),
-            order=[
-                f"{group}{CELL_SEP}{entry}"
-                for group in spatial.order
-                for entry in cohort.order
-            ],
-            partitions=spatial.partitions and cohort.partitions,
-        )
 
     @classmethod
     def cohorts(cls, entry_periods: list[int], period: int) -> "Axis":
@@ -74,46 +52,6 @@ class Axis:
             key=lambda s, v: str(s.entry_period),
             order=[str(entry) for entry in entry_periods if entry <= period],
         )
-
-    @classmethod
-    def states(cls, config: SimulationConfig) -> dict[str, "Axis"]:
-        """Os eixos de **estado**, cortados em faixas de valor corrente."""
-        axes = {
-            "grade_average": _state_axis(
-                config, "grade_average", lambda v: v.grade_averages, decimals=1
-            ),
-            "demand": _state_axis(
-                config, "demand", lambda v: v.demands, decimals=2
-            ),
-        }
-        return axes
-
-
-def _state_axis(
-    config: SimulationConfig,
-    axis: str,
-    source: Callable[["Measurements"], dict[str, float]],
-    *,
-    decimals: int,
-) -> Axis:
-    """Um eixo de estado: rotula pelo valor medido, com os cortes do cenário."""
-    cuts = config.band_cuts(axis)
-    low, high = config.band_domain(axis)
-    order = value_band_names(cuts=cuts, low=low, high=high, decimals=decimals)
-
-    def key(student: Student, values: "Measurements") -> str:
-        measured = source(values)
-        if student.id not in measured:
-            return OUTSIDE
-        return value_band_name(
-            band=value_band(value=measured[student.id], cuts=cuts),
-            cuts=cuts,
-            low=low,
-            high=high,
-            decimals=decimals,
-        )
-
-    return Axis(key=key, order=order, partitions=False)
 
 
 @dataclass(frozen=True)
@@ -407,13 +345,10 @@ def snapshot_groups(
 
     def split(axis: Axis) -> list[GroupSnapshot]:
         members: dict[str, list[Student]] = {key: [] for key in axis.order}
-        labelled = active if axis.partitions else measured_of(active)
-        for student in labelled:
+        for student in active:
             label = axis.key(student, values)
             if label in members:
                 members[label].append(student)
-        if not axis.partitions:
-            return [take(key, members[key], None, None, None) for key in axis.order]
         population = Counter(axis.key(s, values) for s in entered)
         graduated = Counter(
             axis.key(s, values) for s in entered if s.graduated_at is not None

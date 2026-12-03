@@ -26,8 +26,6 @@ from leilao.equations import (
 )
 from leilao.grading import GradeMeans, draw_grade_quantiles, grade_for_attempt
 from leilao.population import Student, generate_students
-from leilao.simulation.snapshots import Axis
-from leilao.equations import value_band, value_band_names
 from collections import Counter
 from leilao.simulation import run_simulation
 
@@ -234,22 +232,6 @@ def test_the_cohort_is_typed_not_derived():
     students = generate_students(config, np.random.default_rng(0))
     assert config.students_per_period == 20
     assert len([s for s in students if s.entry_period == 1]) == 20
-
-
-def test_the_cut_belongs_to_the_band_it_opens():
-    """Com cortes 5 e 7, um CR exatamente 7 está em "7–10" — a comparação é"""
-    cuts = (5.0, 7.0)
-    assert value_band(value=4.9, cuts=cuts) == 0
-    assert value_band(value=5.0, cuts=cuts) == 1
-    assert value_band(value=6.9, cuts=cuts) == 1
-    assert value_band(value=7.0, cuts=cuts) == 2
-    assert value_band_names(cuts=cuts, low=0.0, high=10.0) == ["0–5", "5–7", "7–10"]
-
-
-def test_one_band_is_the_whole_university():
-    config = make_config(grade_cuts=(), demand_cuts=())
-    axis = Axis.states(config)["demand"]
-    assert axis.order == ["Geral"]
 
 
 def test_the_marginal_of_the_quantile_stays_uniform():

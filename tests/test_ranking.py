@@ -7,7 +7,6 @@ import pytest
 
 from leilao.behavior import DISTRIBUTION_BINS
 from leilao.grading import DISTRIBUTION_BINS as GRADE_BINS
-from leilao.equations import value_band_names
 from leilao.comparison import (
     ARMS,
     MAX_RUNS,
@@ -279,52 +278,6 @@ def test_the_series_by_period_is_the_material_of_the_weighted_mean():
 
     recomputed = weighted_mean(list(zip(series.satisfaction, series.students)))
     assert recomputed == pytest.approx(summary.satisfaction)
-
-
-MIXED = dict(
-    students_per_entry_class=1,
-    selectivity_mean=-1.6,
-)
-
-
-@pytest.mark.parametrize("axis", ["grade_average", "demand"])
-def test_each_cut_partitions_the_aggregate_period_by_period(axis):
-    """Em cada período, os grupos de um recorte somados com o peso deles"""
-    result = run_simulation(make_config(**MIXED, grade_cuts=(5.0,), demand_cuts=(0.5,)))
-
-    medidos = 0
-    for period in result.observed:
-        overall = period.aggregate.overall
-        if overall.metrics is None:
-            continue
-        groups = [s for s in period.aggregate.by_profile[axis] if s.metrics]
-        assert groups
-        medidos += 1
-        assert sum(g.metrics.students for g in groups) == overall.metrics.students
-        for name in ("satisfaction", "progress"):
-            recomposed = weighted_mean(
-                [(getattr(g.metrics, name), g.metrics.students) for g in groups]
-            )
-            assert recomposed == pytest.approx(getattr(overall.metrics, name)), name
-    assert medidos
-
-
-def test_the_quantile_bands_come_out_from_the_lowest_to_the_highest():
-    """As faixas saem sempre na mesma ordem — a da legenda, em qualquer"""
-    config = make_config(**MIXED, grade_cuts=(5.0, 7.0), demand_cuts=(0.25, 0.75))
-    result = run_simulation(config)
-    summary = summarize(result, seed=3)
-
-    esperado = {
-        "grade_average": value_band_names(cuts=(5.0, 7.0), low=0.0, high=10.0),
-        "demand": value_band_names(
-            cuts=(0.25, 0.75), low=0.0, high=1.0, decimals=2
-        ),
-    }
-    assert "credits" not in summary.by_group["period"]
-    for period in result.observed:
-        for axis, nomes in esperado.items():
-            assert [s.group for s in period.aggregate.by_profile[axis]] == nomes
 
 
 def test_the_graduation_rate_is_cumulative_over_who_entered():

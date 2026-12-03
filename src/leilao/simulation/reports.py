@@ -53,8 +53,6 @@ class RoundReport:
     by_cohort: list[GroupSnapshot]
     prices: PriceStats | None
     allocation_seconds: float = field(compare=False)
-    by_profile: dict[str, list[GroupSnapshot]] = field(default_factory=dict)
-    by_cell: dict[str, list[GroupSnapshot]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
