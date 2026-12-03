@@ -29,10 +29,8 @@ from .reports import (
     StudentSummary,
 )
 from .setup import prepare
-from .snapshots import CELL_SEP
 
 __all__ = [
-    "CELL_SEP",
     "GUARANTEED_ROUND",
     "DisciplineSnapshot",
     "GroupSnapshot",

@@ -449,6 +449,17 @@ def test_bad_requests_answer_clearly(client):
         ).status_code
         == 400
     )
+    for cortes in ("12", "0", "5,5", "2,4,6,8,9", "0.5,inf"):
+        assert (
+            client.get(
+                f"/experimentos/{nome}/series?eixo=grade_average&cortes={cortes}"
+            ).status_code
+            == 400
+        ), cortes
+    assert (
+        client.get(f"/experimentos/{nome}/series?eixo=demand&cortes=1.5").status_code
+        == 400
+    )
     assert client.get(f"/experimentos/{nome}/curva?eixo=xyz").status_code == 400
     for ruim in ("..", ".oculto", "sub%2Fdir"):
         assert client.get(f"/experimentos/{ruim}").status_code in (400, 404)

@@ -2,11 +2,7 @@
 export { amplitude } from "./amplitude";
 export { availabilityShape } from "./availabilityShape";
 export { boxStats } from "./boxStats";
-export {
-  coincidentScheduleSets,
-  schedulePressure,
-  scheduleSets,
-} from "./classSchedule";
+export { schedulePressure } from "./classSchedule";
 export { cohortSize } from "./cohort";
 export type { BoxStats } from "./boxStats";
 export { CYCLIC, curriculumPeriods } from "./curriculumPeriods";

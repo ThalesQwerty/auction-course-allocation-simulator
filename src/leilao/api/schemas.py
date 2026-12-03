@@ -7,7 +7,6 @@ from ..comparison import ARMS, MAX_RUNS
 from ..config import (
     AvailabilityShape,
     DEFAULT_WORKERS,
-    MAX_CUTS,
     MAX_WORKERS,
     Mechanism,
     horizon_for_window,
@@ -160,16 +159,6 @@ class ScenarioIn(BaseModel):
         default=0.0,
         ge=0,
         description="desvio do abalo do quantil da seletividade",
-    )
-    grade_cuts: list[float] = Field(
-        default=[5.0, 6.0, 7.0],
-        max_length=MAX_CUTS,
-        description="pontos de corte do recorte por CR, em [0, 10]",
-    )
-    demand_cuts: list[float] = Field(
-        default=[0.25, 0.5, 0.75],
-        max_length=MAX_CUTS,
-        description="pontos de corte do recorte por intensidade de demanda, em [0, 1)",
     )
     students_per_entry_class: int = Field(
         default=10,

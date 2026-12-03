@@ -43,14 +43,28 @@ COMPARE_SCENARIO = {
     "max_hours": 360,
     "availability": {"hours_sd": 17.5, "full_load_rate": 0.9},
     "selectivity_mean": -50.0,
-    "grade_cuts": [],
-    "demand_cuts": [],
-    "credit_cuts": [],
     "periods": 3,
     "students_per_entry_class": 1,
     "rounds": 2,
     "seed": 5,
 }
+
+
+def test_a_scenario_saved_with_band_cuts_still_builds():
+    """Bancos antigos guardam o cenário com `grade_cuts` e `demand_cuts`, que
+    eram da simulação e hoje são só da tela de resultados. O cenário antigo
+    tem de continuar abrindo, e dar a mesma configuração sem eles.
+    """
+    antigo = {
+        **COMPARE_SCENARIO,
+        "runs": 2,
+        "grade_cuts": [5.0, 6.0, 7.0, 8.0],
+        "demand_cuts": [0.25, 0.5, 0.75],
+    }
+    config = build_config(CompareRequest(**antigo))
+    assert config == build_config(CompareRequest(**{**COMPARE_SCENARIO, "runs": 2}))
+    assert not hasattr(config, "grade_cuts")
+    assert not hasattr(config, "demand_cuts")
 
 
 def _engine_comparison(runs: int = 2):

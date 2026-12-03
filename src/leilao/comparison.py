@@ -103,11 +103,6 @@ class GroupSeries:
 
 RULERS: tuple[str, ...] = ("period",)
 
-CUT_AXES: tuple[str, ...] = (
-    "grade_average",
-    "demand",
-)
-
 
 CLASS_CUTS: tuple[str, ...] = (
     "classes",

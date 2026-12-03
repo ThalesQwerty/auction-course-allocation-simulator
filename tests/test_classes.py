@@ -101,51 +101,21 @@ def test_the_classes_of_a_discipline_never_share_a_schedule():
 
 
 def test_a_scenario_with_fewer_schedules_than_classes_is_refused():
-    with pytest.raises(ValueError, match="mais de 5 horários"):
+    with pytest.raises(ValueError, match="ao menos 5 horários"):
         make_config(classes=5, slots=4)
 
 
-def test_as_many_schedules_as_classes_is_refused():
-    """Na igualdade a disciplina ocupa a régua inteira, e duas assim ofertadas"""
-    with pytest.raises(ValueError, match="mais de 5 horários"):
-        make_config(classes=5, slots=5)
-
-
-def levelled_config(*, disciplines: int, classes: int, slots: int) -> SimulationConfig:
-    """Um nível só, com `disciplines` obrigatórias de `classes` turmas cada."""
-    return SimulationConfig(
+def test_as_many_schedules_as_classes_is_accepted():
+    """Na igualdade a disciplina ocupa todos os horários, um por turma"""
+    config = make_config(
         disciplines=[
-            Discipline(
-                f"Obrigatória {index + 1}",
-                seats=classes,
-                hours=10,
-                classes=classes,
-                entry=(index == 0),
-            )
-            for index in range(disciplines)
+            Discipline("Obrigatória 1", seats=5, hours=60, classes=5, entry=True)
         ],
-        periods=3,
-        students_per_entry_class=2,
-        rounds=2,
-        max_hours=WORKLOAD,
-        slots=slots,
-        seed=7,
-        **single_axis(WORKLOAD),
+        slots=5,
     )
-
-
-def test_disciplines_of_a_level_never_share_the_same_set_of_schedules():
-    """Seis disciplinas de seis turmas em doze horários partem o nível em dois"""
-    with pytest.raises(ValueError, match="ofertam exatamente nos mesmos horários"):
-        levelled_config(disciplines=6, classes=6, slots=12)
-
-    config = levelled_config(disciplines=6, classes=6, slots=11)
-    horarios = config.schedule_by_class()
-    classes = config.classes_by_discipline()
-    conjuntos = [
-        frozenset(horarios[name] for name in names) for names in classes.values()
-    ]
-    assert len(set(conjuntos)) == len(conjuntos)
+    schedule = config.schedule_by_class()
+    for names in config.classes_by_discipline().values():
+        assert len({schedule[name] for name in names}) == len(names)
 
 
 def test_the_classes_per_schedule_differ_by_at_most_one():
