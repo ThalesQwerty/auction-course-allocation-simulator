@@ -476,7 +476,13 @@ def test_the_sql_bands_match_a_reference_built_from_the_raw_rows(tmp_path):
         "  JOIN aluno a ON a.simulacao_id = ap.simulacao_id AND a.aluno = ap.aluno"
     ).fetchall()
     crs = sorted(linha["cr"] for linha in linhas)
-    cortes = (round(crs[len(crs) // 3], 1), round(crs[2 * len(crs) // 3], 1))
+    # Os tercis nao servem de corte direto: o CR do periodo de ingresso vale 0 em
+    # toda linha de idade 1, e quando essa massa passa de um terco o tercil cai
+    # sobre o minimo e a primeira faixa nasce vazia. Os cortes saem dos valores
+    # distintos, que e o que garante as tres faixas povoadas.
+    distintos = sorted({round(cr, 1) for cr in crs})
+    assert len(distintos) >= 3, "o cenario tem de espalhar o CR"
+    cortes = (distintos[1], distintos[1 + len(distintos) // 2])
     assert cortes[0] < cortes[1], "o cenário tem de espalhar o CR"
 
     def faixa(cr: float) -> int:

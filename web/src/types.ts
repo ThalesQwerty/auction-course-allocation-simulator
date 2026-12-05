@@ -559,3 +559,36 @@ export interface DisciplineTracePayload {
   turmas: { turma: string; horario: string; vagas: number }[];
   periodos: DisciplinePeriodRow[];
 }
+
+/** Uma figura predefinida da discussao: espelha `store/discussion.py` */
+export interface DiscussionSeries {
+  rotulo: string;
+  braco: string | null;
+  pontos: [number, number][];
+}
+
+export interface DiscussionPanel {
+  titulo: string;
+  y: string;
+  series: DiscussionSeries[];
+}
+
+export interface DiscussionPayload {
+  figura: string;
+  titulo: string;
+  /** O nome do eixo X, comum a todos os paineis */
+  x: string;
+  paineis: DiscussionPanel[];
+}
+
+/** Os nomes que `GET /experimentos/{nome}/discussao?figura=` aceita */
+export const DISCUSSION_FIGURES = [
+  { key: "coorte", label: "Coortes observadas", zero: true },
+  { key: "ingresso", label: "CR de ingresso", zero: false },
+  { key: "seletividade", label: "Seletividade", zero: false },
+  { key: "aquisicao", label: "Aquisição de vagas", zero: false },
+  { key: "creditos", label: "Economia de créditos", zero: false },
+  { key: "carga", label: "Carga aprovada", zero: false },
+] as const;
+
+export type DiscussionFigure = (typeof DISCUSSION_FIGURES)[number]["key"];

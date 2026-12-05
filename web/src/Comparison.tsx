@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+
+import { DiscussionFigures } from "./discussion/DiscussionFigures";
 import {
   SeriesChart,
   formatCount,
@@ -382,8 +384,8 @@ export function Comparison({
 
       <div className="rail-layout">
         <div className="rail-layout-main">
-        {/* A única seção de gráfico, e por isso sem cabeçalho: não há outra de
-            que se distinguir. */}
+        {/* A seção das métricas, sem cabeçalho: é a primeira e a que o eixo
+            e o recorte da régua governam. */}
         <section className="chart-section">
           <div className="chart-grid">
             {METRICS.map(metricChart)}
@@ -406,6 +408,11 @@ export function Comparison({
               })}
           </div>
         </section>
+
+        {/* As figuras da discussao: consultas predefinidas, cada uma uma
+            requisicao so. Ficam depois da secao de metricas porque respondem a
+            perguntas que so se formulam depois de ver as curvas. */}
+        <DiscussionFigures run={run.id} />
 
         {/* Por último, o caso individual. Tudo acima é agregado — a distribuição
             entre as simulações e o perfil dentro delas —, e esta seção é a porta

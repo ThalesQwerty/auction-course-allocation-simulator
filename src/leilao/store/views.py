@@ -289,6 +289,7 @@ parciais AS (
          0        AS vagas_peso
     FROM concluintes base
     JOIN simulacao_valida m ON m.id = base.simulacao_id
+    JOIN aluno a ON a.simulacao_id = base.simulacao_id AND a.aluno = base.aluno
     JOIN idades i
       ON i.simulacao_id = base.simulacao_id AND i.idade > base.idade_da_conclusao
          {juncao}
@@ -408,6 +409,8 @@ def _aggregate(axis: str, cuts: Sequence[float]) -> str:
 
 
 def _band_sql(axis: str, cuts: Sequence[float]) -> str:
+    if axis == "cohort":
+        return "a.ingresso"
     if axis == "overall" or not cuts:
         return "0"
     coluna = BAND_AXES[axis]

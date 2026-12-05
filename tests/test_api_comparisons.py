@@ -449,7 +449,7 @@ def test_bad_requests_answer_clearly(client):
         ).status_code
         == 400
     )
-    for cortes in ("12", "0", "5,5", "2,4,6,8,9", "0.5,inf"):
+    for cortes in ("12", "0", "5,5", "1,2,4,6,8,9", "0.5,inf"):
         assert (
             client.get(
                 f"/experimentos/{nome}/series?eixo=grade_average&cortes={cortes}"

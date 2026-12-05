@@ -4,6 +4,8 @@ export type { AllocationTimeLine } from "./AllocationTimeChart";
 export { BoxPlot } from "./BoxPlot";
 export type { BoxRow } from "./BoxPlot";
 export { DensityChart } from "./DensityChart";
+export { FigureChart } from "./FigureChart";
+export type { FigureSeries } from "./FigureChart";
 export type { DensitySplit } from "./DensityChart";
 export { Histogram } from "./Histogram";
 export { LineSample, SeriesChart } from "./SeriesChart";

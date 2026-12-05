@@ -22,9 +22,17 @@ const RAMPS: Record<number, string[]> = {
   3: [PALETTE.green, PALETTE.yellow, PALETTE.red],
   4: [PALETTE.green, PALETTE.yellow, PALETTE.orange, PALETTE.red],
   5: [PALETTE.green, PALETTE.lime, PALETTE.yellow, PALETTE.orange, PALETTE.red],
+  6: [
+    PALETTE.teal,
+    PALETTE.green,
+    PALETTE.lime,
+    PALETTE.yellow,
+    PALETTE.orange,
+    PALETTE.red,
+  ],
 };
 
-export const MAX_BANDS = 5;
+export const MAX_BANDS = 6;
 /** Daí o teto de cortes: `q` cortes abrem `q + 1` faixas */
 export const MAX_CUTS = MAX_BANDS - 1;
 

@@ -12,6 +12,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 
 from ..config import DEFAULT_WORKERS, MAX_WORKERS
 from ..playground import PlaygroundClass, PlaygroundStudent, run_playground
+from ..store import discussion
 from . import comparisons
 from .scheduler import scheduler
 from .schemas import (
@@ -120,6 +121,18 @@ def comparison_curve(name: str, eixo: str, pontos: int = 40) -> dict:
 def comparison_boxes(name: str, base: str = "ranking_greedy") -> dict:
     """Uma caixa por (braço, métrica) sobre as seeds: o eixo X colapsado."""
     return _bank(comparisons.read_boxes, name, baseline=base)
+
+
+@app.get("/experimentos/{name}/discussao")
+def comparison_discussion(name: str, figura: str) -> dict:
+    """Uma das figuras da discussao, pelo nome: a consulta ja vem reduzida."""
+    return _bank(comparisons.read_discussion, name, figure=figura)
+
+
+@app.get("/figuras")
+def discussion_figures() -> list[str]:
+    """Os nomes de figura que a rota de discussao aceita."""
+    return list(discussion.FIGURES)
 
 
 @app.get("/experimentos/{name}/traco/alunos")

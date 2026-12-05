@@ -24,7 +24,7 @@ from pathlib import Path
 from ..config import DEFAULT_WORKERS, SimulationConfig
 from ..steps import total_steps
 from ..store import create_comparison, pause_comparison, store
-from ..store import queries, views
+from ..store import discussion, queries, views
 from ..store.connection import reading, recognized_bank
 from ..store.lock import nobody_running
 from ..store.lifecycle import (
@@ -298,6 +298,13 @@ def read_curve(name: str, *, axis: str, bins: int = 40) -> dict:
         return views.quantile_curve(connection, axis=axis, bins=bins)
 
 
+def read_discussion(name: str, *, figure: str) -> dict:
+    """Uma figura predefinida da discussao: paineis prontos para desenhar."""
+    with _open(name) as connection:
+        _head(connection)
+        return discussion.figure(connection, name=figure)
+
+
 def read_boxes(name: str, *, baseline: str = "ranking_greedy") -> dict:
     """Uma caixa por (braço, métrica) sobre as seeds: o eixo X colapsado."""
     with _open(name) as connection:
@@ -387,7 +394,7 @@ def delete(name: str) -> None:
 _SCALES = {"grade_average": (0.0, 10.0, 1), "demand": (0.0, 1.0, 2)}
 """O domínio e a casa decimal com que o rótulo da faixa se escreve."""
 
-MAX_BANDS = 5
+MAX_BANDS = 6
 MAX_CUTS = MAX_BANDS - 1
 
 

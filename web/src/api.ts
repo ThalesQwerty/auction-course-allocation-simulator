@@ -5,6 +5,7 @@ import type {
   ComparisonState,
   CompareRequest,
   CurvePayload,
+  DiscussionPayload,
   DisciplineIndexPayload,
   DisciplineTracePayload,
   SeriesPayload,
@@ -168,6 +169,15 @@ const address = (arm: string, seed: number) =>
   new URLSearchParams({ braco: arm, seed: String(seed) });
 
 /** O eixo X colapsado: uma caixa por (braço, métrica) sobre as seeds */
+/** Uma figura predefinida da discussao, ja reduzida pelo SQL */
+export async function comparisonDiscussion(
+  name: string,
+  figure: string
+): Promise<DiscussionPayload> {
+  const query = new URLSearchParams({ figura: figure });
+  return request(`/experimentos/${encodeURIComponent(name)}/discussao?${query}`);
+}
+
 export async function comparisonBoxes(name: string): Promise<BoxesPayload> {
   return request(`/experimentos/${encodeURIComponent(name)}/caixas`);
 }

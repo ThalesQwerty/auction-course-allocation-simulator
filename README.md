@@ -156,6 +156,8 @@ resultado pronto, e não há transformação de dado no navegador:
   intensidade de demanda, em faixas de quantil com bordas comuns aos dois braços
 - `GET /experimentos/{nome}/caixas` — os cinco números de cada caixa, o
   pareamento contra a linha de base e uma linha por seed
+- `GET /experimentos/{nome}/discussao?figura=` — uma das figuras predefinidas,
+  em painéis de `(x, y)` já reduzidos; `GET /figuras` lista os nomes aceitos
 
 A seção de histórico tem quatro consultas estreitas, duas de índice e duas de
 detalhe, e abre pelo índice:
