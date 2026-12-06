@@ -4,7 +4,7 @@ import pytest
 
 from leilao.equations import (
     attempt_approval,
-    attendance,
+    occupancy,
     grade_for_attempt,
     grade_mean,
     mean_round,
@@ -119,7 +119,7 @@ def test_the_vectorized_inverse_matches_the_scalar_one():
     assert np.max(np.abs(got - want)) < 1e-8
 
 
-def test_the_attendance_is_in_hours_and_can_invert_the_seat_count():
+def test_the_occupancy_is_in_hours_and_can_invert_the_seat_count():
     """A unidade não é detalhe: por vaga um braço ganha, por carga o outro."""
     hours = {f"x{i}": h for i, h in enumerate([6, 1, 1, 1] + [3] * 6)}
     won = list(hours)
@@ -128,15 +128,15 @@ def test_the_attendance_is_in_hours_and_can_invert_the_seat_count():
     b = [name for name in won if name not in ("x1", "x2", "x3")]
 
     por_vaga_a, por_vaga_b = len(a) / len(won), len(b) / len(won)
-    por_carga_a = attendance(won=won, attended=a, hours=hours)
-    por_carga_b = attendance(won=won, attended=b, hours=hours)
+    por_carga_a = occupancy(won=won, attended=a, hours=hours)
+    por_carga_b = occupancy(won=won, attended=b, hours=hours)
 
     assert por_vaga_a > por_vaga_b
     assert por_carga_a < por_carga_b
 
 
-def test_the_attendance_has_no_value_without_a_denominator():
-    assert attendance(won=[], attended=[], hours={}) is None
+def test_the_occupancy_has_no_value_without_a_denominator():
+    assert occupancy(won=[], attended=[], hours={}) is None
 
 
 def test_the_mean_round_weighs_by_what_each_round_granted():

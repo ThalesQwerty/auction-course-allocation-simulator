@@ -180,7 +180,7 @@ def test_the_curve_shares_its_x_between_the_arms(client):
     for metricas in curva["arms"].values():
         assert set(metricas) == {
             "satisfaction",
-            "attendance",
+            "occupancy",
             "progress",
             "mean_round",
         }

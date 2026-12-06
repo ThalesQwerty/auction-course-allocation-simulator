@@ -83,12 +83,12 @@ def test_the_raw_rows_rebuild_what_the_engine_measures(mechanism):
         assert mean([row.progress for row in linhas]) == pytest.approx(
             overall.metrics.progress
         )
-        frequencias = [row.attendance for row in linhas if row.attendance is not None]
-        esperada = mean(frequencias) if frequencias else None
+        ocupacoes = [row.occupancy for row in linhas if row.occupancy is not None]
+        esperada = mean(ocupacoes) if ocupacoes else None
         if esperada is None:
-            assert overall.metrics.attendance is None
+            assert overall.metrics.occupancy is None
         else:
-            assert overall.metrics.attendance == pytest.approx(esperada)
+            assert overall.metrics.occupancy == pytest.approx(esperada)
 
     assert visto > 0
 
@@ -135,9 +135,9 @@ def test_every_lifetime_figure_covers_the_same_periods(mechanism):
     """O ponto da dispersão tem de ter um denominador só.
 
     As quatro grandezas de vida inteira do aluno — satisfação, reserva,
-    aproveitamento e rodada média — correm sobre os períodos medidos dele, e o
+    ocupacao e rodada média — correm sobre os períodos medidos dele, e o
     de ingresso é um deles. Quando divergiam, o ponto de satisfação era média
-    de um período a mais que o de aproveitamento, no mesmo aluno.
+    de um período a mais que o de ocupacao, no mesmo aluno.
     """
     config = make_config(mechanism=mechanism)
     result = run_simulation(config)

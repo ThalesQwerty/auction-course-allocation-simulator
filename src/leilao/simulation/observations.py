@@ -30,9 +30,9 @@ def period_points(
             eligible_disciplines=values.eligible_disciplines[student.id],
             requested_disciplines=values.requested_disciplines[student.id],
             satisfaction=values.satisfactions[student.id],
-            attendance=(
-                values.attendances[student.id]
-                if values.attendances is not None
+            occupancy=(
+                values.occupancies[student.id]
+                if values.occupancies is not None
                 else None
             ),
             progress=values.progresses[student.id],

@@ -7,7 +7,6 @@ from ._normal import (
 )
 from .admitted_set import admitted_set
 from .attempt_approval import attempt_approval
-from .attendance import attendance
 from .availability_hours import availability_hours
 from .availability_shape import availability_shape
 from .available_goods import available_goods
@@ -49,6 +48,7 @@ from .mean_price import mean_price
 from .mean_round import mean_round
 from .mean_satisfaction import mean_satisfaction
 from .next_budget import next_budget
+from .occupancy import occupancy
 from .progress import progress
 from .period_return import period_return
 from .reflected_anchor import reflect, reflect_array, reflected_anchor
@@ -78,7 +78,6 @@ __all__ = [
     "available_goods",
     "admitted_set",
     "attempt_approval",
-    "attendance",
     "availability_hours",
     "availability_shape",
     "class_schedules",
@@ -117,6 +116,7 @@ __all__ = [
     "mean_round",
     "mean_satisfaction",
     "next_budget",
+    "occupancy",
     "progress",
     "period_return",
     "reflect",

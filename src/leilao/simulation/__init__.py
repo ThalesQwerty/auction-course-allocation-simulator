@@ -96,7 +96,7 @@ def run_simulation(
     history: dict[str, list[StudentPeriodRecord]] = {s.id: [] for s in students}
     satisfactions: dict[str, list[float]] = {s.id: [] for s in students}
     demands: dict[str, list[float]] = {s.id: [] for s in students}
-    attendances: dict[str, list[float]] = {s.id: [] for s in students}
+    occupancies: dict[str, list[float]] = {s.id: [] for s in students}
     won_rounds: dict[str, list[int]] = {s.id: [] for s in students}
     measured: dict[str, int] = {s.id: 0 for s in students}
     enrollments: dict[str, int] = {s.id: 0 for s in students}
@@ -134,9 +134,9 @@ def run_simulation(
                 measured[student_id] += 1
             for student_id, value in outcome.demand.items():
                 demands[student_id].append(value)
-            for student_id, taken in outcome.attendance.items():
+            for student_id, taken in outcome.occupancy.items():
                 if taken is not None:
-                    attendances[student_id].append(taken)
+                    occupancies[student_id].append(taken)
             for student_id, rounds in outcome.won_rounds.items():
                 won_rounds[student_id].extend(rounds)
         if on_period is None:
@@ -162,8 +162,8 @@ def run_simulation(
                 approvals=len(s.approved(config.min_grade)),
                 mean_satisfaction=mean(satisfactions[s.id]),
                 mean_demand=mean(demands[s.id]),
-                mean_attendance=(
-                    mean(attendances[s.id]) if attendances[s.id] else None
+                mean_occupancy=(
+                    mean(occupancies[s.id]) if occupancies[s.id] else None
                 ),
                 mean_round=(
                     mean([float(r) for r in won_rounds[s.id]])

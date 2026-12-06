@@ -36,8 +36,8 @@ class Metrics:
     satisfaction: float
     fairness: float
     progress: float
-    attendance: float | None
-    attendance_students: int | None
+    occupancy: float | None
+    occupancy_students: int | None
     excluded: int | None
     exclusion_rate: float | None
     request_states: RequestStates | None
@@ -57,12 +57,12 @@ def compute_metrics(
     contentions: list[float],
     allocated: int,
     total_seats: int,
-    attendances: list[float] | None = None,
+    occupancies: list[float] | None = None,
     excluded: int | None = None,
     states: list[RequestStates] | None = None,
 ) -> Metrics:
     """Agrega as métricas de um recorte de alunos."""
-    kept = [value for value in (attendances or []) if value is not None]
+    kept = [value for value in (occupancies or []) if value is not None]
     return Metrics(
         students=len(satisfactions),
         allocated=allocated,
@@ -70,8 +70,8 @@ def compute_metrics(
         satisfaction=mean_satisfaction(satisfactions),
         fairness=jain_index(satisfactions),
         progress=mean(progresses),
-        attendance=(mean(kept) if attendances is not None and kept else None),
-        attendance_students=(len(kept) if attendances is not None else None),
+        occupancy=(mean(kept) if occupancies is not None and kept else None),
+        occupancy_students=(len(kept) if occupancies is not None else None),
         excluded=excluded,
         exclusion_rate=(
             exclusion_rate(excluded=excluded, allocated=allocated)

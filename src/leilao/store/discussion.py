@@ -17,7 +17,7 @@ BASE = "ranking_greedy"
 
 ROTULOS = {
     "satisfaction": "Satisfação",
-    "attendance": "Aproveitamento",
+    "occupancy": "Ocupação",
     "fairness": "Equidade",
     "progress": "Progresso",
     "mean_round": "Rodada média",
@@ -70,7 +70,7 @@ def cohort_difference(connection: sqlite3.Connection) -> dict:
 
     ingressos = sorted({f for (_, _, f) in colapsado["satisfaction"]})
     paineis = []
-    for metrica in ("satisfaction", "attendance", "fairness", "progress"):
+    for metrica in ("satisfaction", "occupancy", "fairness", "progress"):
         pontos = []
         for posicao, ingresso in enumerate(ingressos, start=1):
             valores = colapsado.get(metrica, {})

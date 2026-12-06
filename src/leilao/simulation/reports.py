@@ -91,7 +91,7 @@ class StudentPeriodPoint:
     eligible_disciplines: int
     requested_disciplines: int
     satisfaction: float
-    attendance: float | None
+    occupancy: float | None
     progress: float
     mean_round: float | None
     won: int
@@ -175,7 +175,7 @@ class StudentSummary:
     approvals: int
     mean_satisfaction: float
     mean_demand: float
-    mean_attendance: float | None
+    mean_occupancy: float | None
     mean_round: float | None
     progress: float
     measured_periods: int

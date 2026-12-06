@@ -326,7 +326,7 @@ def observation_columns(
         """,
     )
     colunas = ("period", "grade_average", "demand", "satisfaction",
-               "attendance", "progress", "mean_round", "won")
+               "occupancy", "progress", "mean_round", "won")
     out: dict[tuple[str, int], dict[str, list]] = {}
     for row in rows:
         tabela = out.setdefault(
@@ -336,7 +336,7 @@ def observation_columns(
         tabela["grade_average"].append(row["cr"])
         tabela["demand"].append(row["demanda"])
         tabela["satisfaction"].append(row["satisfacao"])
-        tabela["attendance"].append(row["aproveitamento"])
+        tabela["occupancy"].append(row["aproveitamento"])
         tabela["progress"].append(row["progresso"])
         tabela["mean_round"].append(row["rodada_media"])
         tabela["won"].append(row["vagas"])

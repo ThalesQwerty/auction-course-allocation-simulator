@@ -80,7 +80,7 @@ class RulerSeries:
     students: list[float]
     graduation_rate: list[float]
     satisfaction: list[float]
-    attendance: list[float | None]
+    occupancy: list[float | None]
     mean_round: list[float | None]
     progress: list[float]
     fairness: list[float]
@@ -174,7 +174,7 @@ class RunSummary:
     dismissed: int
     population: int
     satisfaction: float
-    attendance: float | None
+    occupancy: float | None
     mean_round: float | None
     progress: float
     fairness: float
@@ -205,7 +205,7 @@ class Observations:
     grade_average: list[float]
     demand: list[float]
     satisfaction: list[float]
-    attendance: list[float | None]
+    occupancy: list[float | None]
     progress: list[float]
     mean_round: list[float | None]
     won: list[int]
@@ -218,7 +218,7 @@ class StudentPoint:
     grade_average: float
     demand: float
     satisfaction: float
-    attendance: float | None
+    occupancy: float | None
     progress: float
     mean_round: float | None
     graduated: bool
@@ -479,7 +479,7 @@ def _period_series(
             for _, snapshot, _ in measured
         ],
         satisfaction=series(lambda m: m.satisfaction),
-        attendance=series_optional(lambda m: m.attendance),
+        occupancy=series_optional(lambda m: m.occupancy),
         mean_round=[rounds_mean(by_round) for _, _, by_round in measured],
         progress=series(lambda m: m.progress),
         fairness=series(lambda m: m.fairness),
@@ -527,7 +527,7 @@ def _quantities(series: RulerSeries, index: int) -> dict[str, float | None]:
         "students": float(series.students[index]),
         "graduation_rate": series.graduation_rate[index],
         "satisfaction": series.satisfaction[index],
-        "attendance": series.attendance[index],
+        "occupancy": series.occupancy[index],
         "mean_round": series.mean_round[index],
         "progress": series.progress[index],
         "fairness": series.fairness[index],
@@ -616,7 +616,7 @@ def observations_of(result: SimulationResult) -> Observations:
         grade_average=column(lambda row: row.grade_average),
         demand=column(lambda row: row.demand),
         satisfaction=column(lambda row: row.satisfaction),
-        attendance=column(lambda row: row.attendance),
+        occupancy=column(lambda row: row.occupancy),
         progress=column(lambda row: row.progress),
         mean_round=column(lambda row: row.mean_round),
         won=[row.won for row in rows],
@@ -630,7 +630,7 @@ def student_points(result: SimulationResult) -> list[StudentPoint]:
             grade_average=s.grade_average,
             demand=s.mean_demand,
             satisfaction=s.mean_satisfaction,
-            attendance=s.mean_attendance,
+            occupancy=s.mean_occupancy,
             progress=s.progress,
             mean_round=s.mean_round,
             graduated=s.graduated_at is not None,
@@ -681,7 +681,7 @@ def summarize(result: SimulationResult, *, seed: int) -> RunSummary:
         dismissed=dismissed,
         population=_active_in_window(result),
         satisfaction=mean(by_period.satisfaction),
-        attendance=mean([v for v in by_period.attendance if v is not None]),
+        occupancy=mean([v for v in by_period.occupancy if v is not None]),
         mean_round=mean([v for v in by_period.mean_round if v is not None]),
         progress=mean(by_period.progress),
         fairness=mean(by_period.fairness),

@@ -21,7 +21,7 @@ __all__ = ["BAND_AXES", "CURVE_AXES", "METRICS", "band_series", "boxes", "quanti
 METRICS = (
     "students",
     "satisfaction",
-    "attendance",
+    "occupancy",
     "progress",
     "fairness",
     "mean_round",
@@ -48,7 +48,7 @@ CURVE_AXES = {"grade_average": "cr_final", "demand": "demanda_media"}
 
 CURVE_METRICS = {
     "satisfaction": "satisfacao",
-    "attendance": "aproveitamento",
+    "occupancy": "aproveitamento",
     "progress": "progresso",
     "mean_round": "rodada_media",
 }
@@ -453,7 +453,7 @@ def _measures(row: sqlite3.Row) -> dict[str, float | None]:
         "students": float(row["alunos"]),
         "measured": float(row["medidos"]),
         "satisfaction": row["satisfacao"],
-        "attendance": row["aproveitamento"],
+        "occupancy": row["aproveitamento"],
         "progress": row["progresso"],
         "fairness": (
             _jain(row["soma"], row["soma_quadrados"], row["alunos"])

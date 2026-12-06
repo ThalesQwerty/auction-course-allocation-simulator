@@ -14,7 +14,7 @@ from ..equations import (
     progress,
     request_states,
     semestralization,
-    attendance,
+    occupancy,
 )
 from ..equations._mean import mean
 from ..metrics import compute_metrics
@@ -67,7 +67,7 @@ class Measurements:
     approved_hours: dict[str, int]
     won: dict[str, set[str]]
     excluded: dict[str, list[str]] | None
-    attendances: dict[str, float | None] | None
+    occupancies: dict[str, float | None] | None
     reserves: dict[str, float]
     eligible_disciplines: dict[str, int]
     requested_disciplines: dict[str, int]
@@ -156,9 +156,9 @@ def measure(
         approved_hours=approved_hours,
         won=won,
         excluded=excluded,
-        attendances=(
+        occupancies=(
             {
-                s.id: attendance(
+                s.id: occupancy(
                     won=won[s.id], attended=retained[s.id], hours=hours
                 )
                 for s in active
@@ -261,9 +261,9 @@ def snapshot(
                 if values.excluded is not None
                 else None
             ),
-            attendances=(
-                pick(values.attendances)
-                if values.attendances is not None
+            occupancies=(
+                pick(values.occupancies)
+                if values.occupancies is not None
                 else None
             ),
             states=(

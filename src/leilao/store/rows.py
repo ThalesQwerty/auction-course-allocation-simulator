@@ -85,7 +85,7 @@ def student_periods_of(simulation_id: int, outcome) -> list[tuple]:
             point.grade_average,
             point.reserve,
             point.satisfaction,
-            point.attendance,
+            point.occupancy,
             point.progress,
             point.mean_round,
             point.won,

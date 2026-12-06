@@ -7,7 +7,7 @@ from ..behavior import interest_total, utility_matrix
 from ..config import SimulationConfig
 from ..equations import (
     Behavior,
-    attendance,
+    occupancy,
     demand_per_seat,
     entry_class,
     mean_price,
@@ -38,7 +38,7 @@ class PeriodOutcome:
     records: dict[str, StudentPeriodRecord]
     satisfaction: dict[str, float]
     demand: dict[str, float]
-    attendance: dict[str, float | None]
+    occupancy: dict[str, float | None]
     won_rounds: dict[str, list[int]]
     first_grades: list[float]
 
@@ -429,8 +429,8 @@ def run_period(
         )
         for s in active
     }
-    period_attendance = {
-        s.id: attendance(
+    period_occupancy = {
+        s.id: occupancy(
             won=sorted(state.won[s.id]),
             attended=sorted(closing.retained[s.id]),
             hours=draws.hours,
@@ -492,7 +492,7 @@ def run_period(
             ),
         ),
         demand=dict(closing_values.demands),
-        attendance=period_attendance,
+        occupancy=period_occupancy,
         won_rounds=won_rounds,
         records=(
             _student_records(

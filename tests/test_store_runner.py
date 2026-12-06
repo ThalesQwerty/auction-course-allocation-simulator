@@ -142,10 +142,10 @@ def test_the_rows_reproduce_what_the_engine_measured(ready):
             assert linha["reserva"] == pytest.approx(point.reserve)
             assert linha["progresso"] == pytest.approx(point.progress)
             assert linha["vagas"] == point.won
-            if point.attendance is None:
+            if point.occupancy is None:
                 assert linha["aproveitamento"] is None
             else:
-                assert linha["aproveitamento"] == pytest.approx(point.attendance)
+                assert linha["aproveitamento"] == pytest.approx(point.occupancy)
 
 
 def test_only_the_measured_cohort_has_a_script(ready):
@@ -520,7 +520,7 @@ def test_the_sql_bands_match_a_reference_built_from_the_raw_rows(tmp_path):
         n = len(grupo)
         satisfacoes = [linha["satisfacao"] for linha in grupo]
         soma, quadrados = sum(satisfacoes), sum(v * v for v in satisfacoes)
-        frequencias = [
+        ocupacoes = [
             linha["aproveitamento"]
             for linha in grupo
             if linha["aproveitamento"] is not None
@@ -540,8 +540,8 @@ def test_the_sql_bands_match_a_reference_built_from_the_raw_rows(tmp_path):
                 if n
                 else None
             ),
-            "attendance": (
-                sum(frequencias) / len(frequencias) if frequencias else None
+            "occupancy": (
+                sum(ocupacoes) / len(ocupacoes) if ocupacoes else None
             ),
             "mean_round": (
                 sum(rodada * peso for rodada, peso in pesadas) / vagas

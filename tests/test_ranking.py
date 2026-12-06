@@ -266,7 +266,7 @@ def test_the_series_by_period_is_the_material_of_the_weighted_mean():
         len(series.x),
         len(series.students),
         len(series.satisfaction),
-        len(series.attendance),
+        len(series.occupancy),
         len(series.fairness),
         len(series.mean_round),
     }
