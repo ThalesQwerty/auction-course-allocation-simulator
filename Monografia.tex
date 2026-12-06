@@ -1100,13 +1100,13 @@ Congestão baixa & 20 & 2,98 & 3,68 & 1,94 & 2,31 \\
 Congestão alta & 20 & 7,73 & 9,81 & 4,85 & 6,10 \\
 Aprovação alta & 20 & 5,25 & 6,14 & 3,95 & 3,85 \\
 Aprovação baixa & 20 & 5,43 & 7,01 & 3,25 & 4,28 \\
-Orçamento restrito & 20 & 5,32 & 6,64 & 3,43 & 4,08 \\
+Orçamento restrito & 20 & 4,41 & 5,64 & 2,95 & 4,07 \\
 Orçamento ampliado & 20 & 6,07 & 6,72 & 4,91 & 4,48 \\
 Disponibilidade baixa & 20 & 6,39 & 8,12 & 3,92 & 4,25 \\
 Disponibilidade alta & 20 & 5,81 & 5,22 & 2,91 & 3,96 \\
 Permanência curta & 20 & 3,12 & 4,08 & 2,18 & 3,24 \\
 \midrule
-Total & & 64,06 & 81,25 & 43,90 & 51,02 \\
+Total & & 63,15 & 80,26 & 43,41 & 51,01 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1686,7 +1686,7 @@ Congestão alta & Calouros por período ($|A_\text{cal}^{(t)}|$) & 250 & 350 & $
 Aprovação alta & Probabilidade de aprovação ($P_\text{apr}$) & 0,75 & 0,85 & $+0{,}10$ \\
 Aprovação baixa & Probabilidade de aprovação ($P_\text{apr}$) & 0,75 & 0,65 & $-0{,}10$ \\
 Orçamento restrito & Orçamento mínimo ($C_{\min}$) & 5 & 3 & $-2$ \\
- & Orçamento máximo ($C_{\max}$) & 30 & 25 & $-5$ \\
+ & Orçamento máximo ($C_{\max}$) & 30 & 15 & $-15$ \\
 Orçamento ampliado & Orçamento mínimo ($C_{\min}$) & 5 & 10 & $+5$ \\
  & Orçamento máximo ($C_{\max}$) & 30 & 60 & $+30$ \\
 Disponibilidade baixa & Chance de aceitar carga máxima & 0,05 & 0,005 & $-0{,}045$ \\
@@ -1714,7 +1714,7 @@ Congestão baixa     & $-0{,}0228$ (0) & $0{,}0146$ (20) & $0{,}0032$ (20) & $0{
 Congestão alta      & $0{,}0227$ (20) & $0{,}0515$ (20) & $0{,}1953$ (20) & $0{,}0548$ (20) & $-0{,}0342$ (0) & $-0{,}1508$ (0) \\
 Aprovação alta      & $0{,}0177$ (20) & $0{,}0067$ (20) & $0{,}0564$ (20) & $0{,}1820$ (20) & $-0{,}0002$ (7) & $0{,}0242$ (20) \\
 Aprovação baixa     & $0{,}0291$ (20) & $0{,}0294$ (20) & $0{,}1092$ (20) & $0{,}2181$ (20) & $0{,}0033$ (20) & $-0{,}0583$ (0) \\
-Orçamento restrito  & $0{,}0284$ (20) & $0{,}0198$ (20) & $0{,}0887$ (20) & $0{,}2159$ (20) & $0{,}0009$ (18) & $-0{,}0607$ (0) \\
+Orçamento restrito  & $0{,}0284$ (20) & $0{,}0199$ (20) & $0{,}0891$ (20) & $0{,}2173$ (20) & $0{,}0009$ (18) & $-0{,}0632$ (0) \\
 Orçamento ampliado  & $0{,}0260$ (20) & $0{,}0170$ (20) & $0{,}0892$ (20) & $0{,}1082$ (20) & $0{,}0008$ (17) & $-0{,}0792$ (0) \\
 Disponib. baixa     & $0{,}0404$ (20) & $0{,}0382$ (20) & $0{,}1205$ (20) & $0{,}2237$ (20) & $0{,}0183$ (20) & $-0{,}0282$ (0) \\
 Disponib. alta      & $0{,}0090$ (20) & $0{,}0076$ (20) & $0{,}0607$ (20) & $0{,}1839$ (20) & $-0{,}0108$ (0) & $-0{,}0872$ (0) \\
@@ -1866,7 +1866,9 @@ A Figura \ref{fig:histaprov} explica a troca de sinal pela posição do limiar. 
 
 O mecanismo é insensível aos limites de orçamento. Dobrar o teto e o piso reduz a vantagem em satisfação em menos de um décimo dela, restringi-los a deixa intacta até a quarta casa decimal, e a equidade varia menos de 1\% entre os três cenários.
 
-O gasto médio por período é de 3,93 créditos no cenário de referência, 3,94 no de orçamento ampliado e 3,93 no de orçamento restrito, embora o orçamento médio seja de 11,3, 14,7 e 11,1 créditos respectivamente. O aluno não gasta o que tem, visto que a demanda dele é limitada pelo interesse, pela seletividade e pela disponibilidade de horário.
+O gasto médio por período é de 3,93 créditos no cenário de referência, 3,94 no de orçamento ampliado e 3,92 no de orçamento restrito, embora o orçamento médio seja de 11,3, 14,7 e 10,4 créditos respectivamente, e a sobra ao fim do período vá de 6,5 a 10,8 créditos. O aluno não gasta o que tem, visto que a demanda dele é limitada pelo interesse, pela seletividade e pela disponibilidade de horário.
+
+Os dois limites incidem sobre populações distintas. O piso é acionado em 14,8\% das observações de aluno-período sob orçamento ampliado, 5,4\% na referência e 0,7\% sob orçamento restrito; o teto, em 23,5\% delas sob orçamento restrito, 0,01\% na referência e em nenhuma sob orçamento ampliado. O teto alcança o veterano, de modo que sob orçamento restrito ele prende 0,5\% das observações em $g_a = 4$, 20,7\% em $g_a = 8$ e 57,4\% em $g_a = 15$, e o orçamento médio da última idade cai de 16,0 para 13,5 créditos.
 
 A única grandeza que responde ao orçamento é a rodada média, apresentada na Figura \ref{fig:rodadas-orcamento}.
 
@@ -1874,9 +1876,9 @@ A única grandeza que responde ao orçamento é a rodada média, apresentada na 
 \centering
 \begin{tikzpicture}
   \begin{groupplot}[grafico, width=0.23\textwidth, height=4.2cm, group style={group size=3 by 1, horizontal sep=1.15cm}, xlabel={Idade ($g_a$)}, ylabel={Rodada média ($\bar{r}$)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, ymin=1.0, ymax=1.75, enlarge x limits=false, title style={font=\scriptsize, yshift=8pt}]
-      \nextgroupplot[title={$C_{\min} = 3$, $C_{\max} = 25$}, legend to name=leg:rodadasorc, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+      \nextgroupplot[title={$C_{\min} = 3$, $C_{\max} = 15$}, legend to name=leg:rodadasorc, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
       \addplot[serieBase]   coordinates {(1,1.0000) (2,1.0213) (3,1.0245) (4,1.0357) (5,1.0364) (6,1.0319) (7,1.0279) (8,1.0277) (9,1.0296) (10,1.0352) (11,1.0390) (12,1.0409) (13,1.0389) (14,1.0360) (15,1.0360)};
-      \addplot[serieLeilao] coordinates {(1,1.0000) (2,1.6971) (3,1.6283) (4,1.5181) (5,1.4380) (6,1.3491) (7,1.2723) (8,1.2039) (9,1.1495) (10,1.1097) (11,1.0842) (12,1.0674) (13,1.0548) (14,1.0455) (15,1.0385)};
+      \addplot[serieLeilao] coordinates {(1,1.0000) (2,1.6963) (3,1.6290) (4,1.5179) (5,1.4392) (6,1.3507) (7,1.2760) (8,1.2074) (9,1.1532) (10,1.1120) (11,1.0861) (12,1.0688) (13,1.0570) (14,1.0470) (15,1.0383)};
       \nextgroupplot[title={$C_{\min} = 5$, $C_{\max} = 30$}]
       \addplot[serieBase]   coordinates {(1,1.0000) (2,1.0213) (3,1.0245) (4,1.0357) (5,1.0364) (6,1.0319) (7,1.0279) (8,1.0277) (9,1.0296) (10,1.0352) (11,1.0390) (12,1.0409) (13,1.0389) (14,1.0360) (15,1.0360)};
       \addplot[serieLeilao] coordinates {(1,1.0000) (2,1.6918) (3,1.6229) (4,1.5099) (5,1.4303) (6,1.3388) (7,1.2615) (8,1.1932) (9,1.1410) (10,1.1018) (11,1.0769) (12,1.0618) (13,1.0503) (14,1.0408) (15,1.0342)};
@@ -1892,7 +1894,7 @@ A única grandeza que responde ao orçamento é a rodada média, apresentada na 
 \label{fig:rodadas-orcamento}
 \end{figure}
 
-O excesso do leilão em $g_a = 2$ vale 0,676 rodada sob orçamento restrito, 0,671 na referência e 0,385 sob orçamento ampliado, e a idade em que ele se extingue passa de $g_a = 15$ na referência para $g_a = 12$ sob orçamento ampliado, ao passo que sob orçamento restrito ele sobrevive à janela medida. O piso responde pelo deslocamento, visto que ele é acionado em 14,8\% das observações de aluno-período sob orçamento ampliado, 5,4\% na referência e 0,7\% sob orçamento restrito, enquanto o teto é alcançado em 0,5\% delas sob orçamento restrito, 0,01\% na referência e em nenhuma sob orçamento ampliado. Elevar o piso de 5 para 10 créditos recarrega o saldo de quem o esgotou e faz caber na primeira rodada os lances que de outro modo esperariam a segunda, conforme o diagnóstico da Seção \ref{sec:rodadas-alocacao}; baixá-lo para 3 não alcança um aluno que parte de 11,1 créditos em média.
+O excesso do leilão em $g_a = 2$ vale 0,676 rodada sob orçamento restrito, 0,671 na referência e 0,385 sob orçamento ampliado, e a idade em que ele se extingue passa de $g_a = 15$ na referência para $g_a = 12$ sob orçamento ampliado, ao passo que sob orçamento restrito ele sobrevive à janela medida. O piso responde pelo deslocamento. Elevá-lo de 5 para 10 créditos recarrega o saldo de quem o esgotou e faz caber na primeira rodada os lances que de outro modo esperariam a segunda, conforme o diagnóstico da Seção \ref{sec:rodadas-alocacao}, e o esgotamento do orçamento cai de 11,4\% das observações de aluno-período para 6,7\%. O teto incide sobre saldo que o aluno deixaria de gastar, de modo que prender o veterano em 15 créditos leva o esgotamento a 13,2\% e desloca o excesso em $g_a = 2$ em cinco milésimos de rodada.
 
 \subsection{Disponibilidade do estudante} \label{sec:disponibilidade}
 
