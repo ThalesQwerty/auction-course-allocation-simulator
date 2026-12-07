@@ -93,7 +93,7 @@ def _request_records(
 ) -> list[RequestRecord]:
     """Uma linha por **turma** que o aluno quis — a tela de depuração."""
     records: list[RequestRecord] = []
-    excluded = set(closing.excluded.get(student.id, ()))
+    discarded = set(closing.discarded.get(student.id, ()))
     taken = closing.retained.get(student.id, set())
     for name, utility in sorted(utilities.items(), key=lambda item: -item[1]):
         attempt = (
@@ -108,7 +108,7 @@ def _request_records(
                 bids=state.bid_log[student.id].get(name, [0] * config.rounds),
                 won_round=state.won_round.get((student.id, name)),
                 paid=state.paid.get((student.id, name), 0),
-                excluded=name in excluded,
+                discarded=name in discarded,
                 attempt=attempt[0] if attempt else None,
                 grade=attempt[1] if attempt else None,
                 approved=bool(attempt and attempt[1] >= config.min_grade),
@@ -145,7 +145,7 @@ class _Reporter:
         credit_returns: dict[str, int] | None,
         allocated_satisfactions: dict[str, float] | None = None,
         retained: dict[str, set[str]] | None = None,
-        excluded: dict[str, list[str]] | None = None,
+        discarded: dict[str, list[str]] | None = None,
     ) -> Measurements:
         requested = {s.id: self.state.requested(s.id) for s in self.active}
         return measure(
@@ -168,7 +168,7 @@ class _Reporter:
             reserves=self.reserves,
             allocated_satisfactions=allocated_satisfactions,
             retained=retained,
-            excluded=excluded,
+            discarded=discarded,
             requested=requested,
         )
 
@@ -244,7 +244,7 @@ def _discipline_snapshots(
             requests=demand.get(name, 0),
             mean_price=prices.get(name),
             approvals=closing.approvals[name],
-            exclusions=closing.exclusions[name],
+            discards=closing.discards[name],
         )
         for name, seats in draws.seats.items()
     ]
@@ -459,7 +459,7 @@ def run_period(
         credit_returns=closing.credits_returned,
         allocated_satisfactions=allocated_satisfaction,
         retained=closing.retained,
-        excluded=closing.excluded,
+        discarded=closing.discarded,
     )
     aggregate = reporter.report(
         values=closing_values,

@@ -17,7 +17,7 @@ export function outcomeOf(record: RequestRow, round: number): Outcome | null {
   const guaranteed = won === GUARANTEED_ROUND;
   const settled = won !== null && (won === round || (guaranteed && round === 1));
   if (settled) {
-    if (record.excluida) return { label: "excluída", tone: "dropped", guaranteed };
+    if (record.descartada) return { label: "descartada", tone: "dropped", guaranteed };
     return record.aprovada
       ? { label: "aprovada", tone: "approved", guaranteed }
       : { label: "reprovada", tone: "failed", guaranteed };

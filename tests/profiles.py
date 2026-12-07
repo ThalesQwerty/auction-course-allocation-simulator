@@ -9,7 +9,7 @@ SEM_SELETIVIDADE = -50.0
 
 
 def always_available(max_hours: int) -> AvailabilityShape:
-    """A distribuição que praticamente nunca exclui."""
+    """A distribuição que praticamente nunca descarta."""
     return AvailabilityShape(
         hours_sd=max(0.1, round(max_hours * 0.05, 1)), full_load_rate=0.9999
     )

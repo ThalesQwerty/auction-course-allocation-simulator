@@ -30,10 +30,10 @@ from .curriculum_closure import inverse_edges, transitive_closure
 from .curriculum_period import curriculum_periods
 from .demand_intensity import demand_counts, demand_intensity
 from .demand_per_seat import demand_per_seat
+from .discard_rate import discard_rate
 from .effective_load import effective_load
 from .eligible_interest import eligible_interest
 from .eligible_set import eligible_set
-from .exclusion_rate import exclusion_rate
 from .grade_average import grade_average
 from .grade_for_attempt import MAX_GRADE, MIN_GRADE, grade_for_attempt
 from .grade_histogram import grade_histogram
@@ -98,10 +98,10 @@ __all__ = [
     "demand_counts",
     "demand_intensity",
     "demand_per_seat",
+    "discard_rate",
     "effective_load",
     "eligible_interest",
     "eligible_set",
-    "exclusion_rate",
     "grade_average",
     "grade_for_attempt",
     "grade_histogram",

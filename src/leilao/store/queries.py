@@ -95,7 +95,7 @@ class PeriodPoint:
     equidade: float
     rodada_media: float | None
     cr: float
-    exclusao: float | None
+    descarte: float | None
     concluintes: float
     coorte: int
     rodadas: int
@@ -198,7 +198,7 @@ def period_points(
            GROUP BY m.braco, m.seed, ap.periodo
         ),
         descartes AS (
-          SELECT s.simulacao_id, s.periodo, SUM(s.excluida) AS excluidas
+          SELECT s.simulacao_id, s.periodo, SUM(s.excluida) AS descartadas
             FROM solicitacao s GROUP BY s.simulacao_id, s.periodo
         ),
         rodadas_do_periodo AS (
@@ -220,7 +220,7 @@ def period_points(
           SELECT a.simulacao_id, COUNT(*) AS tamanho
             FROM aluno a WHERE a.medido = 1 GROUP BY a.simulacao_id
         )
-        SELECT medidas.*, descartes.excluidas, rodadas_do_periodo.rodadas,
+        SELECT medidas.*, descartes.descartadas, rodadas_do_periodo.rodadas,
                formados.concluiram_ate, coorte.tamanho,
                (SELECT rodadas_teto FROM experimento) AS teto
           FROM medidas
@@ -245,9 +245,9 @@ def period_points(
                 row["rodadas_peso"] / row["vagas_peso"] if row["vagas_peso"] else None
             ),
             cr=row["cr"],
-            exclusao=(
-                row["excluidas"] / row["vagas"]
-                if row["vagas"] and row["excluidas"] is not None
+            descarte=(
+                row["descartadas"] / row["vagas"]
+                if row["vagas"] and row["descartadas"] is not None
                 else None
             ),
             concluintes=(
@@ -468,7 +468,7 @@ def discipline_trace(
     for row in connection.execute(
         """
         SELECT tp.periodo, tp.turma, t.horario, tp.vagas, tp.preenchidas,
-               tp.concedidas, tp.pedidos, tp.aprovacoes, tp.exclusoes,
+               tp.concedidas, tp.pedidos, tp.aprovacoes, tp.exclusoes AS descartes,
                tp.preco_medio
           FROM turma_periodo tp JOIN turma t USING (turma)
          WHERE tp.simulacao_id = :sim AND t.disciplina = :disciplina
@@ -539,7 +539,7 @@ def _request(row: sqlite3.Row) -> dict:
         "lances": json.loads(row["lances"]) if row["lances"] else [],
         "rodada_ganha": row["rodada_ganha"],
         "pago": row["pago"],
-        "excluida": bool(row["excluida"]),
+        "descartada": bool(row["excluida"]),
         "tentativa": row["tentativa"],
         "nota": row["nota"],
         "aprovada": bool(row["aprovada"]),
@@ -557,7 +557,7 @@ def _summary(turmas: list[dict]) -> dict:
             "concedidas",
             "pedidos",
             "aprovacoes",
-            "exclusoes",
+            "descartes",
         )
     }
 
@@ -665,7 +665,7 @@ def _discipline_rows(
             "preco_medio": row["preco_medio"],
             "nota_media": row["nota_media"],
             "aprovacoes": row["aprovacoes"] or 0,
-            "exclusoes": row["exclusoes"] or 0,
+            "descartes": row["descartes"] or 0,
         }
         for row in rows
     ]
@@ -737,7 +737,7 @@ mercado AS (
          SUM(tp.preenchidas)        AS preenchidas,
          SUM(tp.vagas)              AS vagas_ofertadas,
          SUM(tp.aprovacoes)         AS aprovacoes,
-         SUM(tp.exclusoes)          AS exclusoes,
+         SUM(tp.exclusoes)          AS descartes,
          AVG(tp.preco_medio)        AS preco_medio
     FROM turma_periodo tp JOIN turma t USING (turma)
    WHERE tp.simulacao_id = :sim
@@ -752,7 +752,7 @@ notas AS (
 SELECT oferta.disciplina, oferta.nivel, oferta.optativa, oferta.carga,
        oferta.turmas, oferta.vagas,
        mercado.periodos, mercado.pedidos, mercado.preenchidas,
-       mercado.vagas_ofertadas, mercado.aprovacoes, mercado.exclusoes,
+       mercado.vagas_ofertadas, mercado.aprovacoes, mercado.descartes,
        mercado.preco_medio, notas.nota_media
   FROM oferta
   LEFT JOIN mercado USING (disciplina)

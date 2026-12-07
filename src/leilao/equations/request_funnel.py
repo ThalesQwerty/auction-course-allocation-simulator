@@ -17,8 +17,8 @@ class RequestFunnel:
 
 
 def request_funnel(states: RequestStates) -> RequestFunnel:
-    requested = states.refused + states.excluded + states.failed + states.approved
-    granted = states.excluded + states.failed + states.approved
+    requested = states.refused + states.discarded + states.failed + states.approved
+    granted = states.discarded + states.failed + states.approved
     attended = states.failed + states.approved
 
     def share(part: float, whole: float) -> float | None:

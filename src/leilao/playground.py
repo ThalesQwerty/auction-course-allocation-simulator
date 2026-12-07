@@ -84,7 +84,7 @@ class PlaygroundClosing:
     student_id: str
     load: int | None
     retained: tuple[str, ...]
-    excluded: tuple[str, ...]
+    discarded: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -279,7 +279,7 @@ def _close(
     names: list[str],
     table: _Table,
 ) -> tuple[PlaygroundClosing, ...]:
-    """A exclusão do fim do período — a mesma de `simulation.closing`."""
+    """O descarte do fim do período — o mesmo de `simulation.closing`."""
     closing: list[PlaygroundClosing] = []
     for student in students:
         obtained = table.won[student.id]
@@ -301,7 +301,7 @@ def _close(
                 student_id=student.id,
                 load=load,
                 retained=tuple(name for name in names if name in kept),
-                excluded=tuple(
+                discarded=tuple(
                     name for name in names if name in obtained and name not in kept
                 ),
             )

@@ -26,8 +26,8 @@ class PeriodClosing:
     returned: dict[tuple[str, str], int] = field(default_factory=dict)
     credits_returned: dict[str, int] = field(default_factory=dict)
     retained: dict[str, set[str]] = field(default_factory=dict)
-    excluded: dict[str, list[str]] = field(default_factory=dict)
-    exclusions: dict[str, int] = field(default_factory=dict)
+    discarded: dict[str, list[str]] = field(default_factory=dict)
+    discards: dict[str, int] = field(default_factory=dict)
     load: dict[str, int] = field(default_factory=dict)
     first_grades: list[float] = field(default_factory=list)
     graduated_now: int = 0
@@ -66,7 +66,7 @@ def close_period(
 ) -> PeriodClosing:
     closing = PeriodClosing(
         approvals={name: 0 for name in draws.seats},
-        exclusions={name: 0 for name in draws.seats},
+        discards={name: 0 for name in draws.seats},
     )
 
     for student in active:
@@ -82,15 +82,15 @@ def close_period(
         )
         closing.load[student.id] = load
         retained = set(kept)
-        excluded = sorted(allocated - retained)
+        discarded = sorted(allocated - retained)
         closing.retained[student.id] = retained
-        closing.excluded[student.id] = excluded
+        closing.discarded[student.id] = discarded
 
         enrollments[student.id] += len(retained)
         gammas: list[int] = []
 
-        for name in excluded:
-            closing.exclusions[name] += 1
+        for name in discarded:
+            closing.discards[name] += 1
             closing.returned[(student.id, name)] = 0
             gammas.append(0)
 

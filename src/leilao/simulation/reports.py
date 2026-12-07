@@ -72,7 +72,7 @@ class DisciplineSnapshot:
     requests: int
     mean_price: float | None
     approvals: int
-    exclusions: int
+    discards: int
 
 
 @dataclass(frozen=True)
@@ -127,7 +127,7 @@ class RequestRecord:
     bids: list[int]
     won_round: int | None
     paid: int
-    excluded: bool
+    discarded: bool
     attempt: int | None
     grade: float | None
     approved: bool

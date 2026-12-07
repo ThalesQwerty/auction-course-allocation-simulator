@@ -85,7 +85,7 @@ class RulerSeries:
     progress: list[float]
     fairness: list[float]
     grade_average: list[float]
-    exclusion_rate: list[float]
+    discard_rate: list[float]
     credits_supply: list[float | None]
     credits_spent: list[float | None]
     credits_returned: list[float | None]
@@ -179,7 +179,7 @@ class RunSummary:
     progress: float
     fairness: float
     grade_average: float
-    exclusion_rate: float
+    discard_rate: float
     request_states: RequestStates
     time_to_graduate: float | None
     allocations_per_round: list[float | None]
@@ -409,7 +409,7 @@ def _mean_states(rows: list[tuple[RequestStates, float]]) -> RequestStates:
         not_eligible=of("not_eligible"),
         not_requested=of("not_requested"),
         refused=of("refused"),
-        excluded=of("excluded"),
+        discarded=of("discarded"),
         failed=of("failed"),
         approved=of("approved"),
     )
@@ -484,7 +484,7 @@ def _period_series(
         progress=series(lambda m: m.progress),
         fairness=series(lambda m: m.fairness),
         grade_average=series(lambda m: m.mean_grade_average),
-        exclusion_rate=series(lambda m: m.exclusion_rate or 0.0),
+        discard_rate=series(lambda m: m.discard_rate or 0.0),
         credits_supply=snapshots(lambda s: s.credits_per_student),
         credits_spent=snapshots(lambda s: s.mean_credits_spent),
         credits_returned=snapshots(lambda s: s.mean_credit_return),
@@ -507,7 +507,7 @@ STATE_KEYS: tuple[str, ...] = (
     "not_eligible",
     "not_requested",
     "refused",
-    "excluded",
+    "discarded",
     "failed",
     "approved",
 )
@@ -532,7 +532,7 @@ def _quantities(series: RulerSeries, index: int) -> dict[str, float | None]:
         "progress": series.progress[index],
         "fairness": series.fairness[index],
         "grade_average": series.grade_average[index],
-        "exclusion_rate": series.exclusion_rate[index],
+        "discard_rate": series.discard_rate[index],
         "credits_supply": series.credits_supply[index],
         "credits_spent": series.credits_spent[index],
         "credits_returned": series.credits_returned[index],
@@ -686,7 +686,7 @@ def summarize(result: SimulationResult, *, seed: int) -> RunSummary:
         progress=mean(by_period.progress),
         fairness=mean(by_period.fairness),
         grade_average=mean(by_period.grade_average),
-        exclusion_rate=mean(by_period.exclusion_rate),
+        discard_rate=mean(by_period.discard_rate),
         request_states=weighted_states(states),
         time_to_graduate=time_to_graduate(result),
         allocations_per_round=allocations_per_round(result),

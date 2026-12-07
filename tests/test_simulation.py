@@ -286,7 +286,7 @@ def test_history_matches_the_aggregate_summary():
             for request in record.requests
             if request.won_round is not None
         ]
-        assert summary.enrollments == len([r for r in won if not r.excluded])
+        assert summary.enrollments == len([r for r in won if not r.discarded])
         assert summary.approvals == len({r.discipline for r in won if r.approved})
         if history.periods:
             assert summary.credits == history.periods[-1].credits_end
@@ -301,7 +301,7 @@ def test_history_matches_the_aggregate_summary():
             assert record.retained_hours == sum(
                 hours[r.discipline]
                 for r in record.requests
-                if r.won_round is not None and not r.excluded
+                if r.won_round is not None and not r.discarded
             )
             assert record.retained_hours <= record.effective_load
 
@@ -324,19 +324,19 @@ def test_history_separates_refused_requests_from_unbid_ones():
     requests = [r for h in result.histories for p in h.periods for r in p.requests]
 
     won = [r for r in requests if r.won_round is not None]
-    coursed = [r for r in won if not r.excluded]
-    excluded = [r for r in won if r.excluded]
+    coursed = [r for r in won if not r.discarded]
+    discarded = [r for r in won if r.discarded]
     refused = [r for r in requests if r.won_round is None and any(r.bids)]
     unbid = [r for r in requests if not any(r.bids)]
     assert coursed and refused and unbid, "o cenário deveria produzir as saídas"
 
     for request in coursed:
         assert request.paid > 0 and request.attempt is not None and request.grade is not None
-    for request in excluded:
+    for request in discarded:
         assert request.paid > 0 and request.attempt is None and request.grade is None
     for request in refused + unbid:
         assert request.paid == 0 and request.attempt is None and request.grade is None
-        assert not request.excluded
+        assert not request.discarded
     assert all(r.utility > 0 for r in requests)
 
 
@@ -477,7 +477,7 @@ def test_entrants_get_every_entry_discipline_without_bidding():
         served = sum(
             r.utility
             for r in record.requests
-            if r.won_round is not None and not r.excluded
+            if r.won_round is not None and not r.discarded
         )
         assert record.satisfaction == pytest.approx(served)
         assert 0 < record.satisfaction <= 1 + 1e-9
@@ -506,7 +506,7 @@ def test_the_entry_period_is_identical_in_both_mechanisms():
     def entry_period(result):
         return {
             (student_id, record.period, record.satisfaction): sorted(
-                (r.discipline, r.won_round, r.excluded) for r in record.requests
+                (r.discipline, r.won_round, r.discarded) for r in record.requests
             )
             for student_id, record in entry_records(result, result.students)
         }

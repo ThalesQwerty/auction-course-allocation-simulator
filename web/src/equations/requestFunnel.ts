@@ -12,8 +12,8 @@ const share = (part: number, whole: number) => (whole > 0 ? part / whole : null)
 
 export function requestFunnel(states: RequestStates): RequestFunnel {
   const requested =
-    states.refused + states.excluded + states.failed + states.approved;
-  const granted = states.excluded + states.failed + states.approved;
+    states.refused + states.discarded + states.failed + states.approved;
+  const granted = states.discarded + states.failed + states.approved;
   const attended = states.failed + states.approved;
   const total = requested + states.not_eligible + states.not_requested;
   return {

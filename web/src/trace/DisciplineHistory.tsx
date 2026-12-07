@@ -116,7 +116,7 @@ function DisciplinePeriod({
           {period.resumo.concedidas > 0 &&
             ` (${period.resumo.concedidas} em rodada)`}{" "}
           · {period.resumo.pedidos} solicitantes · {period.resumo.aprovacoes}{" "}
-          aprovações · {period.resumo.exclusoes} exclusões
+          aprovações · {period.resumo.descartes} descartes
         </span>
       </header>
 

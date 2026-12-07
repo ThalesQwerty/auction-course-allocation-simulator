@@ -19,6 +19,7 @@
 \usepackage{caption}
 \usepackage{fancybox}
 \usepackage[pdfstartview=FitH]{hyperref}
+\usepackage{xurl} % quebra de URL longa em qualquer ponto
 \bibliographystyle{plain}
 
 \graphicspath{{Figuras/}}
@@ -336,7 +337,7 @@ A hipótese central desta pesquisa é que a substituição do mecanismo ordinal 
 \begin{itemize}
     \item \textbf{Maior bem-estar:} a satisfação média dos estudantes com o resultado das alocações é aumentada;
     \item \textbf{Maior equidade:} a diferença de satisfação com a alocação entre os estudantes de diferentes níveis de rendimento acadêmico é reduzida;
-    \item \textbf{Menos desperdício:} há menos exclusão \textit{ex-post} da carga horária obtida pelo estudante na alocação;
+    \item \textbf{Menos desperdício:} há menos descarte \textit{ex-post} da carga horária obtida pelo estudante na alocação;
     \item \textbf{Menos rodadas:} as vagas são preenchidas, em média, através de menos rodadas de alocação.
 \end{itemize}
 
@@ -935,13 +936,13 @@ A estratégia de solicitações do estudante é a otimização local de um Probl
 
 Conforme discutido na justificativa (Seções \ref{sec:contexto} e \ref{sec:proposta}) e na fundamentação teórica (Seções \ref{sec:mochila} e \ref{sec:pli}), esta abordagem ocorre pois as restrições de viabilidade precisam ser resolvidas localmente por cada estudante na linha de base antes de solicitar as vagas, diferentemente do leilão, que as resolve globalmente após as solicitações.
 
-\subsection{Disponibilidade e exclusão} \label{sec:exclusao}
+\subsection{Disponibilidade e descarte} \label{sec:descarte}
 
 Encerradas as rodadas de alocação do período, entra-se na fase \textit{ex-post}, na qual o estudante não necessariamente cursa tudo que obteve. A \textbf{disponibilidade} de cada aluno, $W_a^{[\text{pos}](t)} \in [0, W_a]$, é a carga horária máxima que ele está efetivamente disposto a cursar no período, mesmo que tenha obtido uma carga agregada maior. É informação privada do agente, e o sobrescrito $^{[\text{pos}]}$ indica que este limite é aplicado posteriormente à alocação.
 
-O estudante retém o subconjunto de maior utilidade das turmas obtidas que cabe na sua disponibilidade, e exclui o excedente: esta é a simulação do comportamento especulativo abordado na introdução. Trata-se de mais um subproblema da mochila resolvido localmente, desta vez uma Mochila 0-1 comum, na qual a carga horária, $w_x$, atua como peso, a utilidade, $u_{a, x}^{(t)}$, como ganho, e a disponibilidade, $W_a^{[\text{pos}](t)}$, como capacidade máxima; os itens que ficam de fora são as turmas \textbf{excluídas} ao final das alocações.
+O estudante retém o subconjunto de maior utilidade das turmas obtidas que cabe na sua disponibilidade, e descarta o excedente: esta é a simulação do comportamento especulativo abordado na introdução. Trata-se de mais um subproblema da mochila resolvido localmente, desta vez uma Mochila 0-1 comum, na qual a carga horária, $w_x$, atua como peso, a utilidade, $u_{a, x}^{(t)}$, como ganho, e a disponibilidade, $W_a^{[\text{pos}](t)}$, como capacidade máxima; os itens que ficam de fora são as turmas \textbf{descartadas} ao final das alocações.
 
-Como a exclusão só ocorre depois do término das alocações, cada uma é uma vaga desperdiçada, que volta a ficar disponível apenas no período seguinte. A disciplina excluída não é cursada, de modo que a matriz de notas não se altera; no leilão, porém, o aluno ainda perde os créditos que investiu para obter a vaga, visto que não cursou a disciplina para receber retorno. A matriz binária $z^{[\text{pos}](t)} \in \{0, 1\}^{|A| \times |B|}$ registra quais turmas cada aluno efetivamente cursou, com $0$ tanto para a turma que ele não recebeu como para a que recebeu e excluiu.
+Como o descarte só ocorre depois do término das alocações, cada uma é uma vaga desperdiçada, que volta a ficar disponível apenas no período seguinte. A disciplina descartada não é cursada, de modo que a matriz de notas não se altera; no leilão, porém, o aluno ainda perde os créditos que investiu para obter a vaga, visto que não cursou a disciplina para receber retorno. A matriz binária $z^{[\text{pos}](t)} \in \{0, 1\}^{|A| \times |B|}$ registra quais turmas cada aluno efetivamente cursou, com $0$ tanto para a turma que ele não recebeu como para a que recebeu e descartou.
 \begin{align}
     &z^{[\text{pos}](t)}_{a, x} \leq z^{(t, *)}_{a, x}
     && \forall (a, x) \in A \times B \\
@@ -959,7 +960,7 @@ O interesse pelas disciplinas, o interesse pelos horários e a seletividade são
 
 A disponibilidade, por sua vez, é sorteada de uma normal, por uma parametrização similar à nota: declaram-se o desvio padrão $\sigma_W \in \mathbb{R}_{>0}$ e a chance de o aluno estar disposto a cursar toda a carga horária máxima institucional, $P(W^{[\text{pos}]}_a \geq W_a)$.
 
-O valor sorteado é truncado em horas inteiras e preso ao intervalo $[0, W_a]$, e, como $W_a$ também é inteiro na universidade simulada, a chance declarada é também a realizada. O clipe é bilateral porque nenhuma das duas pontas tem significado fora do intervalo, de modo que a massa além do teto descreve exatamente o aluno que usaria toda a carga disponível (não vai excluir nada), e a massa abaixo de zero descreve o aluno sem disponibilidade de tempo para cursar aquele período (vai excluir tudo que obtiver).
+O valor sorteado é truncado em horas inteiras e preso ao intervalo $[0, W_a]$, e, como $W_a$ também é inteiro na universidade simulada, a chance declarada é também a realizada. O clipe é bilateral porque nenhuma das duas pontas tem significado fora do intervalo, de modo que a massa além do teto descreve exatamente o aluno que usaria toda a carga disponível (não vai descartar nada), e a massa abaixo de zero descreve o aluno sem disponibilidade de tempo para cursar aquele período (vai descartar tudo que obtiver).
 
 % Para o recorte dos resultados, a população é dividida em \textbf{faixas de quantil} sobre o nível basilar de cada eixo. O corte é teórico: como o nível basilar é normal padrão por construção, a sua acumulada é uniforme e as fronteiras das faixas são as mesmas em toda execução. Cortar nos quantis amostrais produziria faixas exatamente equilibradas dentro de cada simulação, mas fronteiras distintas a cada semente, e a média sobre múltiplas execuções estaria somando faixas que não designam o mesmo conjunto de estudantes.
 
@@ -995,7 +996,7 @@ $t$ & $v_a$ & $V_a$ & $\varepsilon_a^{(t)}$ & $v_a + \varepsilon_a^{(t)}$ & $v_a
 
 O simulador é composto por um motor escrito em Python, e uma interface web para o usuário, em TypeScript. O motor está organizado em três camadas. Na primeira, cada equação do modelo é uma função pura em arquivo próprio, sem dependência do restante do motor, para que a conferência possa ser feita equação a equação. Na segunda está a rodada de alocação isolada, que recebe lances, ofertas, capacidades e exclusões e devolve a alocação, sem conhecer alunos, notas ou grade; é essa camada que os dois mecanismos ocupam, com a mesma assinatura de entrada e de saída. Na terceira está a matrícula multi-período, que sorteia a população na inicialização, roda os períodos, fecha as notas e recorta as coortes medidas.
 
-A determinação de vencedores do leilão é formulada como programa linear inteiro na biblioteca PuLP e resolvida pelo CBC (\textit{COIN-OR Branch and Cut}), enquanto a ordenação pelo CR da linha de base é uma varredura gulosa que dispensa resolvedor. Os problemas de mochila do próprio estudante, na solicitação da linha de base e na exclusão \textit{ex-post}, são resolvidos pela rotina de PLI da biblioteca SciPy, que usa o resolvedor HiGHS; a SciPy fornece também o emparelhamento bipartido com que a validação da grade verifica se cada nível admite uma combinação de turmas sem choque de horário. Os sorteios usam geradores da biblioteca NumPy inicializados pela semente, o que torna cada simulação determinística.
+A determinação de vencedores do leilão é formulada como programa linear inteiro na biblioteca PuLP e resolvida pelo CBC (\textit{COIN-OR Branch and Cut}), enquanto a ordenação pelo CR da linha de base é uma varredura gulosa que dispensa resolvedor. Os problemas de mochila do próprio estudante, na solicitação da linha de base e no descarte \textit{ex-post}, são resolvidos pela rotina de PLI da biblioteca SciPy, que usa o resolvedor HiGHS; a SciPy fornece também o emparelhamento bipartido com que a validação da grade verifica se cada nível admite uma combinação de turmas sem choque de horário. Os sorteios usam geradores da biblioteca NumPy inicializados pela semente, o que torna cada simulação determinística.
 
 O desempate entre estudantes é tratado de modo diferente em cada mecanismo. Na ordenação pelo CR, a varredura percorre a população por CR decrescente, e dois alunos de CR igual são separados por uma perturbação própria de cada um, sorteada da semente na inicialização e constante ao longo de toda a execução, com o identificador do aluno como último critério. A ordem é lexicográfica nessas três chaves e fica predefinida pela semente, de maneira que o mesmo empate se resolve do mesmo modo em toda rodada e em todo período da simulação.
 
@@ -1005,7 +1006,9 @@ Somar o desempate ao lance tem ainda dois custos. O primeiro é que o objetivo d
 
 Cada experimento é gravado em um banco SQLite próprio, e as suas simulações rodam em processos paralelos, que gravam os resultados ao fim de cada período, de modo que a execução pode ser pausada e retomada. O motor é exposto por uma API HTTP construída com FastAPI e servida pelo Uvicorn, consumida por uma interface em React, empacotada com Vite e com gráficos desenhados pela biblioteca Recharts, na qual se configuram os cenários, se acompanha a execução e se exploram os resultados. Os testes automatizados são escritos com pytest.
 
-Cada rodada de alocação resolvida por PLI está sujeita a um limite de tempo (\textit{timeout}) declarado no cenário. Esse limite é apenas uma medida de segurança, que impede que uma única rodada de alocação que, por conta de algum imprevisto, tenha falhado ou ficado presa trave o experimento inteiro. Se ele for atingido, a simulação afetada é interrompida e excluída da comparação nos dois mecanismos, e a execução segue com as demais.
+Cada rodada de alocação resolvida por PLI está sujeita a um limite de tempo (\textit{timeout}) declarado no cenário. Esse limite é apenas uma medida de segurança, que impede que uma única rodada de alocação que, por conta de algum imprevisto, tenha falhado ou ficado presa trave o experimento inteiro. Se ele for atingido, a simulação afetada é interrompida e removida da comparação nos dois mecanismos, e a execução segue com as demais.
+
+O código-fonte do motor, da interface e dos testes automatizados está disponível em \url{https://github.com/ThalesQwerty/auction-course-allocation-simulator}.
 
 \chapter{Desenho experimental} \label{cap:desenho}
 
@@ -1074,7 +1077,7 @@ Determina-se a \textbf{ocupação}, $\theta_a^{(t)} \in [0, 1]$, como a fração
     \quad \forall a \in A^{(t)} : \sum_{x \in B} z_{a, x}^{(t, *)} > 0
 \end{equation}
 
-O complemento é a vaga que o aluno recebeu e excluiu, que para a universidade é tão perdida quanto a vaga que ninguém recebeu, visto que só retorna à oferta no período seguinte.
+O complemento é a vaga que o aluno recebeu e descartou, que para a universidade é tão perdida quanto a vaga que ninguém recebeu, visto que só retorna à oferta no período seguinte.
 
 \subsection{Rodada média}
 
@@ -1226,6 +1229,8 @@ Total & & 81,32 & 102,44 & 54,96 & 63,93 \\
 
 O experimento principal produziu 7,4 milhões de registros de aluno-período e 52,7 milhões de registros de solicitação.
 
+Os bancos de dados brutos dos experimentos da Tabela \ref{tab:custo} estão disponíveis em \url{https://drive.google.com/drive/folders/13F-C434_Tn78FNgKmqRkXxzUKj-ktKVw}, um arquivo por experimento, nomeado pelo rótulo da primeira coluna. As consultas que reduzem esses bancos às séries e às tabelas deste capítulo acompanham o código-fonte.
+
 A soma do tempo de resolução da PLI sobre as 14\,\allowbreak354 rodadas do leilão no experimento principal é de 3,54 h, com média de 0,89 s e máximo de 20,8 s por rodada, isto é, 39\% do custo do próprio mecanismo. Nenhuma rodada alcançou o \textit{timeout} de segurança de 10 minutos, de modo que nenhuma semente foi descartada. A varredura gulosa da linha de base, por sua vez, consome 0,01 h sobre as suas 10\,\allowbreak060 rodadas, com média de 5 ms. O custo dominante da ordenação pelo CR está no problema da mochila com grafos de conflito que cada estudante resolve localmente para formular a solicitação, enquanto no leilão a mochila côncava é resolvida de forma gulosa pois cada escolha custa 1 crédito. 
 
 \subsection{Configurações do experimento principal} \label{sec:configuracoes}
@@ -1351,7 +1356,7 @@ Disponibilidade & Normal ($W_a^{[\text{pos}]} = v$) & 18,5 & 3,0 & 0,25 \\
 
 A seletividade é o único eixo com flutuação nula. A utilidade de reserva da equação \eqref{eq:reserva} divide a seletividade pelo interesse total das disciplinas elegíveis, de modo que ela já varia de um período para o outro por dois caminhos: o interesse por disciplina flutua, e o conjunto elegível muda conforme o aluno aprova disciplinas e libera pré-requisitos. Fazer a seletividade flutuar acrescentaria um terceiro ruído sobre a mesma grandeza.
 
-A Figura \ref{fig:distribuicoes} traz as duas distribuições sorteadas que governam o desempenho acadêmico e a exclusão \textit{ex-post}. A normal da nota da primeira tentativa tem média 6,35 e desvio 2,0; truncada em décimos e presa ao intervalo $[0, 10]$, a nota sorteada tem média 6,2 e acumula 3,4\% da massa no teto. O ganho por repetição $\omega_n = 1$ desloca a média para 7,1 na segunda tentativa e 7,5 na terceira. A disponibilidade tem média de 18 h das 24 h institucionais e desvio de 3 h, com 5,0\% da massa presa ao teto por construção e 0,9\% abaixo de 12 h.
+A Figura \ref{fig:distribuicoes} traz as duas distribuições sorteadas que governam o desempenho acadêmico e o descarte \textit{ex-post}. A normal da nota da primeira tentativa tem média 6,35 e desvio 2,0; truncada em décimos e presa ao intervalo $[0, 10]$, a nota sorteada tem média 6,2 e acumula 3,4\% da massa no teto. O ganho por repetição $\omega_n = 1$ desloca a média para 7,1 na segunda tentativa e 7,5 na terceira. A disponibilidade tem média de 18 h das 24 h institucionais e desvio de 3 h, com 5,0\% da massa presa ao teto por construção e 0,9\% abaixo de 12 h.
 
 \begin{figure}[H]
 \centering
@@ -1617,7 +1622,7 @@ No leilão, as restrições de carga horária e de exclusão mútua são tratada
 
 O segundo fator é o orçamento, que explica o decaimento deste efeito conforme a idade do aluno cresce. O aluno recém-ingresso compromete quase todo o seu crédito na primeira rodada, e o que não vence precisa ser reparticionado na seguinte; conforme o orçamento cresce ao longo da permanência, os lances que ele pretende fazer cabem todos na primeira rodada e a segunda deixa de ser necessária. O perfil da diferença é o da Figura \ref{fig:orcamento} invertido, o que liga o excesso de rodadas à escassez de crédito em lugar do mecanismo de alocação em si.
 
-Ademais, o desenho da simulação de matrícula pesa na leitura: toda a oferta entra na primeira rodada e a exclusão só ocorre depois da última, de modo que a oferta disputada se esgota de uma vez e as rodadas seguintes da ordenação distribuem o que restou. Duas práticas correntes alterariam esse quadro. A primeira é a exclusão entre rodadas, admitida na UFBA na segunda das três etapas da matrícula online e vedada na terceira \cite{ufba2026}, de maneira que a vaga devolvida retorna ao conjunto disputado dentro do mesmo período. A segunda é a liberação gradual da oferta, que a UFBA pratica ao manter as vagas de um curso restritas aos seus próprios estudantes na primeira etapa e liberar o saldo aos demais cursos a partir da segunda \cite{ufba2026}; a reserva de vagas por grupo de estudante, com liberação posterior do saldo, é corrente também fora do país \cite{vanderbilt2026}. Sob qualquer das duas, as rodadas seguintes da ordenação teriam o que redistribuir e a sua rodada média subiria, de modo que parte da distância medida aqui decorre do momento em que a oferta é liberada e a vaga é devolvida. A Seção \ref{sec:exclusao-rodadas} retoma a exclusão entre rodadas como expansão deste trabalho.
+Ademais, o desenho da simulação de matrícula pesa na leitura: toda a oferta entra na primeira rodada e o descarte só ocorre depois da última, de modo que a oferta disputada se esgota de uma vez e as rodadas seguintes da ordenação distribuem o que restou. Duas práticas correntes alterariam esse quadro. A primeira é o descarte entre rodadas, admitido na UFBA na segunda das três etapas da matrícula online e vedada na terceira \cite{ufba2026}, de maneira que a vaga devolvida retorna ao conjunto disputado dentro do mesmo período. A segunda é a liberação gradual da oferta, que a UFBA pratica ao manter as vagas de um curso restritas aos seus próprios estudantes na primeira etapa e liberar o saldo aos demais cursos a partir da segunda \cite{ufba2026}; a reserva de vagas por grupo de estudante, com liberação posterior do saldo, é corrente também fora do país \cite{vanderbilt2026}. Sob qualquer das duas, as rodadas seguintes da ordenação teriam o que redistribuir e a sua rodada média subiria, de modo que parte da distância medida aqui decorre do momento em que a oferta é liberada e a vaga é devolvida. A Seção \ref{sec:descarte-rodadas} retoma o descarte entre rodadas como expansão deste trabalho.
 
 \section{Padrões emergentes} \label{sec:emergentes}
 
@@ -1758,7 +1763,7 @@ Entre a segunda e a oitava idade, o aluno do leilão solicita de 1,74 a 1,90 vez
 
 O alcance ao fim da permanência favorece o leilão, com 90,8\% dos alunos observados aprovando alguma disciplina do sexto nível contra 84,5\%. A faixa das optativas é a que mais difere: sob o leilão a demanda por optativa cresce até 3,13 turmas por período na oitava idade e cai a 0,18 na décima quinta, porque a optativa sai do conjunto elegível quando a exigência de 24 h é cumprida; sob a ordenação ela fica entre uma e 2,4 turmas até o fim da permanência.
 
-As optativas são o bem mais escasso do cenário, com 60 turmas contra 270 de obrigatórias, e o único grupo que preenche toda a oferta nos dois mecanismos. Sob a ordenação, 63,0\% das vagas optativas deferidas vão para as duas faixas de CR acima de 7, que descartam 24,1\% do que recebem; sob o leilão essas faixas ficam com 48,4\% das vagas e descartam 13,6\%. No nível da turma, 21,6\% das vagas optativas preenchidas sob a ordenação acabam excluídas contra 13,8\% sob o leilão, e entre as obrigatórias, 9,0\% e 7,5\%. O desperdício da linha de base se concentra no bem que o funil da oferta torna mais raro.
+As optativas são o bem mais escasso do cenário, com 60 turmas contra 270 de obrigatórias, e o único grupo que preenche toda a oferta nos dois mecanismos. Sob a ordenação, 63,0\% das vagas optativas deferidas vão para as duas faixas de CR acima de 7, que descartam 24,1\% do que recebem; sob o leilão essas faixas ficam com 48,4\% das vagas e descartam 13,6\%. No nível da turma, 21,6\% das vagas optativas preenchidas sob a ordenação acabam descartadas contra 13,8\% sob o leilão, e entre as obrigatórias, 9,0\% e 7,5\%. O desperdício da linha de base se concentra no bem que o funil da oferta torna mais raro.
 
 \subsection{Economia de créditos} \label{sec:economia}
 
@@ -1890,7 +1895,7 @@ A Tabela \ref{tab:limites} traz o efeito dos dois limites, que se manifesta de f
 
 \begin{table}[H]
 \centering
-\caption{Quanto cada mecanismo entrega da disponibilidade do aluno e com que frequência o orçamento acaba, nos cenários de congestão baixa e de referência. A disponibilidade é o limite \textit{ex-post} da Seção \ref{sec:exclusao}, e tem-na por esgotada a observação em que a carga obtida a alcança; o orçamento está esgotado quando o gasto alcança o orçamento inicial.}
+\caption{Quanto cada mecanismo entrega da disponibilidade do aluno e com que frequência o orçamento acaba, nos cenários de congestão baixa e de referência. A disponibilidade é o limite \textit{ex-post} da Seção \ref{sec:descarte}, e tem-na por esgotada a observação em que a carga obtida a alcança; o orçamento está esgotado quando o gasto alcança o orçamento inicial.}
 \label{tab:limites}
 \small
 \begin{tabular}{lcccc}
@@ -2098,7 +2103,7 @@ O excesso do leilão em $g_a = 2$ vale 0,676 rodada sob orçamento restrito, 0,6
 
 \subsection{Disponibilidade do estudante} \label{sec:disponibilidade}
 
-A disponibilidade governa o descarte \textit{ex-post} da Seção \ref{sec:exclusao}, e é o único eixo em que as seis grandezas se ordenam monotonicamente. O parâmetro declarado é a chance de o aluno aceitar a carga máxima institucional, e levá-lo de 0,05 a 0,005 e a 0,25 desloca a disponibilidade média de 18,5 h para 15,8 h e 21,1 h. Quanto menor a disponibilidade, maior a vantagem do leilão nas três grandezas da hipótese que ele sustenta e maior o seu excesso de rodada média.
+A disponibilidade governa o descarte \textit{ex-post} da Seção \ref{sec:descarte}, e é o único eixo em que as seis grandezas se ordenam monotonicamente. O parâmetro declarado é a chance de o aluno aceitar a carga máxima institucional, e levá-lo de 0,05 a 0,005 e a 0,25 desloca a disponibilidade média de 18,5 h para 15,8 h e 21,1 h. Quanto menor a disponibilidade, maior a vantagem do leilão nas três grandezas da hipótese que ele sustenta e maior o seu excesso de rodada média.
 
 \begin{figure}[H]
 \centering
@@ -2214,9 +2219,9 @@ A avaliação multi-período de um mecanismo de alocação é o que este trabalh
 
 A escolha de realimentar o orçamento com base no desempenho acadêmico distingue este trabalho também dos desenhos dinâmicos citados. Em Combe, Nora e Tercieux \cite{combe2025}, e na prática que eles descrevem na Columbia Business School, o orçamento é uma dotação vitalícia dada no ingresso e consumida ao longo do curso. Aqui o orçamento é renovável, e a regra de retorno torna a economia expansionista: o estudante encerra a permanência com 2,7 vezes o crédito com que a iniciou. Essa diferença de desenho é o que produz a recuperação da satisfação ao longo da idade, e a Seção \ref{sec:permanencia} mostra que as vantagens do leilão dependem de a janela de permanência ser longa o bastante para que a acumulação ocorra.
 
-A segunda contribuição é a simulação do descarte voluntário de vagas. O modelo separa dois limites de carga horária do estudante: a carga máxima $W_a$, que a universidade conhece e que a alocação respeita, e a disponibilidade $W_a^{[\text{pos}]} \leq W_a$ da Seção \ref{sec:exclusao}, que é informação privada e só se manifesta depois de decididas as rodadas, quando o aluno retém das turmas obtidas o subconjunto de maior utilidade que nela cabe. É essa separação que admite a solicitação especulativa e o desperdício que ela gera, visto que a vaga descartada só retorna à oferta no período seguinte.
+A segunda contribuição é a simulação do descarte voluntário de vagas. O modelo separa dois limites de carga horária do estudante: a carga máxima $W_a$, que a universidade conhece e que a alocação respeita, e a disponibilidade $W_a^{[\text{pos}]} \leq W_a$ da Seção \ref{sec:descarte}, que é informação privada e só se manifesta depois de decididas as rodadas, quando o aluno retém das turmas obtidas o subconjunto de maior utilidade que nela cabe. É essa separação que admite a solicitação especulativa e o desperdício que ela gera, visto que a vaga descartada só retorna à oferta no período seguinte.
 
-O desperdício, por consequência, responde ao mecanismo: sob a ordenação, a vaga obtida e descartada não custa nada a quem a obteve, e a ocupação decresce com o CR do estudante, conforme a Figura \ref{fig:ocupacao}; sob o leilão ela consome orçamento que não volta, porque o retorno depende de cursar a disciplina, e a inclinação desaparece. Sem a exclusão \textit{ex-post} as duas regras de decisão produziriam a mesma ociosidade, e a métrica de ocupação não distinguiria mecanismo algum.
+O desperdício, por consequência, responde ao mecanismo: sob a ordenação, a vaga obtida e descartada não custa nada a quem a obteve, e a ocupação decresce com o CR do estudante, conforme a Figura \ref{fig:ocupacao}; sob o leilão ela consome orçamento que não volta, porque o retorno depende de cursar a disciplina, e a inclinação desaparece. Sem o descarte \textit{ex-post} as duas regras de decisão produziriam a mesma ociosidade, e a métrica de ocupação não distinguiria mecanismo algum.
 
 A terceira contribuição é a regra de preço. As implementações práticas de lances por disciplina cobram o menor lance aceito: Sönmez e Ünver descrevem o preço de equilíbrio como o menor lance atendido, e zero quando sobram vagas, e registram que as escolas que adotam essa variante incluem Columbia, Haas, Kellogg, Princeton e Yale \cite{sonmezunver2010}. É uma regra de primeiro preço, no sentido de que o vencedor marginal paga exatamente o que ofereceu.
 
@@ -2248,11 +2253,11 @@ O modelo não distingue \textit{a priori} estudantes por desempenho. A probabili
 
 A homogeneidade atual faz o CR medir realização sem informar capacidade, e torna o CR final independente, por construção, da seletividade, do interesse e da disponibilidade, de maneira que qualquer inclinação da satisfação sobre o CR é atribuível ao mecanismo. Introduzir heterogeneidade reabre essa independência e exige um desenho novo para separar capacidade de mecanismo. Em compensação, é ela que viabiliza a desistência por autoavaliação discutida acima.
 
-\subsection{Exclusão entre rodadas e oferta progressiva de vagas} \label{sec:exclusao-rodadas}
+\subsection{Descarte entre rodadas e oferta progressiva de vagas} \label{sec:descarte-rodadas}
 
-A exclusão \textit{ex-post} ocorre depois que todas as rodadas de alocação terminam, de maneira que a vaga descartada só volta a ficar disponível no período seguinte. Entretanto, diversas instituições permitem que o estudante descarte a vaga entre as rodadas de alocação, de forma que ela retorna ao conjunto disputado e outro estudante pode obtê-la no mesmo período.
+O descarte \textit{ex-post} ocorre depois que todas as rodadas de alocação terminam, de maneira que a vaga descartada só volta a ficar disponível no período seguinte. Entretanto, diversas instituições permitem que o estudante descarte a vaga entre as rodadas de alocação, de forma que ela retorna ao conjunto disputado e outro estudante pode obtê-la no mesmo período.
 
-Uma possível expansão deste trabalho que inclua esse comportamento mediria quanto da ociosidade registrada aqui é artefato do momento da exclusão. A linha de base descarta proporção maior da oferta que o leilão, sobretudo nas optativas, de modo que devolver a vaga entre rodadas reduziria a vantagem medida do mecanismo proposto.
+Uma possível expansão deste trabalho que inclua esse comportamento mediria quanto da ociosidade registrada aqui é artefato do momento do descarte. A linha de base descarta proporção maior da oferta que o leilão, sobretudo nas optativas, de modo que devolver a vaga entre rodadas reduziria a vantagem medida do mecanismo proposto.
 
 Formalizar esse comportamento exigiria rever a estrutura multi-rodadas da Seção \ref{sec:multirodadas}, visto que a capacidade deixaria de decrescer monotonicamente ao longo das rodadas. A equação de capacidade entre rodadas desconta da oferta as unidades alocadas na rodada anterior, e o descarte entre rodadas a tornaria também função das devoluções declaradas no intervalo, de modo que a instância $P^{(r + 1)}$ passaria a depender de decisões dos agentes tomadas depois da alocação $z^{(r)}$. 
 
@@ -2280,7 +2285,7 @@ Dentre as potenciais implicações deste trabalho no contexto de aplicações pr
 
 A primeira é que o ganho do mecanismo proposto vem de o estudante abrir mão de menos vagas. Em $g_a = 1$, em que a matrícula é garantida e nenhum mecanismo decide nada, a ocupação é idêntica nos dois lados; a partir dali o aluno do leilão descarta parcela menor do que recebe, porque a vaga descartada custou orçamento, e a diferença se acumula período a período, à medida que o descarte de um aluno se converte em escassez para os demais. A redistribuição que o mecanismo promove incide sobretudo sobre esse excedente: sob a ordenação pelo CR, 63,0\% das vagas optativas deferidas vão para alunos de CR acima de 7, que descartam 24,1\% do que recebem; sob o leilão esses alunos ficam com 48,4\% das vagas e descartam 13,6\%. O que muda de mãos é, em boa parte, vaga que antes era deferida e descartada.
 
-A segunda é que o leilão permite ao estudante recuperar-se de uma disputa perdida. O crédito que ele não gastou continua com ele na rodada e no período seguintes, de modo que perder uma vaga aumenta o poder de compra na disputa subsequente, e 23,9\% dos deferimentos do leilão ocorrem depois da primeira rodada. Na ordenação pelo CR a posição na fila é a mesma em todas as rodadas do período e se move pouco entre períodos, de maneira que 2,7\% dos deferimentos ocorrem depois da primeira rodada e o aluno recusado só volta a obter aquela vaga se outro estudante a descartar antes da rodada seguinte, comportamento que a Seção \ref{sec:exclusao-rodadas} discute como expansão. O excesso de 0,209 rodada que a métrica $\bar{r}$ cobra do leilão é o preço dessa segunda chance, e a Seção \ref{sec:rodadas-alocacao} mostra que ele se extingue ao fim da vida acadêmica.
+A segunda é que o leilão permite ao estudante recuperar-se de uma disputa perdida. O crédito que ele não gastou continua com ele na rodada e no período seguintes, de modo que perder uma vaga aumenta o poder de compra na disputa subsequente, e 23,9\% dos deferimentos do leilão ocorrem depois da primeira rodada. Na ordenação pelo CR a posição na fila é a mesma em todas as rodadas do período e se move pouco entre períodos, de maneira que 2,7\% dos deferimentos ocorrem depois da primeira rodada e o aluno recusado só volta a obter aquela vaga se outro estudante a descartar antes da rodada seguinte, comportamento que a Seção \ref{sec:descarte-rodadas} discute como expansão. O excesso de 0,209 rodada que a métrica $\bar{r}$ cobra do leilão é o preço dessa segunda chance, e a Seção \ref{sec:rodadas-alocacao} mostra que ele se extingue ao fim da vida acadêmica.
 
 A terceira é uma advertência de implantação. O mecanismo só supera a fila onde há escassez a racionar: os experimentos de sensibilidade mostram a diferença em satisfação trocando de sinal quando os ingressantes por período caem de 250 para 150. Portanto, o mecanismo de leilão é mais proveitoso para universidades que possuem maior escassez de vagas por turma em relação ao total de alunos matriculados.
 

@@ -219,7 +219,7 @@ def test_selectivity_also_cuts_the_ranking_request():
     assert result.rounds[0].students[0].won == ("A",)
 
 
-def test_what_does_not_fit_the_availability_is_excluded_and_ungraded():
+def test_what_does_not_fit_the_availability_is_discarded_and_ungraded():
     """O especulador pede as duas e obtém as duas; com 60 h disponíveis leva a"""
     result = run_playground(
         mechanism="ranking",
@@ -234,11 +234,11 @@ def test_what_does_not_fit_the_availability_is_excluded_and_ungraded():
     (closing,) = result.closing
     assert closing.load == 60
     assert closing.retained == ("B",)
-    assert closing.excluded == ("A",)
+    assert closing.discarded == ("A",)
     assert [grade.name for grade in result.grades] == ["B"]
 
 
-def test_without_availability_nothing_is_excluded():
+def test_without_availability_nothing_is_discarded():
     result = run_playground(
         mechanism="ranking",
         rounds=1,
@@ -249,10 +249,10 @@ def test_without_availability_nothing_is_excluded():
     (closing,) = result.closing
     assert closing.load is None
     assert closing.retained == ("A", "B")
-    assert closing.excluded == ()
+    assert closing.discarded == ()
 
 
-def test_excluding_does_not_move_anyone_elses_grade():
+def test_discarding_does_not_move_anyone_elses_grade():
     def grades(availability: float) -> dict[tuple[str, str], float]:
         result = run_playground(
             mechanism="ranking",

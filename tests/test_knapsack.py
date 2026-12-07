@@ -79,7 +79,7 @@ def test_the_optimum_matches_enumeration_with_two_clique_families():
 
 
 def test_the_optimum_matches_enumeration_without_conflicts():
-    """Sem clique é a mochila 0-1 clássica, que é a da exclusão ex-post."""
+    """Sem clique é a mochila 0-1 clássica, que é a do descarte ex-post."""
     rng = random.Random(11)
     for _ in range(200):
         items = [f"x{i}" for i in range(rng.randint(1, 10))]

@@ -117,10 +117,10 @@ export function DisciplineIndex({
         filtro: true,
       },
       {
-        chave: "exclusoes",
-        rotulo: "Exclusões",
+        chave: "descartes",
+        rotulo: "Descartes",
         tipo: "numero",
-        valor: (row) => row.exclusoes,
+        valor: (row) => row.descartes,
         filtro: true,
       },
     ];

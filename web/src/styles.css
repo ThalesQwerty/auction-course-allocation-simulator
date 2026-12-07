@@ -22,7 +22,7 @@
      (#fab219) é cor de preenchimento e fica abaixo de 3:1 sobre o creme. Este
      é o mesmo estado escurecido até 5:1, para poder virar palavra. */
   --warn: #8a6410;
-  /* O azul da exclusão, como **tinta**: o estado de quem obteve a vaga e a
+  /* O azul do descarte, como **tinta**: o estado de quem obteve a vaga e a
      largou. Mesma régua do amarelo — escurecido até passar sobre o creme. */
   --drop: #2f5aa8;
   --sidebar: #f2f0e7;

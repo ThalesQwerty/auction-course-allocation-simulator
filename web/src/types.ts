@@ -96,7 +96,7 @@ export const COMPARISON_ARMS: ArmDescription[] = [
     mechanism: "ranking",
     short: "CR",
     dash: "1 3",
-    hint: "a linha de base: matrícula por histórico. Os alunos entram em ordem decrescente de CR e cada um leva o que quer, na própria ordem de preferência, enquanto houver vaga e carga — eqs. (49)-(50). Ordinal: a alocação usa só a ordem, nunca a magnitude. Excluir não custa nada aqui — não há moeda a perder",
+    hint: "a linha de base: matrícula por histórico. Os alunos entram em ordem decrescente de CR e cada um leva o que quer, na própria ordem de preferência, enquanto houver vaga e carga — eqs. (49)-(50). Ordinal: a alocação usa só a ordem, nunca a magnitude. Descartar não custa nada aqui — não há moeda a perder",
   },
   {
     key: "credits_return",
@@ -104,7 +104,7 @@ export const COMPARISON_ARMS: ArmDescription[] = [
     mechanism: "credits",
     short: "Leilão",
     dash: "",
-    hint: "o modelo proposto (Seção 7.1): o aluno reparte um orçamento de créditos em lances por disciplina, um PLI resolve a alocação e o segundo preço cobra. O saldo atravessa o período (eq. 36) e o f_γ da eq. (34) o alimenta — round(nota/10 · k · preço) do que pagou, de modo que a vaga só rende mais do que custou com nota bem acima da de corte. É a única fonte de mérito do leilão, e quem exclui não recupera nada",
+    hint: "o modelo proposto (Seção 7.1): o aluno reparte um orçamento de créditos em lances por disciplina, um PLI resolve a alocação e o segundo preço cobra. O saldo atravessa o período (eq. 36) e o f_γ da eq. (34) o alimenta — round(nota/10 · k · preço) do que pagou, de modo que a vaga só rende mais do que custou com nota bem acima da de corte. É a única fonte de mérito do leilão, e quem descarta não recupera nada",
   },
 ];
 
@@ -295,7 +295,7 @@ export interface RequestStates {
   not_requested: number;
    /** Pediu e não foi atendido */
   refused: number;
-  excluded: number;
+  discarded: number;
   failed: number;
   approved: number;
 }
@@ -312,7 +312,7 @@ export interface RequestRecord {
   won_round: number | null;
   paid: number; // eq. (27)
    /** Obteve a vaga e não cursou: a disponibilidade do período não comportou */
-  excluded: boolean;
+  discarded: boolean;
   attempt: number | null;
   grade: number | null; // eq. (33)
   approved: boolean;
@@ -380,7 +380,7 @@ export interface PlaygroundClosing {
   student_id: string;
   load: number | null;
   retained: string[];
-  excluded: string[];
+  discarded: string[];
 }
 
 export interface PlaygroundResponse {
@@ -410,7 +410,7 @@ export const horizonFor = (config: HorizonLike): number =>
 export const OUTCOMES = [
   "aprovada",
   "reprovada",
-  "excluída",
+  "descartada",
   "indeferida",
   "não solicitada",
   "não elegível",
@@ -465,7 +465,7 @@ export interface DisciplineIndexRow {
   preco_medio: number | null;
   nota_media: number | null;
   aprovacoes: number;
-  exclusoes: number;
+  descartes: number;
 }
 
 export interface DisciplineIndexPayload {
@@ -484,7 +484,7 @@ export interface RequestRow {
   lances: number[];
   rodada_ganha: number | null;
   pago: number;
-  excluida: boolean;
+  descartada: boolean;
   tentativa: number | null;
   nota: number | null;
   aprovada: boolean;
@@ -528,7 +528,7 @@ export interface ClassPeriodRow {
   concedidas: number;
   pedidos: number;
   aprovacoes: number;
-  exclusoes: number;
+  descartes: number;
   preco_medio: number | null;
 }
 
@@ -547,7 +547,7 @@ export interface DisciplinePeriodRow {
     concedidas: number;
     pedidos: number;
     aprovacoes: number;
-    exclusoes: number;
+    descartes: number;
   };
   turmas: ClassPeriodRow[];
   solicitacoes: DisciplineBidRow[];

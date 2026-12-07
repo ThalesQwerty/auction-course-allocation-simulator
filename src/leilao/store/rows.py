@@ -32,7 +32,7 @@ def classes_of(simulation_id: int, outcome) -> list[tuple]:
             snapshot.requests,
             snapshot.filled,
             snapshot.granted,
-            snapshot.exclusions,
+            snapshot.discards,
             snapshot.approvals,
             snapshot.mean_price,
         )
@@ -117,7 +117,7 @@ def requests_of(simulation_id: int, outcome) -> list[tuple]:
             json.dumps(request.bids) if any(request.bids) else None,
             None if request.won_round is None else max(1, request.won_round),
             request.paid,
-            int(request.excluded),
+            int(request.discarded),
             request.attempt,
             request.grade,
             int(request.approved),

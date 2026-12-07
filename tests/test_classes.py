@@ -643,7 +643,7 @@ def test_the_six_states_are_per_discipline_and_not_per_class():
         not_eligible=1,
         not_requested=0,
         refused=1,
-        excluded=0,
+        discarded=0,
         failed=0,
         approved=1,
     )
@@ -668,7 +668,7 @@ def test_a_simulation_with_classes_reports_the_approvals_it_made():
             row.not_eligible
             + row.not_requested
             + row.refused
-            + row.excluded
+            + row.discarded
             + row.failed
             + row.approved
         )

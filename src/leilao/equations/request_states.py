@@ -12,7 +12,7 @@ class RequestStates:
     not_eligible: float
     not_requested: float
     refused: float
-    excluded: float
+    discarded: float
     failed: float
     approved: float
 
@@ -23,7 +23,7 @@ class RequestStates:
             self.not_eligible
             + self.not_requested
             + self.refused
-            + self.excluded
+            + self.discarded
             + self.failed
             + self.approved
         )
@@ -38,7 +38,7 @@ class RequestStates:
             not_eligible=sum(r.not_eligible for r in rows) / size,
             not_requested=sum(r.not_requested for r in rows) / size,
             refused=sum(r.refused for r in rows) / size,
-            excluded=sum(r.excluded for r in rows) / size,
+            discarded=sum(r.discarded for r in rows) / size,
             failed=sum(r.failed for r in rows) / size,
             approved=sum(r.approved for r in rows) / size,
         )
@@ -69,7 +69,7 @@ def request_states(
         not_eligible=len(set(catalogue) - previously - eligible_set),
         not_requested=len(eligible_set - requested),
         refused=len(requested - won),
-        excluded=len(won - retained),
+        discarded=len(won - retained),
         failed=len(retained - approved),
         approved=len(approved_now),
     )

@@ -285,7 +285,7 @@ def playground(req: PlaygroundRequest) -> PlaygroundResponse:
                 student_id=row.student_id,
                 load=row.load,
                 retained=list(row.retained),
-                excluded=list(row.excluded),
+                discarded=list(row.discarded),
             )
             for row in result.closing
         ],

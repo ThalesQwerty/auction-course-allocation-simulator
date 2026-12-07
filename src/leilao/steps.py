@@ -2,7 +2,7 @@
 
 Um passo é uma fase. Cada rodada tem duas — os lances, em que cada aluno resolve
 a mochila dele, e a alocação —, e o período tem mais uma no fim, o fechamento,
-que é a mochila da exclusão e as notas. São `rodadas × 2 + 1` por período.
+que é a mochila do descarte e as notas. São `rodadas × 2 + 1` por período.
 
 O total de uma simulação é `períodos × (rodadas × 2 + 1)`, e é um **teto**: a
 rodada que não concede nada fecha o período antes do teto, e por isso o
@@ -39,7 +39,7 @@ STAGES_PER_ROUND = 2
 """Os lances e a alocação."""
 
 CLOSING_STEPS = 1
-"""O fechamento do período: a mochila da exclusão e as notas."""
+"""O fechamento do período: a mochila do descarte e as notas."""
 
 Stage = Literal["periodo", "rodada", "lances", "alocacao", "fechamento"]
 

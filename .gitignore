@@ -18,3 +18,20 @@ resultados/
 # Editor / SO
 .vscode/
 .DS_Store
+
+# Monografia: versiona-se a fonte e a bibliografia. Todo o resto é produto do
+# latexmk e se refaz com um `latexmk -pdf Monografia.tex`.
+Monografia.pdf
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.bak
+*.claude-backup

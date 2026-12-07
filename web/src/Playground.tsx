@@ -468,7 +468,7 @@ function PlaygroundResult({
     .map((row) => ({
       ...row,
       obtained: Object.keys(hours).filter(
-        (name) => row.retained.includes(name) || row.excluded.includes(name)
+        (name) => row.retained.includes(name) || row.discarded.includes(name)
       ),
       taken: row.retained.reduce((sum, name) => sum + (hours[name] ?? 0), 0),
     }))
@@ -546,14 +546,14 @@ function PlaygroundResult({
             <tbody>
               {closing.map((row) =>
                 row.obtained.map((name, index) => {
-                  const excluded = row.excluded.includes(name);
+                  const discarded = row.discarded.includes(name);
                   const grade = grades.get(`${row.student_id}\u0000${name}`);
                   return (
                     <tr key={`${row.student_id}-${name}`}>
                       {index === 0 && <td rowSpan={row.obtained.length}>{label(row.student_id)}</td>}
                       <td>
-                        <span className={`outcome ${excluded ? "dropped" : "approved"}`}>
-                          {excluded ? "Excluída" : "Cursada"}
+                        <span className={`outcome ${discarded ? "dropped" : "approved"}`}>
+                          {discarded ? "Descartada" : "Cursada"}
                         </span>
                       </td>
                       <td>{name}</td>

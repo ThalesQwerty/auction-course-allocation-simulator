@@ -1,4 +1,4 @@
-"""Disponibilidade, exclusão e os dois eixos de perfil."""
+"""Disponibilidade, descarte e os dois eixos de perfil."""
 from __future__ import annotations
 
 import math
@@ -19,7 +19,7 @@ from leilao.config import (
 from leilao.equations import (
     RequestStates,
     effective_load,
-    exclusion_rate,
+    discard_rate,
     request_funnel,
     request_states,
     retained_set,
@@ -111,27 +111,27 @@ def test_the_knapsack_returns_nothing_when_the_load_is_zero():
     ) == []
 
 
-def test_excluding_returns_no_credit_at_all():
-    """A excluída não devolve crédito nenhum: o aluno perde o que investiu para"""
+def test_discarding_returns_no_credit_at_all():
+    """A descartada não devolve crédito nenhum: o aluno perde o que investiu para"""
     result = run_simulation(make_config())
-    excluidas = [
+    descartadas = [
         record
         for history in result.histories
         for period in history.periods
         for record in period.requests
-        if record.excluded
+        if record.discarded
     ]
-    assert excluidas, "o cenário deveria ter exclusões"
-    assert all(record.returned == 0 for record in excluidas)
-    assert any(record.paid > 0 for record in excluidas)
+    assert descartadas, "o cenário deveria ter descartes"
+    assert all(record.returned == 0 for record in descartadas)
+    assert any(record.paid > 0 for record in descartadas)
 
 
-def test_the_exclusion_rate_is_zero_when_nothing_was_allocated():
+def test_the_discard_rate_is_zero_when_nothing_was_allocated():
     """Recorte sem vaga obtida não desperdiçou nada — o que é diferente de"""
-    assert exclusion_rate(excluded=0, allocated=0) == 0.0
-    assert exclusion_rate(excluded=3, allocated=12) == 0.25
+    assert discard_rate(discarded=0, allocated=0) == 0.0
+    assert discard_rate(discarded=3, allocated=12) == 0.25
     with pytest.raises(ValueError):
-        exclusion_rate(excluded=4, allocated=3)
+        discard_rate(discarded=4, allocated=3)
 
 
 def test_the_six_states_partition_what_is_still_missing():
@@ -148,7 +148,7 @@ def test_the_six_states_partition_what_is_still_missing():
         not_eligible=2,
         not_requested=1,
         refused=0,
-        excluded=1,
+        discarded=1,
         failed=0,
         approved=1,
     )
@@ -193,7 +193,7 @@ def test_each_funnel_share_divides_by_the_node_before_it():
         not_eligible=4,
         not_requested=3,
         refused=2,
-        excluded=1,
+        discarded=1,
         failed=2,
         approved=3,
     )
@@ -216,13 +216,13 @@ def test_an_empty_node_gives_none_and_never_zero():
     assert request_funnel(RequestStates(0, 0, 0, 0, 0, 0)).requested_share is None
 
 
-def test_the_attended_share_is_the_complement_of_the_exclusion_rate():
+def test_the_attended_share_is_the_complement_of_the_discard_rate():
     """A redundância é exata, e é bom que esteja declarada: a fração de"""
     states = RequestStates(2, 2, 1, 3, 4, 5)
     funnel = request_funnel(states)
-    allocated = int(states.excluded + states.failed + states.approved)
+    allocated = int(states.discarded + states.failed + states.approved)
     assert funnel.attended_share == pytest.approx(
-        1 - exclusion_rate(excluded=int(states.excluded), allocated=allocated)
+        1 - discard_rate(discarded=int(states.discarded), allocated=allocated)
     )
 
 
@@ -280,18 +280,18 @@ def test_tripling_the_seats_moves_no_availability_draw():
     )
 
 
-def test_excluding_costs_no_attempt_and_leaves_the_record_without_a_grade():
-    """Quem exclui e refaz no semestre seguinte volta como primeira"""
+def test_discarding_costs_no_attempt_and_leaves_the_record_without_a_grade():
+    """Quem descarta e refaz no semestre seguinte volta como primeira"""
     result = run_simulation(make_config())
-    excluded = [
+    discarded = [
         request
         for history in result.histories
         for record in history.periods
         for request in record.requests
-        if request.excluded
+        if request.discarded
     ]
-    assert excluded, "o cenário deveria produzir exclusões"
-    for request in excluded:
+    assert discarded, "o cenário deveria produzir descartes"
+    for request in discarded:
         assert request.won_round is not None
         assert request.attempt is None
         assert request.grade is None
@@ -306,16 +306,16 @@ def test_the_retained_load_fits_the_availability_of_the_period():
             assert record.retained_hours <= record.enrolled_hours
 
 
-def test_the_excluded_seat_does_not_return_to_the_offer():
-    """Exclui-se depois de encerradas as alocações do período, então a vaga"""
+def test_the_discarded_seat_does_not_return_to_the_offer():
+    """Descarta-se depois de encerradas as alocações do período, então a vaga"""
     result = run_simulation(make_config())
     for period in result.periods:
         for snapshot in period.disciplines:
-            assert snapshot.exclusions <= snapshot.filled
+            assert snapshot.discards <= snapshot.filled
             assert snapshot.filled <= snapshot.seats
 
 
-def test_a_full_availability_scenario_never_excludes():
+def test_a_full_availability_scenario_never_discards():
     """Com disponibilidade praticamente cheia a mecânica some, e o modelo"""
     result = run_simulation(
         make_config(availability=always_available(240))
@@ -323,7 +323,7 @@ def test_a_full_availability_scenario_never_excludes():
     for history in result.histories:
         for record in history.periods:
             assert record.retained_hours == record.enrolled_hours
-            assert not any(r.excluded for r in record.requests)
+            assert not any(r.discarded for r in record.requests)
 
 
 def _selectivities(fluctuation: float, periods: int = 6):

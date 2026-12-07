@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from .equations import (
     RequestStates,
     demand_per_seat,
-    exclusion_rate,
+    discard_rate,
     jain_index,
     mean_grade_average,
     mean_satisfaction,
@@ -19,7 +19,7 @@ __all__ = [
     "Metrics",
     "compute_metrics",
     "demand_per_seat",
-    "exclusion_rate",
+    "discard_rate",
     "jain_index",
     "progress",
     "semestralization",
@@ -38,8 +38,8 @@ class Metrics:
     progress: float
     occupancy: float | None
     occupancy_students: int | None
-    excluded: int | None
-    exclusion_rate: float | None
+    discarded: int | None
+    discard_rate: float | None
     request_states: RequestStates | None
     scarcity: float
     contention: float
@@ -58,7 +58,7 @@ def compute_metrics(
     allocated: int,
     total_seats: int,
     occupancies: list[float] | None = None,
-    excluded: int | None = None,
+    discarded: int | None = None,
     states: list[RequestStates] | None = None,
 ) -> Metrics:
     """Agrega as métricas de um recorte de alunos."""
@@ -72,10 +72,10 @@ def compute_metrics(
         progress=mean(progresses),
         occupancy=(mean(kept) if occupancies is not None and kept else None),
         occupancy_students=(len(kept) if occupancies is not None else None),
-        excluded=excluded,
-        exclusion_rate=(
-            exclusion_rate(excluded=excluded, allocated=allocated)
-            if excluded is not None
+        discarded=discarded,
+        discard_rate=(
+            discard_rate(discarded=discarded, allocated=allocated)
+            if discarded is not None
             else None
         ),
         request_states=RequestStates.average(states) if states is not None else None,

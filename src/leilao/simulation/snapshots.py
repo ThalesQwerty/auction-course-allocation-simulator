@@ -66,7 +66,7 @@ class Measurements:
     contentions: dict[str, float]
     approved_hours: dict[str, int]
     won: dict[str, set[str]]
-    excluded: dict[str, list[str]] | None
+    discarded: dict[str, list[str]] | None
     occupancies: dict[str, float | None] | None
     reserves: dict[str, float]
     eligible_disciplines: dict[str, int]
@@ -100,7 +100,7 @@ def measure(
     reserves: dict[str, float] | None = None,
     allocated_satisfactions: dict[str, float] | None = None,
     retained: dict[str, set[str]] | None = None,
-    excluded: dict[str, list[str]] | None = None,
+    discarded: dict[str, list[str]] | None = None,
     requested: dict[str, set[str]] | None = None,
 ) -> Measurements:
     """Calcula as grandezas que dependem do instante."""
@@ -155,7 +155,7 @@ def measure(
         contentions=contentions,
         approved_hours=approved_hours,
         won=won,
-        excluded=excluded,
+        discarded=discarded,
         occupancies=(
             {
                 s.id: occupancy(
@@ -256,9 +256,9 @@ def snapshot(
             total_seats=total_seats,
 
 
-            excluded=(
-                sum(len(values.excluded[i]) for i in ids)
-                if values.excluded is not None
+            discarded=(
+                sum(len(values.discarded[i]) for i in ids)
+                if values.discarded is not None
                 else None
             ),
             occupancies=(

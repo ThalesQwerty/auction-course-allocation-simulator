@@ -357,7 +357,7 @@ class PlaygroundClosingOut(BaseModel):
     student_id: str
     load: int | None
     retained: list[str]
-    excluded: list[str]
+    discarded: list[str]
 
 
 class PlaygroundResponse(BaseModel):
