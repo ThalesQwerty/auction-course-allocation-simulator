@@ -87,8 +87,6 @@
   serieBase/.style={color=corBase, line width=1pt, dashed, mark=square*, mark size=1.3pt, mark options={solid}},
   serieLeilao/.style={color=corLeilao, line width=1pt, mark=*, mark size=1.3pt, mark options={solid}},
   serieDif/.style={color=corLeilao, line width=1pt, mark=*, mark size=1.2pt, mark options={solid}},
-  serieIdade/.style={color=black!65, line width=0.9pt, mark=triangle*, mark size=1.6pt, mark options={solid}},
-  serieIdadeB/.style={color=black!65, line width=0.9pt, densely dashed, mark=diamond*, mark size=1.7pt, mark options={solid}},
   zero/.style={limiar, mark=none, forget plot},
 }
 
@@ -201,20 +199,24 @@ Prof(a). Dr. Nome do(a) Avaliador(a) \\ Instituição
 \end{minipage}
 \end{flushright}
 
-%-----------Dedicatória----------------
-\newpage
-\vspace*{21cm}
-\begin{flushright}
-\textit{À minha família}
-\end{flushright}
-
-
 %------------Agradecimentos------------
 \newpage
 \chapter*{Agradecimentos}
 \thispagestyle{empty}
 
-Agradeço a...
+Ao professor Rafael Augusto de Melo, pela orientação deste trabalho, pela leitura das versões do texto e pelas correções de rumo nos momentos em que foram necessárias.
+
+% substituir pelos nomes quando a banca estiver definida
+Aos professores que aceitaram compor a banca examinadora, pelo tempo e esforço dedicados à leitura e à avaliação da monografia.
+
+Ao corpo docente do curso de Ciência da Computação e à Universidade Federal da Bahia, pelo ensino de qualidade que tornou possível eu chegar até aqui.
+
+Aos colegas de curso com quem discuti as ideias sobre melhorias ao sistema de matrícula, que deram origem a este trabalho.
+
+À minha família, aos meus amigos e à minha namorada, pelo apoio e pelo incentivo constantes durante a construção.
+
+A Deus, por ter me agraciado com saúde física e mental ao longo da minha jornada de vida.
+
 
 %------------Citação-------------------
 \newpage
@@ -738,7 +740,7 @@ Nos dois mecanismos o calouro não solicita outras disciplinas no seu primeiro p
     && \forall a \in A_\text{cal}^{(t)}, \forall (a, x) \in D^{(t, *)}
 \end{align}
 
-\subsection{Horários}
+\subsection{Horários} \label{sec:horarios}
 
 O número de horários existentes é parâmetro do cenário, e precisa alcançar o maior número de turmas ofertadas por uma disciplina, piso que decorre da Equação \ref{disciplina-horario-define-turma}, segundo a qual as turmas de uma mesma disciplina ocupam horários distintos entre si. Além disso, as turmas da grade são distribuídas igualmente entre os horários.
 \begin{align}
@@ -1174,7 +1176,7 @@ Todos os experimentos foram executados na mesma máquina, descrita na Tabela \re
 
 \begin{table}[H]
 \centering
-\caption{Máquina de execução.}
+\caption{Máquina utilizada para a execução dos experimentos.}
 \label{tab:maquina}
 \begin{tabular}{ll}
 \toprule
@@ -1191,11 +1193,9 @@ Bibliotecas numéricas & NumPy 2.5.3; SciPy 1.18.1 \\
 \end{tabular}
 \end{table}
 
-A Tabela \ref{tab:custo} traz o custo de cada experimento. O tempo de execução é o acumulado de relógio, descontadas as pausas, e o tempo de processador é a soma das durações das simulações de cada mecanismo, maior que o primeiro porque simulações de um mesmo experimento podem ser executadas em paralelo. O volume é o tamanho em disco do arquivo SQLite do experimento.
-
 \begin{table}[H]
 \centering
-\caption{Custo de execução e volume de dados brutos de cada experimento, com o tempo de processador separado por mecanismo.}
+\caption{Custo de execução e volume de dados brutos de cada experimento. O tempo de execução é o acumulado de relógio, descontadas as pausas, e o tempo de processador é a soma das durações das simulações de cada mecanismo, maior que o primeiro porque simulações de um mesmo experimento podem ser executadas em paralelo. O volume é o tamanho em disco do arquivo SQLite do experimento.}
 \label{tab:custo}
 \begin{tabular}{lrrrrr}
 \toprule
@@ -1210,6 +1210,8 @@ Congestão baixa & 20 & 2,98 & 3,68 & 1,94 & 2,31 \\
 Congestão alta & 20 & 7,73 & 9,81 & 4,85 & 6,10 \\
 Aprovação alta & 20 & 5,25 & 6,14 & 3,95 & 3,85 \\
 Aprovação baixa & 20 & 5,43 & 7,01 & 3,25 & 4,28 \\
+Interesse concentrado & 20 & 4,63 & 5,68 & 3,12 & 3,82 \\
+Interesse diluído & 20 & 5,92 & 7,57 & 3,64 & 4,39 \\
 Orçamento restrito & 20 & 4,41 & 5,64 & 2,95 & 4,07 \\
 Orçamento ampliado & 20 & 6,07 & 6,72 & 4,91 & 4,48 \\
 Disponibilidade baixa & 20 & 6,39 & 8,12 & 3,92 & 4,25 \\
@@ -1217,7 +1219,7 @@ Disponibilidade alta & 20 & 5,81 & 5,22 & 2,91 & 3,96 \\
 Permanência curta & 20 & 3,12 & 4,08 & 2,18 & 3,24 \\
 Permanência longa & 20 & 7,62 & 8,94 & 4,80 & 4,70 \\
 \midrule
-Total & & 70,77 & 89,19 & 48,20 & 55,71 \\
+Total & & 81,32 & 102,44 & 54,96 & 63,93 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1226,7 +1228,7 @@ O experimento principal produziu 7,4 milhões de registros de aluno-período e 5
 
 A soma do tempo de resolução da PLI sobre as 14\,\allowbreak354 rodadas do leilão no experimento principal é de 3,54 h, com média de 0,89 s e máximo de 20,8 s por rodada, isto é, 39\% do custo do próprio mecanismo. Nenhuma rodada alcançou o \textit{timeout} de segurança de 10 minutos, de modo que nenhuma semente foi descartada. A varredura gulosa da linha de base, por sua vez, consome 0,01 h sobre as suas 10\,\allowbreak060 rodadas, com média de 5 ms. O custo dominante da ordenação pelo CR está no problema da mochila com grafos de conflito que cada estudante resolve localmente para formular a solicitação, enquanto no leilão a mochila côncava é resolvida de forma gulosa pois cada escolha custa 1 crédito. 
 
-\section{Configurações da simulação} \label{sec:configuracoes}
+\subsection{Configurações do experimento principal} \label{sec:configuracoes}
 
 Quatro tabelas reúnem o cenário do experimento principal: o desenho na Tabela \ref{tab:desenho}, a grade de disciplinas na Tabela \ref{tab:grade-resultados}, o fluxo de estudantes e o desempenho acadêmico na Tabela \ref{tab:fluxo-resultados}, e o comportamento dos alunos com o orçamento de créditos na Tabela \ref{tab:comportamento-resultados}.
 
@@ -1240,9 +1242,9 @@ Parâmetro & Valor \\
 \midrule
 Mecanismos comparados & ordenação pelo CR; leilão por créditos \\
 Sementes por mecanismo & 50 \\
-Pré-população ($j - 1$) & 14 períodos \\
 Coortes observadas ($m$) & 20 \\
 Tempo máximo de permanência ($j$) & 15 períodos \\
+Pré-população ($j - 1$) & 14 períodos \\
 Horizonte ($|T| = 2(j - 1) + m$) & 48 períodos \\
 Máximo de rodadas por período ($r_{\max}$) & 10 \\
 Limite de tempo da PLI por rodada & 10 min \\
@@ -1278,8 +1280,6 @@ Carga horária optativa exigida ($W_\text{opt}$) & 24 h \\
 
 A cadeia de pré-requisitos é regular. Cada nível contém exatamente uma disciplina de cada carga horária, de 1 h a 6 h, o que totaliza 21 h por nível e as 126 h de obrigatórias. Indexadas as seis disciplinas de um nível $k$ por $i \in \{1, \dots, 6\}$, a disciplina $X_{k, i}$ é pré-requisito de $X_{k + 1, i + 1}$ e de $X_{k + 1, i + 2}$, com os índices tomados módulo seis. O fecho cíclico torna a estrutura uniforme, de maneira que toda disciplina dos níveis 2 a 6 tem exatamente dois pré-requisitos e toda disciplina dos níveis 1 a 5 tem exatamente dois pós-requisitos.
 
-A Figura \ref{fig:grade} desenha a grade obrigatória e a cadeia de pós-requisitos de uma das disciplinas de entrada.
-
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[x=1.52cm, y=-0.74cm,
@@ -1313,46 +1313,45 @@ A Figura \ref{fig:grade} desenha a grade obrigatória e a cadeia de pós-requisi
 
 \begin{table}[H]
 \centering
-\caption{Parâmetros do fluxo de estudantes e do desempenho acadêmico.}
+\caption{Parâmetros do fluxo de estudantes, do desempenho acadêmico e do orçamento de créditos}
 \label{tab:fluxo-resultados}
 \begin{tabular}{lc}
 \toprule
 Parâmetro & Valor \\
 \midrule
-Calouros por turma de entrada & 25 \\
-Tamanho da coorte & 250 \\
+Calouros por período ($|A_\text{cal}|$) & 250 \\
 Carga máxima por período ($W_a$) & 24 h \\
 Probabilidade de aprovação ($P_\text{apr}$) & 0,75 \\
 Nota mínima para aprovação ($n_\text{apr}$) & 5,0 \\
 Desvio padrão da nota ($\sigma_n$) & 2,0 \\
 Ganho por repetição ($\omega_n$) & 1,0 \\
+Orçamento mínimo ($C_{\min}$) & 5 \\
+Orçamento máximo ($C_{\max}$) & 30 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{Parâmetros de comportamento e de orçamento de créditos.}
+\caption{Parâmetros de comportamento e de orçamento de créditos. Assume-se $v$ como um valor sorteado de uma distribuição normal com média e desvio padrão definidos em cada linha.}
 \label{tab:comportamento-resultados}
-\begin{tabular}{lcc}
+\begin{tabular}{lcccc}
 \toprule
-Eixo & Média / $\sigma$ & Flutuação \\
+Eixo & Distribuição & Média & Desvio padrão & Flutuação \\
 \midrule
-Interesse por disciplina & 1,0 / 1,0 & 0,25 \\
-Interesse por horário & 0,0 / 0,5 & 0,25 \\
-Seletividade & 0,7 / 0,5 & 0,00 \\
-Disponibilidade & 18,5 / 3,0 & 0,25 \\
+Interesse por disciplina & Log-normal ($I_{a, X} = e^v$) & 1,0 & 1,0 & 0,25 \\
+Interesse por horário & Log-normal ($h_{a, x} = e^v$) & 0,0 & 0,5 & 0,25 \\
+Seletividade & Log-normal ($S_a = e^v$) & 0,7 & 0,5 & 0,00 \\
+Disponibilidade & Normal ($W_a^{[\text{pos}]} = v$) & 18,5 & 3,0 & 0,25 \\
 \midrule
 \multicolumn{3}{l}{Chance de aceitar a carga máxima, $P(W^{[\text{pos}]}_a \geq W_a)$: 0,05} \\
-\multicolumn{3}{l}{Orçamento mínimo ($C_{\min}$): 5 créditos} \\
-\multicolumn{3}{l}{Orçamento máximo ($C_{\max}$): 30 créditos} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 A seletividade é o único eixo com flutuação nula. A utilidade de reserva da equação \eqref{eq:reserva} divide a seletividade pelo interesse total das disciplinas elegíveis, de modo que ela já varia de um período para o outro por dois caminhos: o interesse por disciplina flutua, e o conjunto elegível muda conforme o aluno aprova disciplinas e libera pré-requisitos. Fazer a seletividade flutuar acrescentaria um terceiro ruído sobre a mesma grandeza.
 
-A Figura \ref{fig:distribuicoes} traz as duas distribuições sorteadas que governam o desempenho acadêmico e a exclusão \textit{ex-post}. A normal da nota da primeira tentativa tem média 6,35 e desvio 2,0; truncada em décimos e presa ao intervalo $[0, 10]$, a nota sorteada tem média 6,27 e acumula 3,4\% da massa no teto. O ganho por repetição $\omega_n = 1{,}0$ desloca a média para 7,10 na segunda tentativa e 7,50 na terceira. A disponibilidade tem média de 18,5 h das 24 h institucionais e desvio de 3,0 h, com 5,0\% da massa presa ao teto por construção e 0,9\% abaixo de 12 h.
+A Figura \ref{fig:distribuicoes} traz as duas distribuições sorteadas que governam o desempenho acadêmico e a exclusão \textit{ex-post}. A normal da nota da primeira tentativa tem média 6,35 e desvio 2,0; truncada em décimos e presa ao intervalo $[0, 10]$, a nota sorteada tem média 6,2 e acumula 3,4\% da massa no teto. O ganho por repetição $\omega_n = 1$ desloca a média para 7,1 na segunda tentativa e 7,5 na terceira. A disponibilidade tem média de 18 h das 24 h institucionais e desvio de 3 h, com 5,0\% da massa presa ao teto por construção e 0,9\% abaixo de 12 h.
 
 \begin{figure}[H]
 \centering
@@ -1398,7 +1397,7 @@ Taxa de conclusão ($\kappa$) & $0{,}2892$ & $0{,}2227$ & $-0{,}0666$ & $[-0{,}0
 \end{tabular}
 \end{table}
 
-O erro padrão de Monte Carlo fica abaixo de 1\% da diferença medida em quatro das seis grandezas e em 2,0\% na taxa de conclusão, de modo que o ruído de amostragem é pequeno demais para disputar esses sinais. A exceção é o progresso, cuja diferença é a menor da tabela: ali o erro chega a 5,6\% dela, e é também a única grandeza em que uma semente discorda do sinal.
+O erro padrão de Monte Carlo fica abaixo de 1\% da diferença medida em quatro das seis grandezas e em 2,0\% na taxa de conclusão, de modo que o ruído de amostragem é pequeno demais para disputar esses sinais. A exceção é o progresso, cuja diferença é a menor da tabela: ali o erro chega a 5,6\% dela, e é também a única grandeza em que uma semente diverge quanto ao sinal.
 
 Três das quatro afirmações da hipótese se sustentam. A satisfação, a ocupação e a equidade são superiores sob o leilão, com as 50 sementes de acordo. A afirmação sobre o número de rodadas \textbf{não} se sustenta, visto que o leilão precisa de mais rodadas por período que a linha de base. As quatro subseções seguintes tratam de uma afirmação cada, na ordem em que a hipótese as enuncia. O progresso curricular e a taxa de conclusão estão na tabela por serem resultados do mesmo experimento, mas estão fora da hipótese e são portanto examinados na Seção \ref{sec:emergentes}.
 
@@ -1420,7 +1419,7 @@ Três das quatro afirmações da hipótese se sustentam. A satisfação, a ocupa
 \label{fig:satisfacao}
 \end{figure}
 
-A Figura \ref{fig:satisfacao} expõe a diferença da Tabela \ref{tab:veredito} ao longo da vida acadêmica, e isso muda a leitura do agregado. O ganho de 0,028 é o saldo de duas regiões de sinal oposto: até $g_a = 7$ o leilão fica atrás, com desvantagem máxima de 0,025 em $g_a = 4$, e de $g_a = 8$ em diante fica à frente, com vantagem máxima de 0,126 em $g_a = 15$. A média simples das quinze diferenças da figura é 0,029, próxima da diferença pareada da tabela, de modo que as idades entram no agregado com pesos próximos entre si.
+A Figura \ref{fig:satisfacao} expõe a diferença de satisfação da Tabela \ref{tab:veredito} ao longo da vida acadêmica, e isso muda a leitura do agregado. O ganho de 0,028 é o saldo de duas regiões de sinal oposto: até $g_a = 7$ o leilão fica atrás, com desvantagem máxima de 0,025 em $g_a = 4$, e de $g_a = 8$ em diante fica à frente, com vantagem máxima de 0,126 em $g_a = 15$. A média simples das quinze diferenças da figura é 0,029, próxima da diferença pareada da tabela, de modo que as idades entram no agregado com pesos próximos entre si.
 
 O trecho descendente dos primeiros períodos é comum aos dois mecanismos, o que o atribui ao cenário. As curvas partem do mesmo ponto por construção, visto que em $g_a = 1$ a matrícula é garantida. A utilidade de cada aluno soma 1 sobre as disciplinas elegíveis, e o conjunto elegível cresce enquanto os pré-requisitos vão sendo liberados, de maneira que cada vaga obtida vale menos a cada período. O mesmo denominador responde pela recuperação final das duas curvas, quando as aprovações acumuladas encolhem o conjunto elegível e concentram a utilidade no que resta cursar.
 
@@ -1438,7 +1437,7 @@ O que distingue os mecanismos é o regime a partir de $g_a = 8$. Sob a ordenaç�
 
 \vspace{0.25cm}
 \pgfplotslegendfromname{leg:orcamento}
-\caption{Orçamento de créditos no início do período sob o leilão, ao longo da idade do aluno, sobre os 3,70 milhões de observações de aluno-período do experimento. A linha tracejada é o aluno de menor orçamento da idade e a pontilhada, o de maior.}
+\caption{Orçamento de créditos no início do período sob o leilão, ao longo da idade do aluno, sobre os 3,70 milhões de observações de aluno-período do experimento. A linha tracejada é o aluno de menor orçamento da idade e a pontilhada, o de maior; a linha contínua é o orçamento médio dos alunos observados.}
 \label{fig:orcamento}
 \end{figure}
 
@@ -1479,12 +1478,12 @@ O piso é o achado: sob a ordenação, a desigualdade de satisfação cresce sem
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
 Faixa de CR & Ordenação & Leilão & Ordenação & Leilão & Ordenação & Leilão & Ordenação & Leilão \\
 \midrule
-0--5 & 5\,\allowbreak500 & 5\,\allowbreak501 & $0{,}2970$ & $0{,}2967$ & $0{,}8244$ & $0{,}8249$ & $0{,}9287$ & $0{,}9288$ \\
-5--6 & 2\,\allowbreak458 & 2\,\allowbreak507 & $0{,}4119$ & $0{,}4123$ & $0{,}8974$ & $0{,}8921$ & $0{,}9439$ & $0{,}9525$ \\
-6--6,5 & 7\,\allowbreak426 & 6\,\allowbreak265 & $0{,}2547$ & $0{,}3868$ & $0{,}9446$ & $0{,}9059$ & $0{,}6882$ & $0{,}9276$ \\
-6,5--7 & 25\,\allowbreak670 & 25\,\allowbreak882 & $0{,}3237$ & $0{,}4160$ & $0{,}9348$ & $0{,}9370$ & $0{,}7366$ & $0{,}8817$ \\
-7--7,5 & 26\,\allowbreak847 & 28\,\allowbreak050 & $0{,}4753$ & $0{,}4368$ & $0{,}8999$ & $0{,}9446$ & $0{,}8590$ & $0{,}8707$ \\
-7,5--10 & 5\,\allowbreak332 & 5\,\allowbreak830 & $0{,}4680$ & $0{,}4078$ & $0{,}8581$ & $0{,}9119$ & $0{,}9024$ & $0{,}8985$ \\
+0,0--5,0 & 5\,\allowbreak500 & 5\,\allowbreak501 & $0{,}2970$ & $0{,}2967$ & $0{,}8244$ & $0{,}8249$ & $0{,}9287$ & $0{,}9288$ \\
+5,0--6,0 & 2\,\allowbreak458 & 2\,\allowbreak507 & $0{,}4119$ & $0{,}4123$ & $0{,}8974$ & $0{,}8921$ & $0{,}9439$ & $0{,}9525$ \\
+6,0--6,5 & 7\,\allowbreak426 & 6\,\allowbreak265 & $0{,}2547$ & $0{,}3868$ & $0{,}9446$ & $0{,}9059$ & $0{,}6882$ & $0{,}9276$ \\
+6,5--7,0 & 25\,\allowbreak670 & 25\,\allowbreak882 & $0{,}3237$ & $0{,}4160$ & $0{,}9348$ & $0{,}9370$ & $0{,}7366$ & $0{,}8817$ \\
+7,0--7,5 & 26\,\allowbreak847 & 28\,\allowbreak050 & $0{,}4753$ & $0{,}4368$ & $0{,}8999$ & $0{,}9446$ & $0{,}8590$ & $0{,}8707$ \\
+7,5--10,0 & 5\,\allowbreak332 & 5\,\allowbreak830 & $0{,}4680$ & $0{,}4078$ & $0{,}8581$ & $0{,}9119$ & $0{,}9024$ & $0{,}8985$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1492,7 +1491,7 @@ Faixa de CR & Ordenação & Leilão & Ordenação & Leilão & Ordenação & Leil
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}
-  \begin{groupplot}[grafico, width=0.38\textwidth, group style={group size=2 by 1, horizontal sep=1.5cm}, xlabel={Faixa de CR}, xmin=0.4, xmax=6.6, xtick={1,2,3,4,5,6}, xticklabels={{0--5},{5--6},{6--6,5},{6,5--7},{7--7,5},{7,5--10}}, x tick label style={font=\tiny, rotate=40, anchor=east}, enlarge x limits=false]
+  \begin{groupplot}[grafico, width=0.38\textwidth, group style={group size=2 by 1, horizontal sep=1.5cm}, xlabel={Faixa de CR}, xmin=0.4, xmax=6.6, xtick={1,2,3,4,5,6}, xticklabels={{0,0--5,0},{5,0--6,0},{6,0--6,5},{6,5--7,0},{7,0--7,5},{7,5--10,0}}, x tick label style={font=\tiny, rotate=40, anchor=east}, enlarge x limits=false]
       \nextgroupplot[ylabel={Satisfação média ($\bar{\psi}$)}, ymin=0, legend to name=leg:faixas, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
       \addplot[serieBase]   coordinates {(1,0.2970) (2,0.4119) (3,0.2547) (4,0.3237) (5,0.4753) (6,0.4680)};
       \addplot[serieLeilao] coordinates {(1,0.2967) (2,0.4123) (3,0.3868) (4,0.4160) (5,0.4368) (6,0.4078)};
@@ -1510,7 +1509,7 @@ Faixa de CR & Ordenação & Leilão & Ordenação & Leilão & Ordenação & Leil
 
 O recorte por faixa de CR, na Figura \ref{fig:faixas} e na Tabela \ref{tab:faixas}, mostra de onde vem a diferença. As quatro faixas acima de 6 reúnem 89\% das observações e é entre elas que as diferenças são mais acentuadas: ao longo delas, a amplitude da satisfação média cai de 0,221 sob a ordenação para 0,050 sob o leilão, uma compressão de 4,4 vezes, e a troca é redistributiva: as duas faixas entre 6 e 7 sobem, as duas acima de 7 descem. A equidade dentro da faixa, no painel direito, acompanha nas duas que sobem, e o ganho agregado se concentra nelas.
 
-Há, entretanto, algumas ressalvas em relação à tabela. As duas faixas inferiores não medem disputa: a de 0 a 5 reúne, na prática, as observações de $g_a = 1$, quando a vaga é garantida, e a de 5 a 6 é pequena e composta sobretudo dos primeiros períodos, quando a concorrência ainda é fraca nos dois mecanismos. Além disso, dado que o CR é resultado de quantas disciplinas o aluno conseguiu cursar e aprovar, a faixa de 6 a 6,5 perde um sexto das suas observações ao se passar de um mecanismo para o outro, de maneira que a comparação dentro de uma faixa não é entre as mesmas pessoas, e o deslocamento de massa para as faixas superiores já é efeito do mecanismo.
+Há, entretanto, algumas ressalvas em relação à tabela. As duas faixas inferiores não medem disputa: a de 0,0--5,0 reúne, na prática, as observações de $g_a = 1$, quando a vaga é garantida, e a de 5,0--6,0 é pequena e composta sobretudo dos primeiros períodos, quando a concorrência ainda é fraca nos dois mecanismos. Além disso, dado que o CR é resultado de quantas disciplinas o aluno conseguiu cursar e aprovar, a faixa de 6,0--6,5 perde um sexto das suas observações ao se passar de um mecanismo para o outro, de maneira que a comparação dentro de uma faixa não é entre as mesmas pessoas, e o deslocamento de massa para as faixas superiores já é efeito do mecanismo.
 
 \begin{figure}[H]
 \centering
@@ -1529,18 +1528,18 @@ Há, entretanto, algumas ressalvas em relação à tabela. As duas faixas inferi
 
 A Figura \ref{fig:cr} mede esse deslocamento. O CR médio cresce com a idade nos dois mecanismos, parte do mesmo ponto em $g_a = 1$, quando a matrícula é garantida e as vagas são as mesmas dos dois lados, e separa por pouco: a distância máxima entre as duas curvas é de 0,061 ponto, em $g_a = 15$. O que distingue as formas é o fim da permanência, onde a curva da ordenação pelo CR estaciona e recua, de 7,038 em $g_a = 14$ para 7,032, ao passo que a do leilão segue subindo. O deslocamento de massa entre faixas, portanto, é pequeno em nível e concentrado nas idades finais.
 
-A composição também explica o recuo da satisfação média da faixa de 7,5 a 10 nos dois mecanismos. Ela reúne alunos mais novos, de idade média 7,2 contra 9,4 na faixa de 7 a 7,5, e portanto com mais disciplinas elegíveis, 20,6 contra 16,9, situadas mais abaixo na grade: quase 60\% das solicitações de obrigatória dessa faixa incidem nos três primeiros níveis contra cerca de um terço na faixa de 7 a 7,5, nos dois mecanismos, conforme a diagonal da demanda discutida na Seção \ref{sec:demanda}. A Equação \eqref{eq:utilidade} normaliza a utilidade sobre o conjunto elegível, e a herança do interesse dos pós-requisitos eleva a cota das disciplinas de nível baixo dentro do conjunto de cada aluno sem alterar o total, o que atenua a diluição que o conjunto maior impõe ao aluno mais novo sem anulá-la. Sob a ordenação pelo CR, a utilidade média da obrigatória solicitada é de 0,120 na faixa mais nova contra 0,148 na outra, e a faixa mais nova obtém mais vagas, 4,95 por período contra 4,07, de valor unitário menor.
+A composição também explica o recuo da satisfação média da faixa de 7,5--10,0 nos dois mecanismos. Ela reúne alunos mais novos, de idade média 7,2 contra 9,4 na faixa de 7,0--7,5, e portanto com mais disciplinas elegíveis, 20,6 contra 16,9, situadas mais abaixo na grade: quase 60\% das solicitações de obrigatória dessa faixa incidem nos três primeiros níveis contra cerca de um terço na faixa de 7,0--7,5, nos dois mecanismos, conforme a diagonal da demanda discutida na Seção \ref{sec:demanda}. A Equação \eqref{eq:utilidade} normaliza a utilidade sobre o conjunto elegível, e a herança do interesse dos pós-requisitos eleva a cota das disciplinas de nível baixo dentro do conjunto de cada aluno sem alterar o total, o que atenua a diluição que o conjunto maior impõe ao aluno mais novo sem anulá-la. Sob a ordenação pelo CR, a utilidade média da obrigatória solicitada é de 0,120 na faixa mais nova contra 0,148 na outra, e a faixa mais nova obtém mais vagas, 4,95 por período contra 4,07, de valor unitário menor.
 
 \subsection{Desperdício}
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}
-  \begin{groupplot}[grafico, width=0.38\textwidth, group style={group size=2 by 1, horizontal sep=1.5cm}, ylabel={Ocupação ($\bar{\theta}$)}, enlarge x limits=false]
+  \begin{groupplot}[grafico, width=0.38\textwidth, group style={group size=2 by 1, horizontal sep=1.5cm}, ylabel={Ocupação média ($\bar{\theta}$)}, enlarge x limits=false]
       \nextgroupplot[xlabel={Idade ($g_a$)}, xmin=1, xmax=15, xtick={1,3,5,7,9,11,13,15}, legend to name=leg:ocupacao, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
       \addplot[serieBase]   coordinates {(1,0.8188) (2,0.8733) (3,0.8538) (4,0.8553) (5,0.8624) (6,0.8767) (7,0.8874) (8,0.8980) (9,0.9115) (10,0.9280) (11,0.9455) (12,0.9634) (13,0.9775) (14,0.9871) (15,0.9918)};
       \addplot[serieLeilao] coordinates {(1,0.8188) (2,0.8936) (3,0.8780) (4,0.8774) (5,0.8850) (6,0.9052) (7,0.9181) (8,0.9260) (9,0.9373) (10,0.9517) (11,0.9643) (12,0.9744) (13,0.9826) (14,0.9891) (15,0.9938)};
-      \nextgroupplot[xlabel={Faixa de CR}, xmin=0.4, xmax=6.6, xtick={1,2,3,4,5,6}, xticklabels={{0--5},{5--6},{6--6,5},{6,5--7},{7--7,5},{7,5--10}}, x tick label style={font=\tiny, rotate=40, anchor=east}, ymin=0.8, ymax=1.0]
+      \nextgroupplot[xlabel={Faixa de CR}, xmin=0.4, xmax=6.6, xtick={1,2,3,4,5,6}, xticklabels={{0,0--5,0},{5,0--6,0},{6,0--6,5},{6,5--7,0},{7,0--7,5},{7,5--10,0}}, x tick label style={font=\tiny, rotate=40, anchor=east}, ymin=0.8, ymax=1.0]
       \addplot[serieBase]   coordinates {(1,0.8244) (2,0.8974) (3,0.9446) (4,0.9348) (5,0.8999) (6,0.8581)};
       \addplot[serieLeilao] coordinates {(1,0.8249) (2,0.8921) (3,0.9059) (4,0.9370) (5,0.9446) (6,0.9119)};
   \end{groupplot}
@@ -1554,9 +1553,9 @@ A composição também explica o recuo da satisfação média da faixa de 7,5 a 
 
 A ocupação é a grandeza de menor erro relativo do experimento, e mede a fração da carga horária obtida que o aluno realmente cursou. As duas curvas do painel esquerdo da Figura \ref{fig:ocupacao} têm a mesma forma, com um vale nos primeiros períodos e recuperação ao longo da permanência, e a do leilão fica acima da linha de base em todas as idades a partir de $g_a = 2$. A distância entre elas é máxima em $g_a = 7$, 0,031, e se fecha ao fim da permanência, quando as duas se aproximam do teto.
 
-O painel direito é a evidência direta da terceira afirmação da hipótese. Ao longo das faixas em que a disputa ocorre, a ocupação decresce sob a ordenação pelo CR e cresce sob o leilão até a faixa de 7 a 7,5, recuando na última. A inclinação troca de sinal: o estudante mais bem classificado da linha de base é o que mais desperdiça, e sob o leilão deixa de sê-lo. É o padrão que a Seção \ref{sec:contexto} previa ao descrever a especulação como mais poderosa para quem tem prioridade alta: sem custo de oportunidade, o desperdício cresce com a posição de quem solicita.
+O painel direito é a evidência direta da terceira afirmação da hipótese. Ao longo das faixas em que a disputa ocorre, a ocupação decresce sob a ordenação pelo CR e cresce sob o leilão até a faixa de 7,0--7,5, recuando na última. A inclinação troca de sinal: na ordenação, o estudante mais bem classificado da linha de base é o que mais desperdiça, e sob o leilão deixa de sê-lo. É o padrão que a Seção \ref{sec:contexto} previa ao descrever a especulação como mais poderosa para quem tem prioridade alta: sem custo de oportunidade, o desperdício cresce com a posição de quem solicita.
 
-O atendimento das solicitações diz o mesmo, e a Tabela \ref{tab:atendimento} o detalha. Entre as solicitações de obrigatórias dos alunos observados, a ordenação defere todas as que vêm das duas faixas acima de 7 e recusa parte das que vêm das faixas entre 6 e 7. O leilão recusa parte das solicitações nas quatro faixas, em proporção próxima entre elas, entre 57,2\% e 63,4\%.
+O deferimento das solicitações diz o mesmo, e a Tabela \ref{tab:atendimento} o detalha. Entre as solicitações de obrigatórias dos alunos observados, a ordenação defere todas as que vêm das duas faixas acima de 7 e recusa parte das que vêm das faixas entre 6 e 7. O leilão recusa parte das solicitações nas quatro faixas, em proporção próxima entre elas, entre 57,2\% e 63,4\%.
 
 \begin{table}[H]
 \centering
@@ -1571,25 +1570,25 @@ O atendimento das solicitações diz o mesmo, e a Tabela \ref{tab:atendimento} o
 Faixa de CR & Solicita & Defere & Taxa & Solicita & Defere & Taxa \\
 \midrule
 \multicolumn{7}{l}{\textit{Obrigatórias}} \\
-0--5     & 5,86 & 5,86 & 99,9\% & 6,31 & 5,85 & 92,7\% \\
-5--6     & 4,50 & 4,25 & 94,5\% & 9,12 & 4,17 & 45,7\% \\
-6--6,5   & 4,20 & 2,66 & 63,3\% & 8,45 & 3,61 & 42,8\% \\
-6,5--7   & 3,37 & 2,75 & 81,4\% & 7,07 & 2,78 & 39,3\% \\
-7--7,5   & 2,92 & 2,92 & 100,0\% & 6,95 & 2,62 & 37,7\% \\
-7,5--10  & 3,56 & 3,56 & 100,0\% & 9,01 & 3,30 & 36,6\% \\
+0,0--5,0     & 5,86 & 5,86 & 99,9\% & 6,31 & 5,85 & 92,7\% \\
+5,0--6,0     & 4,50 & 4,25 & 94,5\% & 9,12 & 4,17 & 45,7\% \\
+6,0--6,5   & 4,20 & 2,66 & 63,3\% & 8,45 & 3,61 & 42,8\% \\
+6,5--7,0   & 3,37 & 2,75 & 81,4\% & 7,07 & 2,78 & 39,3\% \\
+7,0--7,5   & 2,92 & 2,92 & 100,0\% & 6,95 & 2,62 & 37,7\% \\
+7,5--10,0  & 3,56 & 3,56 & 100,0\% & 9,01 & 3,30 & 36,6\% \\
 \midrule
 \multicolumn{7}{l}{\textit{Optativas}} \\
-0--5     & 0,18 & 0,02 & 12,0\% & 0,07 & 0,03 & 48,0\% \\
-5--6     & 2,15 & 0,30 & 14,1\% & 1,08 & 0,53 & 48,6\% \\
-6--6,5   & 2,65 & 0,37 & 14,1\% & 1,78 & 0,89 & 50,1\% \\
-6,5--7   & 2,36 & 0,74 & 31,3\% & 1,86 & 0,94 & 50,6\% \\
-7--7,5   & 1,39 & 1,15 & 82,5\% & 1,73 & 0,86 & 49,4\% \\
-7,5--10  & 1,40 & 1,40 & 100,0\% & 2,02 & 0,94 & 46,4\% \\
+0,0--5,0     & 0,18 & 0,02 & 12,0\% & 0,07 & 0,03 & 48,0\% \\
+5,0--6,0     & 2,15 & 0,30 & 14,1\% & 1,08 & 0,53 & 48,6\% \\
+6,0--6,5   & 2,65 & 0,37 & 14,1\% & 1,78 & 0,89 & 50,1\% \\
+6,5--7,0   & 2,36 & 0,74 & 31,3\% & 1,86 & 0,94 & 50,6\% \\
+7,0--7,5   & 1,39 & 1,15 & 82,5\% & 1,73 & 0,86 & 49,4\% \\
+7,5--10,0  & 1,40 & 1,40 & 100,0\% & 2,02 & 0,94 & 46,4\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-A coluna de deferimentos mostra para onde a vaga vai. Na obrigatória, a faixa de 6 a 6,5 passa de 2,66 para 3,61 deferimentos por aluno-período, e as duas faixas acima de 7 caem de 2,92 para 2,62 e de 3,56 para 3,30. Na optativa o deslocamento é maior em proporção: a faixa de 6 a 6,5 recebe 0,37 vaga por aluno-período sob a ordenação e 0,89 sob o leilão, ao passo que a de 7,5 a 10 cai de 1,40 para 0,94.
+A coluna de deferimentos mostra para onde a vaga vai. Na obrigatória, a faixa de 6,0--6,5 passa de 2,66 para 3,61 deferimentos por aluno-período, e as duas faixas acima de 7 caem de 2,92 para 2,62 e de 3,56 para 3,30. Na optativa o deslocamento é maior em proporção: a faixa de 6,0--6,5 recebe 0,37 vaga por aluno-período sob a ordenação e 0,89 sob o leilão, ao passo que a de 7,5--10,0 cai de 1,40 para 0,94.
 
 Sob a ordenação, a solicitação não tem custo e a prioridade garante o deferimento, de modo que o excedente é descartado depois. Sob o leilão o excedente consome crédito que compraria outra vaga, o que limita a eficácia da estratégia de solicitar excedente e excluí-lo depois.
 
@@ -1612,15 +1611,17 @@ Sob a ordenação, a solicitação não tem custo e a prioridade garante o defer
 
 A rodada média é o ponto em que a hipótese falha. O excesso do leilão na Figura \ref{fig:rodadas} está concentrado no início da vida acadêmica e decai monotonicamente com a idade: vale 0,672 rodada em $g_a = 2$, 0,038 em $g_a = 11$ e desaparece em $g_a = 15$, onde o leilão está marginalmente abaixo da linha de base.
 
-Dois fatores respondem pela diferença, e o primeiro é a origem da recusa, que explica a existência da segunda rodada. Na linha de base, a solicitação chega ao sistema já validada localmente, como uma mochila que cabe na carga horária restante do estudante e não possui conflito interno, de modo que a única causa de recusa é o esgotamento da turma. A turma esgotada deixa o conjunto elegível pela equação \eqref{bens-esgotados}, e o aluno recusado não tem o que pedir novamente. No leilão, as restrições de carga horária e de exclusão mútua ficam no resolvedor global, e um lance pode ser recusado com vagas ainda restantes na turma, visto que o resolvedor maximiza o conjunto dos lances deferidos: um lance alto numa turma de 6 h deixa de vencer quando o mesmo crédito compra duas turmas de 3 h na mesma solução. A turma assim recusada permanece elegível e volta a ser disputada na rodada seguinte. 2,7\% dos deferimentos da linha de base ocorrem depois da primeira rodada, contra 23,9\% no leilão, e 4,7\% das solicitações dela são feitas depois da primeira rodada, contra 22,2\%.
+Dois fatores respondem pela diferença, e o primeiro é a origem da recusa, que explica a existência da segunda rodada. Na linha de base, a solicitação chega ao sistema já validada localmente, como uma mochila que cabe na carga horária restante do estudante e não possui conflito interno, de modo que a única causa possível de recusa é o esgotamento da turma. A turma esgotada sai do conjunto elegível pela equação \eqref{bens-esgotados}, e o aluno recusado não tem o que pedir novamente. 
 
-O segundo fator é o orçamento, que explica o decaimento. O aluno recém-ingresso compromete quase todo o seu crédito na primeira rodada, e o que não vence precisa ser reparticionado na seguinte; conforme o orçamento cresce ao longo da permanência, os lances que ele pretende fazer cabem todos na primeira rodada e a segunda deixa de ser necessária. O perfil da diferença é o da Figura \ref{fig:orcamento} invertido, o que liga o excesso de rodadas à escassez de crédito em lugar do mecanismo de alocação em si.
+No leilão, as restrições de carga horária e de exclusão mútua são tratadas no resolvedor global, de forma que um lance alto pode ser recusado mesmo que as vagas da turma não se esgotem. A turma assim recusada permanece elegível e volta a ser disputada na rodada seguinte. 2,7\% dos deferimentos da linha de base ocorrem depois da primeira rodada, contra 23,9\% no leilão, e 4,7\% das solicitações dela são feitas depois da primeira rodada, contra 22,2\%.
 
-O desenho da matrícula simulada pesa na leitura. Toda a oferta entra na primeira rodada e a exclusão só ocorre depois da última, de modo que a oferta disputada se esgota de uma vez e as rodadas seguintes da ordenação distribuem o que restou. Duas práticas correntes alterariam esse quadro. A primeira é a exclusão entre rodadas, admitida na UFBA na segunda das três etapas da matrícula online e vedada na terceira \cite{ufba2026}, de maneira que a vaga devolvida retorna ao conjunto disputado dentro do mesmo período. A segunda é a liberação gradual da oferta, que a UFBA pratica ao manter as vagas de um curso restritas aos seus próprios estudantes na primeira etapa e liberar o saldo aos demais cursos a partir da segunda \cite{ufba2026}; a reserva de vagas por grupo de estudante, com liberação posterior do saldo, é corrente também fora do país \cite{vanderbilt2026}. Sob qualquer das duas, as rodadas seguintes da ordenação teriam o que redistribuir e a sua rodada média subiria, de modo que parte da distância medida aqui decorre do momento em que a oferta é liberada e a vaga é devolvida. A Seção \ref{sec:exclusao-rodadas} retoma a exclusão entre rodadas como expansão deste trabalho.
+O segundo fator é o orçamento, que explica o decaimento deste efeito conforme a idade do aluno cresce. O aluno recém-ingresso compromete quase todo o seu crédito na primeira rodada, e o que não vence precisa ser reparticionado na seguinte; conforme o orçamento cresce ao longo da permanência, os lances que ele pretende fazer cabem todos na primeira rodada e a segunda deixa de ser necessária. O perfil da diferença é o da Figura \ref{fig:orcamento} invertido, o que liga o excesso de rodadas à escassez de crédito em lugar do mecanismo de alocação em si.
+
+Ademais, o desenho da simulação de matrícula pesa na leitura: toda a oferta entra na primeira rodada e a exclusão só ocorre depois da última, de modo que a oferta disputada se esgota de uma vez e as rodadas seguintes da ordenação distribuem o que restou. Duas práticas correntes alterariam esse quadro. A primeira é a exclusão entre rodadas, admitida na UFBA na segunda das três etapas da matrícula online e vedada na terceira \cite{ufba2026}, de maneira que a vaga devolvida retorna ao conjunto disputado dentro do mesmo período. A segunda é a liberação gradual da oferta, que a UFBA pratica ao manter as vagas de um curso restritas aos seus próprios estudantes na primeira etapa e liberar o saldo aos demais cursos a partir da segunda \cite{ufba2026}; a reserva de vagas por grupo de estudante, com liberação posterior do saldo, é corrente também fora do país \cite{vanderbilt2026}. Sob qualquer das duas, as rodadas seguintes da ordenação teriam o que redistribuir e a sua rodada média subiria, de modo que parte da distância medida aqui decorre do momento em que a oferta é liberada e a vaga é devolvida. A Seção \ref{sec:exclusao-rodadas} retoma a exclusão entre rodadas como expansão deste trabalho.
 
 \section{Padrões emergentes} \label{sec:emergentes}
 
-As subseções a seguir relatam o que o experimento principal expõe e que a hipótese não previa.
+As subseções a seguir relatam o que o experimento principal expõe e aos quais a hipótese não previa algo relacionado.
 
 \subsection{Progresso e conclusão} \label{sec:progresso-conclusao}
 
@@ -1648,11 +1649,9 @@ Estes dois resultados apontam em sentidos opostos. O progresso curricular médio
 \label{fig:progresso}
 \end{figure}
 
-A Figura \ref{fig:progresso} separa as componentes do efeito. No painel esquerdo as curvas de progresso são quase indistinguíveis, com distância máxima de 0,008 a favor da linha de base, e se cruzam em $g_a = 11$. O painel do meio traz a velocidade de progressão, e é onde a troca aparece primeiro: a carga aprovada por período cai 71,5\% ao longo da permanência sob a ordenação contra 66,1\% sob o leilão, e as duas curvas se cruzam em $g_a = 7$. Os cruzamentos do capítulo se ordenam: a velocidade de progressão passa à frente em $g_a = 7$, a satisfação em $g_a = 8$ e o progresso acumulado em $g_a = 11$. A vantagem do leilão se forma tarde, e a integralização exige que o progresso alcance 1 dentro das quinze idades, de modo que restam quatro períodos para convertê-la em diploma.
+A Figura \ref{fig:progresso} separa as componentes do efeito. As curvas de progresso são quase indistinguíveis, com distância máxima de 0,008 a favor da linha de base, e se cruzam em $g_a = 11$. A carga horária aprovada por período cai 71,5\% ao longo da permanência sob a ordenação contra 66,1\% sob o leilão, e as duas curvas se cruzam em $g_a = 7$. Os cruzamentos do capítulo se ordenam: a velocidade de progressão passa à frente em $g_a = 7$, a satisfação em $g_a = 8$ e o progresso acumulado em $g_a = 11$. A vantagem do leilão se forma tarde, e a integralização exige que o progresso alcance 1 dentro das quinze idades, de modo que restam quatro períodos para convertê-la em diploma.
 
-O painel direito mostra o que acontece nesses quatro períodos. A primeira formatura da linha de base ocorre em $g_a = 9$ e a do leilão em $g_a = 10$, e as duas curvas crescem em paralelo com a do leilão atrasada em cerca de uma idade: a taxa que a ordenação alcança em $g_a = 13$, 0,104, o leilão alcança em $g_a = 14$, 0,122. O déficit final, portanto, é o de uma coorte que integraliza um período mais tarde dentro de uma janela que não acompanha.
-
-O leilão termina a permanência com mais carga aprovada que a linha de base, 142,7 h contra 137,8 h, e com menos diplomas. A Figura \ref{fig:histogramas} separa a carga aprovada nas duas partes que a integralização exige.
+O painel direito mostra o que acontece nesses quatro períodos: a primeira formatura da linha de base ocorre em $g_a = 9$ e a do leilão em $g_a = 10$, e as duas curvas crescem em paralelo com a do leilão atrasada em cerca de uma idade: a taxa que a ordenação alcança em $g_a = 13$, 0,104, o leilão alcança em $g_a = 14$, 0,122. O déficit final, portanto, é o de uma coorte que integraliza um período mais tarde dentro de uma janela que não acompanha.
 
 \begin{figure}[H]
 \centering
@@ -1675,60 +1674,19 @@ O leilão termina a permanência com mais carga aprovada que a linha de base, 14
 \label{fig:histogramas}
 \end{figure}
 
-As duas partes se comportam de modos opostos. Na optativa, o leilão cumpre a exigência para 96,0\% da coorte contra 78,5\%. Na obrigatória, ele levanta o piso, com 0,19\% dos alunos abaixo de 78 h contra 4,77\% e o décimo percentil subindo de 90 h para 102 h, e perde no limiar: 22,28\% fecham as 126 h contra 29,17\%.
+O leilão termina a permanência com mais carga aprovada que a linha de base, 142,7 h contra 137,8 h, e com menos diplomas. As duas partes se comportam de modos opostos: para as optativas, o leilão cumpre a exigência para 96,0\% da coorte contra 78,5\%; para as obrigatórias, ele levanta o piso, com 0,19\% dos alunos abaixo de 78 h contra 4,77\% e o décimo percentil subindo de 90 h para 102 h, e perde no limiar: 22,28\% fecham as 126 h contra 29,17\%.
 
-A posição do limiar explica a troca. A mediana da carga obrigatória fica abaixo das 126 h exigidas nos dois mecanismos, 119 h sob a ordenação e 117 h sob o leilão, de modo que é a dispersão que decide quantos o cruzam. O leilão reduz o desvio padrão dela de 15,1 h para 9,8 h, o que esvazia a cauda superior, e a mesma compressão que o índice de Jain registra como ganho de equidade aparece aqui como perda de diplomas.
+A posição do limiar explica a troca: a mediana da carga obrigatória fica abaixo das 126 h exigidas nos dois mecanismos, 119 h sob a ordenação e 117 h sob o leilão, de modo que é a dispersão que decide quantos o cruzam. O leilão reduz o desvio padrão dela de 15,1 h para 9,8 h, o que esvazia a cauda superior, e a mesma compressão que o índice de Jain registra como ganho de equidade aparece aqui como perda de diplomas.
 
 A diferença de formatura incide sobre as séries por idade da seção anterior. O concluinte sai da medição no período seguinte à integralização, de modo que os pontos finais da Figura \ref{fig:satisfacao} descrevem quem ainda não integralizou, e a linha de base perde para a formatura uma parcela maior da coorte. Os dois conjuntos medidos em $g_a = 15$ diferem em no máximo 6,6 pontos percentuais dela, e a parcela que falta do lado da ordenação pelo CR é a dos alunos mais bem servidos, o que amplia parte da distância final entre as curvas.
 
-O déficit de conclusão não decorre do corte imposto pelo tempo máximo de permanência. Em regime estacionário o número de matriculados é o produto do tamanho da coorte pela permanência média, de modo que a oferta de vagas por estudante e por período é o quociente entre as vagas ofertadas e esse produto, e a permanência se cancela ao acumular a oferta ao longo da vida acadêmica: a oferta vitalícia por estudante é a razão entre as vagas ofertadas por período e o tamanho da coorte, qualquer que seja $j$. Um horizonte mais longo aumenta na mesma proporção os períodos disponíveis e a população que disputa cada turma, e não cria vaga alguma.
+A aritmética da integralização situa esse limiar na oferta do cenário. As 330 turmas de 50 vagas somam 16\,\allowbreak500 vagas por período para uma coorte de 250 estudantes, isto é, 66 vagas por estudante ao longo do curso. A integralização exige 150 h, que a 3,56 h por turma, 75\% de aprovação e 86\% de retenção da carga obtida correspondem a cerca de 65 vagas obtidas, e o aluno observado obtém 58,2 sob a ordenação e 58,1 sob o leilão.
 
-A aritmética dessa oferta vitalícia é apertada. As 330 turmas de 50 vagas somam 16\,\allowbreak500 vagas por período, isto é, 66 vagas por estudante ao longo da vida acadêmica para uma coorte de 250. A integralização exige 150 h, que a 3,56 h por turma, 75\% de aprovação e 86\% de retenção da carga obtida correspondem a cerca de 65 vagas obtidas. O aluno observado obtém 58,2 vagas sob a ordenação e 58,1 sob o leilão, de maneira que a restrição que decide a conclusão é o tamanho da oferta, e não o número de períodos em que ela é consumida.
-
-A Seção \ref{sec:permanencia} mede o parâmetro. Cortar a permanência de 15 para 10 períodos reduz a população em regime de 3\,\allowbreak750 para 2\,\allowbreak500 e eleva a aquisição por período de 3,97 para 5,21 vagas, conforme o argumento prevê, porém a compensação é incompleta: a oferta vitalícia capturada cai 10\%, de 58,2 para 52,1 vagas, porque a disponibilidade do próprio aluno limita o quanto ele absorve por período. A integralização, que começa a ocorrer em $g_a = 9$, desaparece quase inteiramente nesse cenário. Estendê-la a vinte períodos acrescenta 1,2 vaga à captura, de 58,2 para 59,4, e ainda assim dobra a taxa de conclusão, porque o limiar da integralização fica dentro do corpo da distribuição da carga obrigatória aprovada.
-
-A restrição ativa é a oferta por nível. O nível 6 oferta 1\,\allowbreak500 vagas por período e cada estudante precisa de oito delas para ser aprovado nas suas seis disciplinas, de maneira que a oferta do último nível comporta 187 estudantes por coorte, isto é, 75\% dos 250 que ingressam; o nível 5 oferta 1\,\allowbreak800 e comporta 225, ou 90\%. Os níveis finais do funil admitem uma fração da coorte, e é essa calibragem que determina quantos integralizam. A Seção \ref{sec:sensibilidade} mede o efeito dela variando o tamanho da coorte.
-
-\subsection{Economia de créditos} \label{sec:economia}
-
-A evolução do orçamento dos alunos é apresentada na Figura \ref{fig:orcamento}, e os três preços que o movem estão na Figura \ref{fig:creditos}.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}
-  \begin{groupplot}[grafico, width=0.23\textwidth, group style={group size=3 by 1, horizontal sep=1.3cm}, enlarge x limits=false]
-      \nextgroupplot[xlabel={Idade ($g_a$)}, ylabel={Lance (créditos)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, ymode=log, ymin=0.9, ymax=26, ytick={1,2,5,10,20}, yticklabels={1,2,5,10,20}, log ticks with fixed point, legend to name=leg:creditos, legend columns=3, legend entries={Médio, Máximo do aluno, Máximo geral}]
-      \addplot[serieLeilao] coordinates {(1,1.000) (2,1.021) (3,1.031) (4,1.047) (5,1.063) (6,1.083) (7,1.105) (8,1.127) (9,1.147) (10,1.164) (11,1.183) (12,1.200) (13,1.211) (14,1.210) (15,1.200)};
-      \addplot[color=black!65, line width=0.9pt, dashed, mark=square*, mark size=1.1pt, mark options={solid}] coordinates {(1,1.000) (2,1.172) (3,1.268) (4,1.388) (5,1.509) (6,1.648) (7,1.780) (8,1.882) (9,1.922) (10,1.900) (11,1.852) (12,1.776) (13,1.679) (14,1.553) (15,1.432)};
-      \addplot[color=black!65, line width=0.9pt, densely dotted, mark=triangle*, mark size=1.4pt, mark options={solid}] coordinates {(1,1) (2,7) (3,8) (4,9) (5,12) (6,16) (7,15) (8,15) (9,16) (10,16) (11,22) (12,17) (13,16) (14,16) (15,22)};
-      \nextgroupplot[xlabel={Idade ($g_a$)}, ylabel={Retorno (créditos)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, ymode=log, ymin=0.9, ymax=11, ytick={1,2,5,10}, yticklabels={1,2,5,10}, log ticks with fixed point]
-      \addplot[serieLeilao] coordinates {(1,1.075) (2,1.175) (3,1.152) (4,1.149) (5,1.157) (6,1.177) (7,1.188) (8,1.195) (9,1.204) (10,1.216) (11,1.230) (12,1.246) (13,1.262) (14,1.279) (15,1.291)};
-      \addplot[color=black!65, line width=0.9pt, dashed, mark=square*, mark size=1.1pt, mark options={solid}] coordinates {(1,1.815) (2,1.822) (3,1.815) (4,1.814) (5,1.811) (6,1.806) (7,1.794) (8,1.767) (9,1.729) (10,1.682) (11,1.639) (12,1.598) (13,1.552) (14,1.509) (15,1.465)};
-      \addplot[color=black!65, line width=0.9pt, densely dotted, mark=triangle*, mark size=1.4pt, mark options={solid}] coordinates {(1,2) (2,6) (3,5) (4,6) (5,8) (6,7) (7,8) (8,8) (9,9) (10,7) (11,6) (12,6) (13,6) (14,5) (15,4)};
-      \nextgroupplot[xlabel={Idade ($g_a$)}, ylabel={Preço (créditos)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, ymode=log, ymin=0.9, ymax=7, ytick={1,2,5}, yticklabels={1,2,5}, log ticks with fixed point]
-      \addplot[serieLeilao] coordinates {(1,1.0000) (2,1.0002) (3,1.0003) (4,1.0003) (5,1.0008) (6,1.0020) (7,1.0027) (8,1.0025) (9,1.0016) (10,1.0010) (11,1.0004) (12,1.0002) (13,1.0001) (14,1.0001) (15,1.0000)};
-      \addplot[color=black!65, line width=0.9pt, dashed, mark=square*, mark size=1.1pt, mark options={solid}] coordinates {(1,1.0000) (2,1.0010) (3,1.0013) (4,1.0017) (5,1.0042) (6,1.0095) (7,1.0126) (8,1.0108) (9,1.0063) (10,1.0033) (11,1.0013) (12,1.0006) (13,1.0002) (14,1.0001) (15,1.0000)};
-      \addplot[color=black!65, line width=0.9pt, densely dotted, mark=triangle*, mark size=1.4pt, mark options={solid}] coordinates {(1,1) (2,4) (3,3) (4,4) (5,4) (6,5) (7,6) (8,5) (9,5) (10,5) (11,4) (12,4) (13,3) (14,3) (15,2)};
-  \end{groupplot}
-\end{tikzpicture}
-
-\vspace{0.25cm}
-\pgfplotslegendfromname{leg:creditos}
-\caption{Os três preços de uma vaga sob o leilão, ao longo da idade do aluno. À esquerda, o lance de uma solicitação, sobre os 33,2 milhões de lances investidos; no meio, o retorno de uma vaga cursada; à direita, o preço pago por uma vaga vencida, os dois últimos sobre os 14,5 milhões de vagas que os alunos observados venceram. Os três eixos verticais são logarítmicos. A média é por observação e o máximo geral é a observação extrema, os dois sobre as 50 sementes reunidas; o máximo do aluno é a média, entre os alunos da idade, do maior valor que cada um deles registrou no período. Na idade de ingresso o lance e o preço ficam em um crédito pela matrícula garantida.}
-\label{fig:creditos}
-\end{figure}
-
-Do lado do orçamento, a economia é expansionista. Cada vaga devolve 1,18 crédito em média contra 1,0009 pago por ela, e o orçamento cresce pelo acúmulo dessa diferença sobre as vagas obtidas. O retorno supera o gasto nos 15 períodos da permanência, por uma margem entre 0,45 e 0,86 crédito por período, e o orçamento médio no início do período sobe de 6,00 créditos na primeira idade a 15,98 na última, 2,7 vezes a dotação de ingresso. O teto $C_{\max} = 30$ é alcançado em 428 dos 3,70 milhões de observações de aluno-período, isto é, em 0,01\% delas.
-
-Do lado do preço, a economia é estável. Dos 13,0 milhões de vagas que os alunos observados venceram da idade 2 em diante, 99,91\% custaram o piso de um crédito, e é por isso que a média e o máximo do aluno ficam os dois sobre o piso no painel direito. O preço médio pago é de 1,0010 crédito, e o perfil dele ao longo da permanência não acompanha o crescimento do orçamento, subindo de 1,0002 na idade 2 a 1,0027 na idade 7 e retornando a 1,0000 na idade 15. O maior preço que um aluno paga num período é de 1,0126 crédito no pico da idade 7, de modo que a disputa efetiva alcança poucos alunos. O preço mais alto observado é de 6 créditos, numa turma de obrigatória do quinto nível que recebeu 220 solicitações para 50 vagas. A optativa custa mais que a obrigatória, 1,0013 crédito contra 1,0009, com 0,119\% das suas vagas acima do piso contra 0,087\%. A disputa se concentra no quarto nível da grade, com 0,396\% das vagas acima do piso contra 0,025\% do quinto e menos de 0,006\% em cada um dos demais.
-
-A moeda se acumula sem que os bens encareçam porque o aluno reparte o orçamento entre todas as turmas que lhe interessam. O lance médio sobe apenas de 1,00 para 1,21 crédito enquanto o orçamento médio quase triplica. O maior lance que o aluno posta num período sobe com o orçamento até a idade 9, de 1,17 a 1,92 crédito, e recua a 1,43 na idade 15 com o orçamento ainda crescendo, de modo que a concentração segue a disputa por vagas, que afrouxa no fim do curso. O lance máximo de uma idade chega a 22 créditos, de modo que a concentração de créditos em lances existe, mas é raríssima. O crédito acumulado funciona como capacidade de solicitar, e o veterano capitalizado disputa mais turmas ao mesmo tempo sem pagar mais caro por cada uma.
-
-A regra de segundo preço é mensurável nessa economia. O lance médio das vagas vencidas é de 1,156 crédito e o consumo médio é de 1,001, de modo que o vencedor retém 13,4\% do que comprometeu. Em 88,5\% das vagas vencidas o lance é de exatamente 1 crédito e o consumo o iguala, de maneira que o desconto se concentra na minoria de disputas efetivas.
+A Seção \ref{sec:permanencia} mede com maior detalhamento a influência da janela de permanência nos resultados da simulação e a Seção \ref{sec:congestao}, a do tamanho da coorte.
 
 \subsection{Demanda por nível da grade} \label{sec:demanda}
 
-As subseções anteriores medem o aluno. Esta mede onde a demanda dele incide na grade, ao longo da permanência.
+A equalização medida na seção anterior aparece também do lado da solicitação. A Figura \ref{fig:demanda} distribui as solicitações de cada idade pelos níveis da grade.
 
 \begin{figure}[H]
 \centering
@@ -1769,19 +1727,81 @@ As subseções anteriores medem o aluno. Esta mede onde a demanda dele incide na
 \label{fig:demanda}
 \end{figure}
 
-A demanda da Figura \ref{fig:demanda} segue a diagonal nos dois mecanismos e com a mesma inclinação, 0,336 nível por período sob a ordenação e 0,338 sob o leilão, e a semestralização tampouco os distingue, com 1,49 níveis distintos por período contra 1,45. O que difere é o volume: entre a segunda e a oitava idade o aluno do leilão pede de 1,74 a 1,90 vez o número de turmas que o da linha de base pede, porque solicitar na ordenação é montar uma grade viável e no leilão é repartir o orçamento entre tudo que interessa.
+Na UFBA, é \textit{semestralizado} o estudante cujo semestre de avaliação, definido como o primeiro da matriz curricular do qual ele ainda não cumpriu mais da metade dos componentes, alcança o semestre cronológico contado desde o ingresso, e \textit{não semestralizado} aquele que ficou atrás dele \cite{ufba2017}. A condição equivale a percorrer o caminho descrito na Seção \ref{sec:horarios}, cursar em cada período as disciplinas de um mesmo nível com o nível acompanhando a idade, e dela vem o termo \textbf{semestralização}, empregado neste texto para referir-se ao quanto o aluno se aproxima desse caminho.
+
+A demanda segue a diagonal com a mesma inclinação em ambos os mecanismos, 0,336 nível por período sob a ordenação e 0,338 sob o leilão, e o aluno mistura praticamente o mesmo número de níveis dentro de um período, 1,49 contra 1,45. O que os distingue é a largura da coorte em torno da diagonal, na Figura \ref{fig:nivel}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \begin{groupplot}[grafico, width=0.33\textwidth, height=4.4cm, group style={group size=2 by 1, horizontal sep=1.5cm}, xlabel={Idade ($g_a$)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, enlarge x limits=false]
+      \nextgroupplot[ylabel={Nível médio solicitado}, ymin=0.6, ymax=6.4, ytick={1,2,3,4,5,6}, legend to name=leg:nivel, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+      \addplot[serieBase]   coordinates {(1,1.000) (2,1.500) (3,2.003) (4,2.520) (5,2.996) (6,3.467) (7,3.894) (8,4.273) (9,4.610) (10,4.896) (11,5.133) (12,5.317) (13,5.443) (14,5.513) (15,5.545)};
+      \addplot[serieLeilao] coordinates {(1,1.000) (2,1.475) (3,1.959) (4,2.445) (5,2.909) (6,3.361) (7,3.778) (8,4.160) (9,4.512) (10,4.810) (11,5.048) (12,5.252) (13,5.430) (14,5.580) (15,5.696)};
+      \nextgroupplot[ylabel={Desvio padrão do nível}, ymin=0, ymax=0.68, ytick={0,0.2,0.4,0.6}, scaled y ticks=false, y tick label style={/pgf/number format/fixed, /pgf/number format/precision=1}]
+      \addplot[serieBase]   coordinates {(1,0.000) (2,0.268) (3,0.275) (4,0.353) (5,0.382) (6,0.429) (7,0.440) (8,0.466) (9,0.498) (10,0.532) (11,0.566) (12,0.584) (13,0.591) (14,0.594) (15,0.600)};
+      \addplot[serieLeilao] coordinates {(1,0.000) (2,0.282) (3,0.285) (4,0.368) (5,0.402) (6,0.444) (7,0.451) (8,0.471) (9,0.476) (10,0.444) (11,0.424) (12,0.440) (13,0.454) (14,0.453) (15,0.428)};
+  \end{groupplot}
+\end{tikzpicture}
+
+\vspace{0.25cm}
+\pgfplotslegendfromname{leg:nivel}
+\caption{Nível da grade das disciplinas obrigatórias solicitadas, ao longo da idade do aluno. Cada aluno entra com o nível médio das obrigatórias que solicitou no período, e a média, à esquerda, e o desvio padrão, à direita, correm sobre os alunos da idade. Cada ponto é a mediana entre as 50 sementes.}
+\label{fig:nivel}
+\end{figure}
+
+Sob a ordenação a coorte se abre sem interrupção ao longo da permanência; sob o leilão ela para de abrir na nona idade e volta a se fechar, de modo que o leilão semestraliza mais. A separação começa em $g_a = 9$, idade em que 0,02\% da coorte da linha de base se formou e nenhum aluno do leilão, e portanto antecede a saída dos concluintes. O nível médio acompanha com atraso: o aluno do leilão fica marginalmente atrás na grade até $g_a = 13$ e passa à frente em $g_a = 14$.
+
+A semestralização do leilão é o resultado da Seção \ref{sec:progresso-conclusao} medido na solicitação: ele levanta o piso e esvazia a cauda superior. A cauda que a ordenação conserva está na Figura \ref{fig:demanda}: na décima quinta idade o aluno dela ainda pede 0,20 turma de quarto nível e 0,57 de quinto, contra 0,01 e 0,78 sob o leilão, cuja demanda se concentra no sexto nível, 1,98 turma contra 0,82.
+
+Entre a segunda e a oitava idade, o aluno do leilão solicita de 1,74 a 1,90 vez o número de turmas que o da linha de base solicita, porque solicitar na ordenação é montar uma grade viável e no leilão é repartir o orçamento entre tudo que interessa.
 
 O alcance ao fim da permanência favorece o leilão, com 90,8\% dos alunos observados aprovando alguma disciplina do sexto nível contra 84,5\%. A faixa das optativas é a que mais difere: sob o leilão a demanda por optativa cresce até 3,13 turmas por período na oitava idade e cai a 0,18 na décima quinta, porque a optativa sai do conjunto elegível quando a exigência de 24 h é cumprida; sob a ordenação ela fica entre uma e 2,4 turmas até o fim da permanência.
 
 As optativas são o bem mais escasso do cenário, com 60 turmas contra 270 de obrigatórias, e o único grupo que preenche toda a oferta nos dois mecanismos. Sob a ordenação, 63,0\% das vagas optativas deferidas vão para as duas faixas de CR acima de 7, que descartam 24,1\% do que recebem; sob o leilão essas faixas ficam com 48,4\% das vagas e descartam 13,6\%. No nível da turma, 21,6\% das vagas optativas preenchidas sob a ordenação acabam excluídas contra 13,8\% sob o leilão, e entre as obrigatórias, 9,0\% e 7,5\%. O desperdício da linha de base se concentra no bem que o funil da oferta torna mais raro.
 
+\subsection{Economia de créditos} \label{sec:economia}
+
+A evolução do orçamento dos alunos é apresentada na Figura \ref{fig:orcamento}, e as três grandezas de crédito que o movem estão na Figura \ref{fig:creditos}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \begin{groupplot}[grafico, width=0.23\textwidth, group style={group size=3 by 1, horizontal sep=1.3cm}, enlarge x limits=false]
+      \nextgroupplot[xlabel={Idade ($g_a$)}, ylabel={Lance ($c_{a, x}$)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, ymode=log, ymin=0.9, ymax=26, ytick={1,2,5,10,20}, yticklabels={1,2,5,10,20}, log ticks with fixed point, legend to name=leg:creditos, legend columns=3, legend entries={Médio, Máximo do aluno, Máximo geral}]
+      \addplot[serieLeilao] coordinates {(1,1.000) (2,1.021) (3,1.031) (4,1.047) (5,1.063) (6,1.083) (7,1.105) (8,1.127) (9,1.147) (10,1.164) (11,1.183) (12,1.200) (13,1.211) (14,1.210) (15,1.200)};
+      \addplot[color=black!65, line width=0.9pt, dashed, mark=square*, mark size=1.1pt, mark options={solid}] coordinates {(1,1.000) (2,1.172) (3,1.268) (4,1.388) (5,1.509) (6,1.648) (7,1.780) (8,1.882) (9,1.922) (10,1.900) (11,1.852) (12,1.776) (13,1.679) (14,1.553) (15,1.432)};
+      \addplot[color=black!65, line width=0.9pt, densely dotted, mark=triangle*, mark size=1.4pt, mark options={solid}] coordinates {(1,1) (2,7) (3,8) (4,9) (5,12) (6,16) (7,15) (8,15) (9,16) (10,16) (11,22) (12,17) (13,16) (14,16) (15,22)};
+      \nextgroupplot[xlabel={Idade ($g_a$)}, ylabel={Consumo ($\delta_{a, x}$)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, ymode=log, ymin=0.9, ymax=7, ytick={1,2,5}, yticklabels={1,2,5}, log ticks with fixed point]
+      \addplot[serieLeilao] coordinates {(1,1.0000) (2,1.0002) (3,1.0003) (4,1.0003) (5,1.0008) (6,1.0020) (7,1.0027) (8,1.0025) (9,1.0016) (10,1.0010) (11,1.0004) (12,1.0002) (13,1.0001) (14,1.0001) (15,1.0000)};
+      \addplot[color=black!65, line width=0.9pt, dashed, mark=square*, mark size=1.1pt, mark options={solid}] coordinates {(1,1.0000) (2,1.0010) (3,1.0013) (4,1.0017) (5,1.0042) (6,1.0095) (7,1.0126) (8,1.0108) (9,1.0063) (10,1.0033) (11,1.0013) (12,1.0006) (13,1.0002) (14,1.0001) (15,1.0000)};
+      \addplot[color=black!65, line width=0.9pt, densely dotted, mark=triangle*, mark size=1.4pt, mark options={solid}] coordinates {(1,1) (2,4) (3,3) (4,4) (5,4) (6,5) (7,6) (8,5) (9,5) (10,5) (11,4) (12,4) (13,3) (14,3) (15,2)};
+      \nextgroupplot[xlabel={Idade ($g_a$)}, ylabel={Retorno ($\gamma_{a, x}$)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, ymode=log, ymin=0.9, ymax=11, ytick={1,2,5,10}, yticklabels={1,2,5,10}, log ticks with fixed point]
+      \addplot[serieLeilao] coordinates {(1,1.075) (2,1.175) (3,1.152) (4,1.149) (5,1.157) (6,1.177) (7,1.188) (8,1.195) (9,1.204) (10,1.216) (11,1.230) (12,1.246) (13,1.262) (14,1.279) (15,1.291)};
+      \addplot[color=black!65, line width=0.9pt, dashed, mark=square*, mark size=1.1pt, mark options={solid}] coordinates {(1,1.815) (2,1.822) (3,1.815) (4,1.814) (5,1.811) (6,1.806) (7,1.794) (8,1.767) (9,1.729) (10,1.682) (11,1.639) (12,1.598) (13,1.552) (14,1.509) (15,1.465)};
+      \addplot[color=black!65, line width=0.9pt, densely dotted, mark=triangle*, mark size=1.4pt, mark options={solid}] coordinates {(1,2) (2,6) (3,5) (4,6) (5,8) (6,7) (7,8) (8,8) (9,9) (10,7) (11,6) (12,6) (13,6) (14,5) (15,4)};
+  \end{groupplot}
+\end{tikzpicture}
+
+\vspace{0.25cm}
+\pgfplotslegendfromname{leg:creditos}
+\caption{As três grandezas de crédito de uma vaga sob o leilão, ao longo da idade do aluno. À esquerda, o lance de uma solicitação, sobre os 33,2 milhões de lances investidos; no meio, o consumo de uma vaga vencida; à direita, o retorno de uma vaga cursada, os dois últimos sobre os 14,5 milhões de vagas que os alunos observados venceram. Os três eixos verticais são logarítmicos. A média é por observação e o máximo geral é a observação extrema, os dois sobre as 50 sementes reunidas; o máximo do aluno é a média, entre os alunos da idade, do maior valor que cada um deles registrou no período. Na idade de ingresso o lance e o consumo ficam em um crédito pela matrícula garantida.}
+\label{fig:creditos}
+\end{figure}
+
+Referente aos orçamentos de créditos, a economia é expansionista: cada vaga devolve 1,18 crédito em média contra 1,0009 consumido por ela, e o orçamento cresce pelo acúmulo dessa diferença sobre as vagas obtidas. O retorno supera o gasto nos 15 períodos da permanência, por uma margem entre 0,45 e 0,86 crédito por período, e o orçamento médio no início do período sobe de 6,00 créditos na primeira idade a 15,98 na última, 2,7 vezes a dotação de ingresso. O teto $C_{\max} = 30$ é alcançado em 428 dos 3,70 milhões de observações de aluno-período, isto é, em 0,01\% delas.
+
+Referente aos preços das vagas, a economia é estável: dos 13,0 milhões de vagas que os alunos observados venceram da idade 2 em diante, 99,91\% custaram o piso de um crédito, e é por isso que a média e o máximo do aluno ficam os dois sobre o piso no painel do meio. O consumo médio é de 1,0010 crédito, e o perfil dele ao longo da permanência não acompanha o crescimento do orçamento, subindo de 1,0002 na idade 2 a 1,0027 na idade 7 e retornando a 1,0000 na idade 15. O maior consumo que um aluno registra num período é de 1,0126 crédito no pico da idade 7, de modo que a disputa efetiva alcança poucos alunos. O consumo mais alto observado é de 6 créditos, numa turma de obrigatória do quinto nível que recebeu 220 solicitações para 50 vagas. A optativa custa mais que a obrigatória, 1,0013 crédito contra 1,0009, com 0,119\% das suas vagas acima do piso contra 0,087\%. A disputa se concentra no quarto nível da grade, com 0,396\% das vagas acima do piso contra 0,025\% do quinto e menos de 0,006\% em cada um dos demais.
+
+A moeda se acumula sem que os bens encareçam porque o aluno reparte o orçamento entre todas as turmas que lhe interessam. O lance médio sobe apenas de 1,00 para 1,21 crédito enquanto o orçamento médio quase triplica. O maior lance que o aluno posta num período sobe com o orçamento até a idade 9, de 1,17 a 1,92 crédito, e recua a 1,43 na idade 15 com o orçamento ainda crescendo, de modo que a concentração segue a disputa por vagas, que afrouxa no fim do curso. O lance máximo de uma idade chega a 22 créditos, de modo que a concentração de créditos em lances existe, mas é raríssima. O crédito acumulado funciona como capacidade de solicitar, e o veterano capitalizado disputa mais turmas ao mesmo tempo sem pagar mais caro por cada uma.
+
+A regra de segundo preço é mensurável nessa economia. O lance médio das vagas vencidas é de 1,156 crédito e o consumo médio é de 1,001, de modo que o vencedor retém 13,4\% do que comprometeu. Em 88,5\% das vagas vencidas o lance é de exatamente 1 crédito e o consumo o iguala, de maneira que o desconto se concentra na minoria de disputas efetivas. 
+
+A Seção \ref{sec:orcamento} mede quanto o piso e o teto do orçamento deslocam essa economia.
+
 \section{Análise de sensibilidade} \label{sec:sensibilidade}
 
-Os resultados das duas seções anteriores saem de uma calibragem. Esta seção mede o quanto eles dependem dela, variando seis parâmetros do cenário.
-
-\subsection{Desenho dos experimentos}
-
-Treze experimentos adicionais rodaram 20 sementes por mecanismo cada um. O primeiro é o \textbf{cenário de referência}, que repete o experimento principal com 20 sementes em lugar de 50 para ficar comparável aos demais; os outros doze alteram um único fator dele, conforme a Tabela \ref{tab:sensibilidade-desenho}. Os seis fatores escolhidos governam, respectivamente, a escassez de vagas, a velocidade de progressão, a concentração da preferência do estudante, a liquidez da economia de créditos, o excedente que ele tem a descartar e o tamanho da janela em que pode integralizar.
+Treze experimentos adicionais executaram 20 sementes por mecanismo cada um. O primeiro é o \textbf{cenário de referência}, que repete o experimento principal com 20 sementes em lugar de 50 para ficar comparável aos demais; os outros doze alteram um único parâmetro dele, para mais e para menos, conforme a Tabela \ref{tab:sensibilidade-desenho}.
 
 \begin{table}[H]
 \centering
@@ -1812,8 +1832,6 @@ Permanência longa & Tempo máximo de permanência ($j$) & 15 & 20 & $+5$ \\
 \end{tabular}
 \end{table}
 
-A Tabela \ref{tab:sensibilidade} traz as diferenças pareadas. Os valores da ordenação pelo CR nos cenários de orçamento restrito, referência e orçamento ampliado são idênticos até a quarta casa decimal, o que verifica que os parâmetros de crédito não alcançam a linha de base, conforme a terceira invariante da Seção \ref{sec:verificacao}.
-
 \begin{table}[H]
 \centering
 \caption{Diferença pareada $\bar{d}$ entre o leilão e a ordenação pelo CR em cada cenário de sensibilidade, com 20 sementes por mecanismo. Entre parênteses, o número de sementes em que o leilão superou a linha de base.}
@@ -1841,11 +1859,9 @@ Permanência longa     & $0{,}0407$ (20) & $0{,}0234$ (20) & $0{,}1208$ (20) & $
 \end{tabular}
 \end{table}
 
-A ocupação é superior sob o leilão nos treze cenários, com todas as sementes de acordo, e é o único resultado da hipótese que nenhuma variação de parâmetro ameaça. A equidade também é superior nos treze, com magnitude que varia por um fator de 60 entre as pontas. A taxa de conclusão é inferior em doze deles e troca de sinal sob aprovação alta. A satisfação inverte de sinal em dois, a congestão baixa e a permanência curta.
+A ocupação é superior sob o leilão nos treze cenários, com todas as sementes de acordo, e é o único resultado da hipótese que nenhuma variação de parâmetro ameaça. A equidade também é superior nos treze, com magnitude que varia por um fator de 60 entre as pontas. A taxa de conclusão é inferior em doze deles, e a diferença troca de sinal sob aprovação alta. A diferença em satisfação troca de sinal em dois cenários, a congestão baixa e a permanência curta.
 
 \subsection{Congestão} \label{sec:congestao}
-
-A congestão é o fator dominante do desenho. A Figura \ref{fig:sensibilidade} dispõe os três pontos do eixo, que são coortes de 150, 250 e 350 calouros por período.
 
 \begin{figure}[H]
 \centering
@@ -1868,14 +1884,14 @@ A congestão é o fator dominante do desenho. A Figura \ref{fig:sensibilidade} d
 
 A equidade cresce monotonicamente com a congestão e o excesso de rodada média decresce, de modo que os dois efeitos caminham juntos: quanto mais disputada a oferta, maior o ganho do leilão e menor o seu custo. Com 150 calouros por período, a linha de base defere 95,4\% das solicitações que recebe, contra 74,7\% no cenário de referência, e sobra pouco a racionar.
 
-A satisfação inverte de sinal nessa ponta, com as 20 sementes de acordo em desfavor do leilão. A causa está na troca de restrição ativa, e vale observar que os dois mecanismos limitam a solicitação \textit{ex-ante}, com limites de naturezas distintas. Na linha de base o limite é a mochila local do aluno, que acopla a carga horária máxima ao grafo de conflito entre turmas, de modo que ele declara exatamente uma grade viável e não mais que isso. No leilão o limite é o orçamento, que permite declarar turmas em conflito e turmas além da carga que cabe, porém limita o número de solicitações a um lance por turma.
+A diferença em satisfação troca de sinal nessa ponta, com as 20 sementes de acordo em desfavor do leilão. A causa está na troca de restrição ativa. Os dois mecanismos limitam a solicitação \textit{ex-ante}, com limites de naturezas distintas. Na linha de base o limite é a mochila local do aluno, que exige que as solicitações formem uma grade inteiramente viável. No leilão o limite é o orçamento, $C_a^{(t, r)}$, que permite declarar turmas em conflito e carga acima da que cabe no período, porém ainda limita a quantidade de turmas pedidas, visto que cada uma custa ao menos um crédito. O limite da linha de base é o mais restritivo dos dois, e é justamente por isso que ele rende mais quando há pouca escassez de vagas: declarar a grade viável ótima e recebê-la inteira é o melhor resultado possível, e a folga de oferta entrega isso.
 
-O limite da linha de base é o mais restritivo dos dois, e é justamente por isso que ele rende mais quando há pouca escassez de vagas: declarar a grade viável ótima e recebê-la inteira é o melhor resultado possível, e a folga de oferta entrega isso. A Tabela \ref{tab:ex-ante} mede as duas restrições nos dois cenários. Com 150 calouros por período, a linha de base preenche a disponibilidade do aluno em 49,5\% das observações de aluno-período contra 44,9\% do leilão, e obtém 15,76 h por período contra 15,17 h. Do lado do leilão, o orçamento se esgota em 20,1\% das observações, quase o dobro dos 11,4\% do cenário de referência: com a oferta folgada, o aluno conseguiria mais turmas do que o orçamento lhe permite pedir, e a vaga que ele deixa de pedir fica vazia.
+A Tabela \ref{tab:limites} traz o efeito dos dois limites, que se manifesta de formas distintas: o da linha de base aparece no quanto o aluno chega a obter, e o do leilão aparece na frequência com que o orçamento acaba. Com 150 calouros por período, a linha de base preenche a disponibilidade do aluno em 49,5\% das observações de aluno-período contra 44,9\% do leilão, e obtém 15,76 h por período contra 15,17 h. O orçamento se esgota em 20,1\% das observações do leilão, quase o dobro dos 11,4\% do cenário de referência: com a oferta folgada, o aluno conseguiria mais turmas do que o orçamento lhe permite pedir, e a vaga que ele deixa de pedir fica vazia.
 
 \begin{table}[H]
 \centering
-\caption{As duas restrições \textit{ex-ante} em média por observação de aluno-período, nos cenários de congestão baixa e de referência. A disponibilidade esgotada é a fração das observações em que a carga obtida alcança a disponibilidade do período, e o orçamento esgotado, a fração em que o gasto alcança o orçamento inicial.}
-\label{tab:ex-ante}
+\caption{Quanto cada mecanismo entrega da disponibilidade do aluno e com que frequência o orçamento acaba, nos cenários de congestão baixa e de referência. A disponibilidade é o limite \textit{ex-post} da Seção \ref{sec:exclusao}, e tem-na por esgotada a observação em que a carga obtida a alcança; o orçamento está esgotado quando o gasto alcança o orçamento inicial.}
+\label{tab:limites}
 \small
 \begin{tabular}{lcccc}
 \toprule
@@ -1883,16 +1899,19 @@ O limite da linha de base é o mais restritivo dos dois, e é justamente por iss
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 Grandeza & Ordenação & Leilão & Ordenação & Leilão \\
 \midrule
+\multicolumn{5}{l}{\textit{Média por observação de aluno-período}} \\
 Vagas obtidas            & 4,43 & 4,24 & 3,97 & 3,93 \\
-Carga horária obtida         & 15,76 & 15,17 & 14,13 & 13,98 \\
-Disponibilidade      & 18,47 & 18,48 & 18,50 & 18,50 \\
+Carga horária obtida     & 15,76 & 15,17 & 14,13 & 13,98 \\
+Disponibilidade          & 18,47 & 18,48 & 18,50 & 18,50 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Fração das observações de aluno-período}} \\
 Disponibilidade esgotada & 49,5\% & 44,9\% & 39,4\% & 33,6\% \\
 Orçamento esgotado       & --- & 20,1\% & --- & 11,4\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-A congestão também decide se o ciclo de retroalimentação descrito na Seção \ref{sec:contexto} opera. O CR ao fim do primeiro período é idêntico nos dois mecanismos, visto que ali a matrícula é garantida, as vagas recebidas são as mesmas dos dois lados e os sorteios de nota saem da mesma semente; a igualdade vale para os 100\,\allowbreak000 alunos observados do cenário de referência, sem exceção. Correlacionar com esse CR de ingresso um resultado de fim de trajetória, portanto, compara o mesmo indivíduo de um lado e do outro, e é o que a Figura \ref{fig:mobilidade} faz.
+A congestão também influencia o ciclo de retroalimentação descrito na Seção \ref{sec:contexto} opera. O CR ao fim do primeiro período é idêntico nos dois mecanismos, visto que ali a matrícula é garantida, as vagas recebidas são as mesmas dos dois lados e os sorteios de nota saem da mesma semente; a igualdade vale para os 100\,\allowbreak000 alunos observados do cenário de referência, sem exceção. Correlacionar com esse CR de ingresso um resultado de fim de trajetória, portanto, compara o mesmo indivíduo de um lado e do outro, e é o que a Figura \ref{fig:mobilidade} faz.
 
 \begin{figure}[H]
 \centering
@@ -1916,7 +1935,7 @@ A congestão também decide se o ciclo de retroalimentação descrito na Seção
 \label{fig:mobilidade}
 \end{figure}
 
-A armadilha do CR baixo depende de a disputa excluir. Com 150 calouros por período a nota de entrada quase nada prediz, e os dois mecanismos ficam indistinguíveis; com 350, a correlação entre o CR de ingresso e o CR final mais que triplica sob a ordenação e fica abaixo de 0,21 sob o leilão, e a correlação com a conclusão do curso cai de 0,243 para 0,071. O leilão corta o ciclo exatamente no regime em que ele existe, e no de referência, com 250 calouros, a predição do progresso e a da conclusão ficam em pouco mais da metade das da fila, ao passo que a do CR final é praticamente a mesma nos dois, com magnitudes pequenas em todos os casos.
+A desvantagem que o estudante sofre por iniciar sua trajetória com CR baixo depende do quão disputadas são as vagas, e é mais severa no mecanismo de ordenação. Com 150 calouros por período, a nota de entrada quase nada prediz, e os dois mecanismos ficam indistinguíveis; com 350, a correlação entre o CR de ingresso e o CR final mais que triplica sob a ordenação e fica abaixo de 0,21 sob o leilão, e a correlação com a conclusão do curso cai de 0,243 para 0,071. O leilão corta o ciclo exatamente no regime em que ele existe, e no de referência, com 250 calouros, a predição do progresso e a da conclusão ficam em pouco mais da metade das da fila, ao passo que a do CR final é praticamente a mesma nos dois, com magnitudes pequenas em todos os casos.
 
 \subsection{Probabilidade de aprovação}
 
@@ -1946,11 +1965,30 @@ A probabilidade de aprovação governa a velocidade com que a população drena 
 
 A Figura \ref{fig:progaprov} mostra que a forma da comparação não muda com a dificuldade. O nível das curvas cai, de 0,955 a 0,831 na última idade sob a ordenação, e o cruzamento permanece em $g_a = 11$ nos três cenários. O que a dificuldade altera é a distância depois do cruzamento, que vale 0,013 sob aprovação alta e 0,038 sob aprovação baixa na última idade.
 
-A sensibilidade da ocupação vem do tamanho do conjunto elegível. O complemento da ocupação é a vaga obtida e descartada, e descartar exige ter obtido mais carga do que a disponibilidade do período admite, o que por sua vez exige ter disciplinas elegíveis de sobra para solicitar. A reprovação as mantém elegíveis: na linha de base, a média de disciplinas elegíveis por aluno e por período é de 19,7 sob aprovação alta, 21,5 no cenário de referência e 23,4 sob aprovação baixa, de um catálogo de 60. A disponibilidade esgotada acompanha, e o vão entre os mecanismos cresce com ela: 41,7\% contra 39,7\% sob aprovação alta, 39,4\% contra 33,6\% na referência e 38,8\% contra 29,6\% sob aprovação baixa. Quanto mais há o que pedir, mais a solicitação sem custo de oportunidade excede a disponibilidade, e maior fica o que o custo de oportunidade do leilão evita.
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \begin{groupplot}[grafico, width=0.33\textwidth, height=4.4cm, group style={group size=2 by 1, horizontal sep=1.5cm}, xlabel={Probabilidade de aprovação ($P_\text{apr}$)}, xmin=0.62, xmax=0.88, x dir=reverse, xtick={0.65,0.75,0.85}, x tick label style={/pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2}, enlarge x limits=false]
+      \nextgroupplot[ylabel={Ocupação média ($\bar{\theta}$)}, ymin=0.895, ymax=0.945, ytick={0.90,0.91,0.92,0.93,0.94}, y tick label style={/pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2}, legend to name=leg:ocupaprov, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+      \addplot[serieBase]   coordinates {(0.65,0.9074) (0.75,0.9070) (0.85,0.9016)};
+      \addplot[serieLeilao] coordinates {(0.65,0.9367) (0.75,0.9259) (0.85,0.9083)};
+      \nextgroupplot[ylabel={Taxa de conclusão ($\kappa$)}, ymin=0, ymax=62, ytick={0,20,40,60}, y tick label style={/pgf/number format/fixed}, yticklabel={\pgfmathprintnumber{\tick}\%}]
+      \addplot[serieBase]   coordinates {(0.65,11.70) (0.75,28.82) (0.85,51.98)};
+      \addplot[serieLeilao] coordinates {(0.65,5.87) (0.75,22.00) (0.85,54.40)};
+  \end{groupplot}
+\end{tikzpicture}
 
-Duas grandezas trocam de sinal nesse eixo. O progresso troca com magnitude desprezível, negativo sob aprovação alta e com as sementes divididas, positivo sob aprovação baixa e com as 20 sementes de acordo. Nos três pontos do eixo ele fica perto da igualdade, e o déficit que a congestão alta produz não aparece em nenhum deles.
+\vspace{0.25cm}
+\pgfplotslegendfromname{leg:ocupaprov}
+\caption{Ocupação média e taxa de conclusão do curso nos três cenários de probabilidade de aprovação, com 20 sementes cada. Cada ponto é a média entre as sementes.}
+\label{fig:ocupaprov}
+\end{figure}
 
-A taxa de conclusão troca de sinal com magnitude significativa. Sob aprovação alta o leilão forma mais concluintes que a linha de base, em 0,0242 da coorte e com as 20 sementes de acordo, o único cenário de todos os experimentos em que isso ocorre. Ali mais da metade da coorte integraliza nos dois mecanismos, 0,520 sob a ordenação e 0,544 sob o leilão, e a carga adicional que o leilão acumula passa a se converter em diploma.
+O painel esquerdo da Figura \ref{fig:ocupaprov} separa os dois mecanismos ao longo do eixo. A ocupação da linha de base quase não se move, entre $0{,}902$ e $0{,}907$, ao passo que a do leilão sobe de $0{,}908$ a $0{,}937$ conforme a aprovação cai. A origem dessa sensibilidade é o tamanho do conjunto elegível. O complemento da ocupação é a vaga obtida e descartada, e descartar exige ter obtido mais carga do que a disponibilidade do período admite, o que por sua vez exige ter disciplinas elegíveis de sobra para solicitar. A reprovação as mantém elegíveis: na linha de base, a média de disciplinas elegíveis por aluno e por período passa de 19,7 sob aprovação alta a 23,4 sob aprovação baixa, de um catálogo de 60, e a disponibilidade esgotada recua de 41,7\% das observações para 38,8\% na linha de base, contra 39,7\% para 29,6\% no leilão. Quanto mais há o que pedir, mais a solicitação sem custo de oportunidade excede a disponibilidade, e maior fica o que o custo de oportunidade do leilão evita.
+
+Duas diferenças trocam de sinal nesse eixo. A de progresso troca com magnitude desprezível, negativa sob aprovação alta e com as sementes divididas, positiva sob aprovação baixa e com as 20 sementes de acordo. Nos três pontos do eixo ela fica perto de zero, e o déficit que a congestão alta produz não aparece em nenhum deles.
+
+A diferença em taxa de conclusão troca de sinal com magnitude significativa. As duas taxas do painel direito da Figura \ref{fig:ocupaprov} caem com a dificuldade, e a do leilão cai mais depressa, de modo que as curvas se cruzam entre a referência e a aprovação alta. Sob aprovação alta o leilão forma mais concluintes que a linha de base, em 0,0242 da coorte e com as 20 sementes de acordo, o único cenário de todos os experimentos em que isso ocorre. Ali mais da metade da coorte integraliza nos dois mecanismos, e a carga adicional que o leilão acumula passa a se converter em diploma.
 
 \begin{figure}[H]
 \centering
@@ -1977,13 +2015,11 @@ A taxa de conclusão troca de sinal com magnitude significativa. Sob aprovação
 \label{fig:histaprov}
 \end{figure}
 
-A Figura \ref{fig:histaprov} explica a troca de sinal pela posição do limiar. O leilão comprime a distribuição nos três cenários, e o que muda é onde a massa comprimida cai. Sob aprovação alta a mediana da carga obrigatória já é a própria exigência de 126 h nos dois mecanismos, e a compressão empurra gente para dentro dela: a barra final sobe de 52,15\% para 54,41\%. Sob aprovação baixa a mediana cai para 111 h sob a ordenação e 108 h sob o leilão, e a compressão em torno de um limiar distante o esvazia: 5,91\% contra 11,97\%. O sinal do déficit de conclusão, portanto, depende de a integralização estar ao alcance da maior parte da coorte.
+A Figura \ref{fig:histaprov} explica essa troca de sinal pela posição do limiar. O leilão comprime a distribuição nos três cenários, e o que muda é onde a massa comprimida cai. Sob aprovação alta a mediana da carga obrigatória já é a própria exigência de 126 h nos dois mecanismos, e a compressão empurra gente para dentro dela: a barra final sobe de 52,15\% para 54,41\%. Sob aprovação baixa a mediana cai para 111 h sob a ordenação e 108 h sob o leilão, e a compressão em torno de um limiar distante o esvazia: 5,91\% contra 11,97\%. O sinal do déficit de conclusão, portanto, depende de a integralização estar ao alcance da maior parte da coorte.
 
 \subsection{Dispersão do interesse} \label{sec:interesse}
 
 O interesse tem duas matrizes, a das disciplinas e a dos horários, e o interesse por uma turma é o produto das duas. O nível de nenhuma delas alcança a decisão do estudante: a equação \eqref{eq:utilidade} normaliza o interesse por disciplina sobre o conjunto elegível, e o interesse por horário entra relativo ao horário favorito do próprio aluno, de modo que um fator multiplicativo comum cancela nos dois casos. Os dois cenários deste eixo multiplicam por dois e por meio os desvios das duas log-normais e deixam as médias onde estão.
-
-A Tabela \ref{tab:lance} mede o que o aluno faz com o orçamento nos três cenários.
 
 \begin{table}[H]
 \centering
@@ -1994,17 +2030,17 @@ A Tabela \ref{tab:lance} mede o que o aluno faz com o orçamento nos três cená
 \toprule
 Grandeza & Diluído & Referência & Concentrado \\
 \midrule
-Lance médio (créditos)             & 1,008 & 1,122 & 1,566 \\
-Lances acima de um crédito         & 0,7\% & 9,5\% & 28,6\% \\
-Maior lance observado              & 8 & 22 & 24 \\
-Turmas solicitadas por aluno       & 7,66 & 7,09 & 5,49 \\
-Orçamento na turma de maior lance  & 19,0\% & 24,9\% & 38,0\% \\
-Orçamento esgotado                 & 9,4\% & 11,4\% & 14,2\% \\
+Lance médio (créditos)             & 1,008 & 1,122 & 1,565 \\
+Lances acima de um crédito         & 0,8\% & 9,5\% & 28,5\% \\
+Maior lance observado              & 9 & 22 & 25 \\
+Turmas solicitadas por aluno       & 7,66 & 7,09 & 5,48 \\
+Orçamento na turma de maior lance  & 19,0\% & 24,9\% & 38,1\% \\
+Orçamento esgotado                 & 9,4\% & 11,4\% & 14,3\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-A dispersão do interesse governa o lance. Com o interesse diluído as utilidades das turmas elegíveis ficam próximas entre si, o orçamento se reparte em partes iguais e 99,3\% dos lances valem exatamente um crédito, de maneira que a função objetivo da determinação de vencedores passa a contar solicitações deferidas sem distinguir entre elas. Com o interesse concentrado o aluno põe mais de um terço do orçamento numa única turma, disputa menos turmas ao mesmo tempo e esgota o saldo com mais frequência.
+A dispersão do interesse governa o lance. Com o interesse diluído as utilidades das turmas elegíveis ficam próximas entre si, o orçamento se reparte em partes iguais e 99,2\% dos lances valem exatamente um crédito, de maneira que a função objetivo da determinação de vencedores passa a contar solicitações deferidas sem distinguir entre elas. Com o interesse concentrado o aluno põe mais de um terço do orçamento numa única turma, disputa menos turmas ao mesmo tempo e esgota o saldo com mais frequência.
 
 \begin{figure}[H]
 \centering
@@ -2024,11 +2060,11 @@ A dispersão do interesse governa o lance. Com o interesse diluído as utilidade
 
 A Figura \ref{fig:interesse} traz o efeito sobre a comparação. As duas grandezas em que o leilão supera a linha de base em todos os cenários respondem ao eixo no mesmo sentido, e concentrar a preferência reduz a vantagem em ocupação a menos de um terço. O excesso de rodada média segue o caminho oposto, porque o lance concentrado esgota o orçamento e empurra parte da alocação para a segunda rodada. A carga obtida por período cai junto com o número de turmas disputadas, e sem excedente o custo de oportunidade do leilão não tem o que evitar. A satisfação é a exceção do eixo, entre $0{,}0284$ e $0{,}0337$ nos três cenários e sem ordenação entre eles.
 
-A taxa de conclusão é a grandeza que mais se move no eixo, de $-0{,}1057$ com o interesse diluído a $-0{,}0064$ com ele concentrado, e a leitura exige o denominador. A taxa da linha de base vai de 0,457 a 0,107 entre as pontas, com progresso médio ao fim da permanência praticamente igual nos três cenários, entre 0,897 e 0,902. O que muda é a dispersão dele, que cai de 0,146 para 0,084 conforme o interesse se concentra, e o limiar da integralização fica acima da média nos três, de maneira que a compressão esvazia a cauda que produzia diplomas. O interesse concentrado comprime a distribuição na própria linha de base, e sobra ao leilão pouco a comprimir: a dispersão sob o leilão é 54\% da linha de base com o interesse diluído e 88\% com ele concentrado. O déficit encolhe porque a linha de base já não tem cauda a perder.
+A taxa de conclusão é a grandeza que mais se move no eixo, de $-0{,}1057$ com o interesse diluído a $-0{,}0064$ com ele concentrado, e as duas pontas incidem sobre níveis distintos. A taxa da linha de base vai de 0,457 a 0,107 entre elas, de maneira que o déficit equivale a 23\% dela com o interesse diluído e a 6\% com ele concentrado. O progresso médio ao fim da permanência é praticamente igual nos três cenários, entre 0,897 e 0,902. O que muda é a dispersão dele, que cai de 0,146 para 0,084 conforme o interesse se concentra, e o limiar da integralização fica acima da média nos três, de maneira que a compressão esvazia a cauda que produzia diplomas. O interesse concentrado comprime a distribuição na própria linha de base, e sobra ao leilão pouco a comprimir: a dispersão sob o leilão é 54\% da linha de base com o interesse diluído e 88\% com ele concentrado. O déficit encolhe porque a linha de base já não tem cauda a perder.
 
-\subsection{Limites de orçamento}
+\subsection{Limites de orçamento} \label{sec:orcamento}
 
-O mecanismo é insensível aos limites de orçamento. Dobrar o teto e o piso reduz a vantagem em satisfação em menos de um décimo dela, restringi-los a deixa intacta até a quarta casa decimal, e a equidade varia menos de 1\% entre os três cenários.
+O mecanismo mostrou-se insensível aos limites de orçamento nos experimentos. Dobrar o teto e o piso reduz a vantagem em satisfação em menos de um décimo dela, restringi-los a deixa intacta até a quarta casa decimal, e a equidade varia menos de 1\% entre os três cenários.
 
 O gasto médio por período é de 3,93 créditos no cenário de referência, 3,94 no de orçamento ampliado e 3,92 no de orçamento restrito, embora o orçamento médio seja de 11,3, 14,7 e 10,4 créditos respectivamente, e a sobra ao fim do período vá de 6,5 a 10,8 créditos. O aluno não gasta o que tem, visto que a demanda dele é limitada pelo interesse, pela seletividade e pela disponibilidade de horário.
 
@@ -2067,30 +2103,25 @@ A disponibilidade governa o descarte \textit{ex-post} da Seção \ref{sec:exclus
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}
-  \begin{groupplot}[grafico, width=0.21\textwidth, height=4.2cm, group style={group size=3 by 1, horizontal sep=1.3cm}, xlabel={Disponibilidade média}, xmin=15, xmax=22, xtick={15.8,18.5,21.1}, xticklabels={15{,}8 h, 18{,}5 h, 21{,}1 h}, x tick label style={font=\tiny}, enlarge x limits=false]
-      \nextgroupplot[ylabel={Carga descartada}, ymin=0, ymax=19, ytick={0,5,10,15}, yticklabel={\pgfmathprintnumber{\tick}\%}, legend to name=leg:disponibilidade, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
-      \addplot[serieBase]   coordinates {(15.8,16.70) (18.5,9.30) (21.1,4.36)};
-      \addplot[serieLeilao] coordinates {(15.8,12.88) (18.5,7.41) (21.1,3.60)};
-      \nextgroupplot[ylabel={Taxa de conclusão}, ymin=0, ymax=47, ytick={0,10,20,30,40}, yticklabel={\pgfmathprintnumber{\tick}\%}]
+  \begin{groupplot}[grafico, width=0.33\textwidth, height=4.4cm, group style={group size=2 by 1, horizontal sep=1.5cm}, xlabel={Disponibilidade média}, xmin=15, xmax=22, xtick={15.8,18.5,21.1}, xticklabels={15{,}8 h, 18{,}5 h, 21{,}1 h}, enlarge x limits=false]
+      \nextgroupplot[ylabel={Ocupação média ($\bar{\theta}$)}, ymin=0.82, ymax=0.98, ytick={0.84,0.88,0.92,0.96}, y tick label style={/pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2}, legend to name=leg:disponibilidade, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+      \addplot[serieBase]   coordinates {(15.8,0.8330) (18.5,0.9070) (21.1,0.9564)};
+      \addplot[serieLeilao] coordinates {(15.8,0.8712) (18.5,0.9259) (21.1,0.9640)};
+      \nextgroupplot[ylabel={Taxa de conclusão ($\kappa$)}, ymin=0, ymax=47, ytick={0,10,20,30,40}, yticklabel={\pgfmathprintnumber{\tick}\%}]
       \addplot[serieBase]   coordinates {(15.8,13.58) (18.5,28.82) (21.1,41.30)};
       \addplot[serieLeilao] coordinates {(15.8,10.76) (18.5,22.00) (21.1,32.59)};
-      \nextgroupplot[ylabel={Idade do cruzamento}, ymin=4, ymax=16, ytick={5,8,11,14}]
-      \addplot[serieIdade]  coordinates {(15.8,6) (18.5,8) (21.1,10)};
-      \addplot[serieIdadeB] coordinates {(15.8,7) (18.5,11) (21.1,14)};
-      \node[font=\scriptsize, anchor=north west] at (axis cs:15.9,6.1) {$\bar{\psi}$};
-      \node[font=\scriptsize, anchor=south east] at (axis cs:21.0,14.2) {$\bar{\rho}$};
   \end{groupplot}
 \end{tikzpicture}
 
 \vspace{0.25cm}
 \pgfplotslegendfromname{leg:disponibilidade}
-\caption{Efeito da disponibilidade do estudante, com 20 sementes por cenário. A carga descartada é o complemento da ocupação, e o painel direito traz a idade em que a diferença entre os mecanismos troca de sinal em satisfação e em progresso curricular.}
+\caption{Efeito da disponibilidade do estudante, com 20 sementes por cenário. Cada ponto é a média entre as sementes.}
 \label{fig:disponibilidade}
 \end{figure}
 
 A diferença em ocupação da Figura \ref{fig:disponibilidade} varia por um fator de cinco entre as pontas do eixo, e a de $0{,}0382$ sob disponibilidade baixa só é superada pela da congestão alta. O painel esquerdo traz a razão, que é a da Seção \ref{sec:contexto}: descartar exige ter obtido mais carga do que o período admite, de modo que é a disponibilidade baixa que produz excedente a descartar. Onde não há excedente, o custo de oportunidade do leilão não tem o que evitar.
 
-O progresso curricular troca de sinal ao longo do eixo, positivo em $0{,}0183$ sob disponibilidade baixa e negativo em $0{,}0108$ sob disponibilidade alta, com as 20 sementes de acordo nas duas pontas. O painel direito traz a causa, que é a ordem de cruzamentos da Seção \ref{sec:progresso-conclusao}: quanto mais disponível o aluno, mais tarde a vantagem do leilão se forma e menos idades medidas ela alcança.
+A diferença em progresso curricular troca de sinal ao longo do eixo, positiva em $0{,}0183$ sob disponibilidade baixa e negativa em $0{,}0108$ sob disponibilidade alta, com as 20 sementes de acordo nas duas pontas. A causa é a ordem de cruzamentos da Seção \ref{sec:progresso-conclusao}, que se desloca com a disponibilidade: a satisfação cruza em $g_a = 6$, $8$ e $10$ ao longo do eixo e o progresso curricular em $g_a = 7$, $11$ e $14$. Quanto mais disponível o aluno, mais tarde a vantagem do leilão se forma, e sob disponibilidade alta ela alcança duas das quinze idades medidas em progresso contra nove sob disponibilidade baixa.
 
 O déficit de conclusão persiste nas três calibragens e cresce em magnitude com a disponibilidade, de $-0{,}0282$ a $-0{,}0872$, enquanto a razão entre as taxas quase não se move: o leilão forma entre 76\% e 79\% dos diplomas da linha de base nos três cenários. A carga obrigatória aprovada ao fim da permanência explica a estabilidade dessa razão, visto que a mediana dela permanece abaixo das 126 h exigidas nos três cenários e nos dois mecanismos, e o leilão comprime o desvio padrão dela de 21,2 h para 11,3 h sob disponibilidade baixa e de 11,8 h para 9,3 h sob a alta. A compressão em torno de uma mediana que não alcança o limiar esvazia a cauda que produzia diplomas, e a disponibilidade alta aproxima a coorte da integralização sem levá-la ao limiar, o que preserva o déficit.
 
@@ -2098,7 +2129,7 @@ O déficit de conclusão persiste nas três calibragens e cresce em magnitude co
 
 Cinco das seis grandezas se ordenam ao longo da permanência, conforme a Tabela \ref{tab:sensibilidade}. Quanto mais longa a janela, maior a vantagem do leilão em satisfação, em ocupação e em equidade, e menor o seu excesso de rodada média, com as 20 sementes de acordo com o sinal em cada ponto. O progresso curricular é a única que não se ordena no eixo, porque o seu cruzamento se desloca junto com a janela, de $g_a = 11$ em quinze períodos para $g_a = 16$ em vinte.
 
-O parâmetro altera o ambiente antes de alterar a comparação. A população em regime é o produto do tamanho da coorte pela permanência, e vai de 2\,\allowbreak500 a 3\,\allowbreak750 e a 5\,\allowbreak000 estudantes, de modo que a oferta por estudante encolhe e a restrição ativa passa do horário dele para o tamanho da oferta, visto que a disponibilidade média é de 18,5 h nos três cenários. A oferta vitalícia por estudante é a mesma nos três, 66 vagas, conforme o argumento da Seção \ref{sec:progresso-conclusao}, e o que a janela altera é quanto dela o aluno absorve. A absorção satura, de 52,1 vagas em dez períodos a 58,2 em quinze e 59,4 em vinte sob a ordenação, de maneira que os cinco períodos adicionais rendem 6,1 vagas na ponta curta do eixo e 1,2 na longa. O orçamento médio do leilão cresce com a janela, de 9,1 a 11,3 e a 12,5 créditos, e responde pela queda do excesso de rodada média, conforme a Seção \ref{sec:rodadas-alocacao}.
+O parâmetro altera o ambiente antes de alterar a comparação. A população em regime é o produto do tamanho da coorte pela permanência, e vai de 2\,\allowbreak500 a 3\,\allowbreak750 e a 5\,\allowbreak000 estudantes, de modo que a oferta por estudante encolhe e a restrição ativa passa do horário dele para o tamanho da oferta, visto que a disponibilidade média é de 18,5 h nos três cenários. A oferta vitalícia por estudante é a mesma nos três, 66 vagas, visto que alongar a janela aumenta na mesma proporção os períodos disponíveis e a população que disputa cada turma, e o que a janela altera é quanto dela o aluno absorve. A absorção satura, de 52,1 vagas em dez períodos a 58,2 em quinze e 59,4 em vinte sob a ordenação, de maneira que os cinco períodos adicionais rendem 6,1 vagas na ponta curta do eixo e 1,2 na longa. O orçamento médio do leilão cresce com a janela, de 9,1 a 11,3 e a 12,5 créditos, e responde pela queda do excesso de rodada média, conforme a Seção \ref{sec:rodadas-alocacao}.
 
 \begin{figure}[H]
 \centering
@@ -2110,7 +2141,7 @@ O parâmetro altera o ambiente antes de alterar a comparação. A população em
       \nextgroupplot[ylabel={Taxa de conclusão}, ymin=0, ymax=68, ytick={0,20,40,60}, yticklabel={\pgfmathprintnumber{\tick}\%}]
       \addplot[serieBase]   coordinates {(10,0.36) (15,28.82) (20,59.59)};
       \addplot[serieLeilao] coordinates {(10,0.20) (15,22.00) (20,51.50)};
-      \nextgroupplot[ylabel={Desvio da obrigatória}, ymin=5, ymax=18, ytick={6,9,12,15,18}, yticklabel={\pgfmathprintnumber{\tick} h}]
+      \nextgroupplot[ylabel={Desvio da CH obrigatória}, ymin=5, ymax=18, ytick={6,9,12,15,18}, yticklabel={\pgfmathprintnumber{\tick} h}]
       \addplot[serieBase]   coordinates {(10,11.3) (15,15.1) (20,16.0)};
       \addplot[serieLeilao] coordinates {(10,11.1) (15,9.7) (20,7.1)};
   \end{groupplot}
@@ -2148,7 +2179,7 @@ O déficit de conclusão conserva o sinal nos três cenários, com as 20 semente
 \label{fig:satpermanencia}
 \end{figure}
 
-A Figura \ref{fig:satpermanencia} mostra por que a janela decide o sinal da satisfação. A vantagem do leilão se forma na segunda metade da trajetória, conforme a Seção \ref{sec:progresso-conclusao}, e a janela decide quantas idades medidas ficam depois do cruzamento. Em dez períodos apenas três idades favorecem o leilão, o que inverte o sinal da média. Em vinte a distância final chega a 0,249 contra 0,128 em quinze, porque a satisfação da linha de base decresce depois de $g_a = 14$, de 0,391 para 0,266, enquanto a do leilão se estabiliza perto de 0,515. O que resta na medição ao fim de uma janela longa é quem não integralizou, e esse aluno dispõe de 2,8 disciplinas elegíveis sob o leilão contra 11,1 sob a ordenação, com 0,99 vaga obtida por período contra 0,68.
+A Figura \ref{fig:satpermanencia} mostra por que a janela decide o sinal da diferença em satisfação. A vantagem do leilão se forma na segunda metade da trajetória, conforme a Seção \ref{sec:progresso-conclusao}, e a janela decide quantas idades medidas ficam depois do cruzamento. Em dez períodos apenas três idades favorecem o leilão, o que troca o sinal da diferença média. Em vinte a distância final chega a 0,249 contra 0,128 em quinze, porque a satisfação da linha de base decresce depois de $g_a = 14$, de 0,391 para 0,266, enquanto a do leilão se estabiliza perto de 0,515. O que resta na medição ao fim de uma janela longa é quem não integralizou, e esse aluno dispõe de 2,8 disciplinas elegíveis sob o leilão contra 11,1 sob a ordenação, com 0,99 vaga obtida por período contra 0,68.
 
 Alongar a permanência também adensa a universidade, e os dois eixos percorrem faixas próximas de população em regime, de 2\,\allowbreak250 a 5\,\allowbreak250 na congestão e de 2\,\allowbreak500 a 5\,\allowbreak000 aqui. O efeito da janela não se resume ao adensamento, visto que a satisfação cresce monotonicamente neste eixo e cai na ponta congestionada do outro, com $0{,}0227$ sob 350 calouros contra $0{,}0284$ na referência. A permanência é o parâmetro de que as vantagens do leilão mais dependem, porque elas exigem períodos para se acumular.
 
@@ -2161,15 +2192,15 @@ Os seis objetivos específicos foram cumpridos. O problema de alocação e os do
 
 Três das quatro afirmações da hipótese encontram sustentação nas evidências coletadas. O bem-estar, medido pela satisfação média, é superior sob o leilão em 0,028 sobre a janela medida. A equidade é o resultado mais nítido do experimento, com o índice de Jain subindo 0,089 e a amplitude da satisfação entre as quatro faixas de CR em que a disputa ocorre comprimida de 0,221 para 0,050. O desperdício diminui, visto que a ocupação sobe 0,019 e deixa de decrescer com o CR do estudante. A quarta afirmação, a de resolução em menos rodadas, não se sustenta: o leilão exige em média por vaga 0,209 rodada a mais por período, com o excesso concentrado no início da vida acadêmica e extinto ao fim dela.
 
-Das duas grandezas fora da hipótese, uma é desfavorável ao mecanismo proposto. A taxa de conclusão do curso cai de 28,9\% para 22,3\% da coorte, pouco mais de três quartos da linha de base, com as 50 sementes de acordo. O progresso curricular médio é marginalmente superior sob o leilão, em 0,0018, a menor diferença do experimento e a única em que uma semente discorda do sinal.
+Das duas grandezas fora da hipótese, uma é favorável e a outra é desfavorável ao mecanismo proposto.  O progresso curricular médio é marginalmente superior sob o leilão, em 0,0018, a menor diferença do experimento e a única em que uma semente discorda do sinal. Entretanto, a taxa de conclusão do curso cai de 28,9\% para 22,3\% da coorte, pouco mais de três quartos da linha de base, com as 50 sementes de acordo.
 
 O déficit de conclusão decorre da dispersão da carga aprovada. O diploma exige 126 h de disciplinas obrigatórias, e essa exigência fica acima da mediana da coorte nos dois mecanismos, 119 h sob a ordenação e 117 h sob o leilão, de modo que integraliza quem está na cauda superior da distribuição. O leilão reduz o desvio padrão dessa carga de 15,1 h para 9,8 h, o que aproxima a coorte da mediana e esvazia as duas caudas, e a cauda de cima é a que produzia diplomas. Daí ele terminar a permanência com mais carga aprovada que a linha de base, 142,7 h contra 137,8 h, e com menos formandos.
 
-Os experimentos de sensibilidade delimitam o alcance dessas conclusões. A superioridade em ocupação e em equidade se repete nos treze cenários testados, com todas as sementes de acordo em cada um. A superioridade em satisfação se inverte em dois deles: quando a oferta de vagas é folgada, porque ali o orçamento de créditos passa a ser a restrição ativa e a ordenação por CR atende melhor, e quando o tempo máximo de permanência cai a dez períodos, porque a vantagem do leilão se forma na segunda metade da trajetória do aluno; o mesmo eixo estendido a vinte períodos amplia todas as vantagens do leilão e leva a sua taxa de conclusão de 76\% para 86\% da linha de base. O déficit de conclusão se repete em doze dos treze cenários e se inverte quando a probabilidade de aprovação sobe a 85\%, calibragem em que mais da metade da coorte integraliza nos dois mecanismos. Os limites de orçamento, por sua vez, quase não afetam a comparação, porque o aluno simulado não chega a gastar o que tem.
+Os experimentos de sensibilidade delimitam o alcance dessas conclusões. A superioridade em ocupação e em equidade se repete nos treze cenários testados, com todas as sementes de acordo em cada um. A superioridade em satisfação se inverte em dois deles: quando a oferta de vagas é folgada, porque ali o orçamento de créditos passa a ser a restrição ativa e a ordenação por CR atende melhor, e quando o tempo máximo de permanência cai a dez períodos, pois não há tempo suficiente na trajetória do aluno para a formação da vantagem do leilão; o mesmo eixo estendido a vinte períodos amplia todas as vantagens do leilão e leva a sua taxa de conclusão de 76\% para 86\% da linha de base. O déficit de conclusão se repete em doze dos treze cenários e se inverte quando a probabilidade de aprovação sobe a 85\%, calibragem em que mais da metade da coorte integraliza nos dois mecanismos. Os limites de orçamento, por sua vez, quase não afetam a comparação, porque o aluno simulado não chega a gastar o que tem.
 
-O que as evidências autorizam afirmar é que o leilão por créditos é uma alternativa viável e computacionalmente tratável à ordenação pelo CR em ambientes congestionados, com ganho substancial em bem-estar e em equidade e com um custo em integralização que uma adoção real precisaria acompanhar.
+O que as evidências autorizam afirmar é que o leilão por créditos é uma alternativa viável e computacionalmente tratável à ordenação pelo CR em ambientes congestionados, com ganho substancial em bem-estar e em equidade, porém com um custo em integralização que uma adoção real precisaria levar em consideração.
 
-\section{Contribuições}
+\section{Contribuições e trabalhos similares}
 
 A contribuição principal deste trabalho é a avaliação \textbf{multi-período} de um mecanismo de alocação de vagas, isto é, como problema de decisão sequencial no qual a saída de uma alocação condiciona as entradas da seguinte.
 
@@ -2179,13 +2210,13 @@ O desenho multi-período é tratado, quando o é, do lado teórico: Combe, Nora 
 
 Dois trabalhos ficam próximos deste. Atef Yekta e Day \cite{yekta2020} combinam otimização e ideias de segundo preço para alocar vagas em disciplinas e avaliam o resultado por simulação, nos eixos de equidade, eficiência e incentivo, o que os aproxima deste trabalho na formulação e no método de avaliação. Straney \cite{straney2024} simula a matrícula e a conclusão ao longo da permanência, combinando eventos discretos, modelagem baseada em agentes e microssimulação para projetar a taxa de conclusão em seis anos e o tempo médio até o diploma de uma coorte de Ciência da Computação, e usa o modelo para avaliar políticas de matrícula de verão.
 
-A avaliação multi-período de um mecanismo de alocação é o que este trabalho acrescenta. O orçamento atravessa os períodos, é realimentado pelo retorno das disciplinas aprovadas e, por consequência, o resultado de uma matrícula altera o poder de disputa da matrícula seguinte. Três resultados do Capítulo \ref{cap:resultados} existem apenas por causa disso e não teriam contrapartida num experimento de período único. O primeiro é o amortecimento da trajetória de aquisição da Seção \ref{sec:progresso-conclusao}, em que a carga aprovada por período cai 71,5\% ao longo da permanência sob a ordenação pelo CR e 66,1\% sob o leilão, que ultrapassa a linha de base a partir da sétima idade. O segundo é o piso do índice de Jain sob o leilão, consequência de o crédito não gasto por quem perdeu uma disputa aumentar o seu poder de compra na disputa seguinte, ao passo que a posição na fila da linha de base é persistente e faz a desigualdade crescer sem limite. O terceiro é o déficit de conclusão de curso, que coexiste com carga aprovada superior e que só se manifesta porque a integralização é um evento de fim de trajetória.
+A avaliação multi-período de um mecanismo de alocação é o que este trabalho acrescenta. O orçamento atravessa os períodos, é realimentado pelo retorno das disciplinas aprovadas e, por consequência, o resultado de uma matrícula altera o poder de disputa da matrícula seguinte. Três resultados do Capítulo \ref{cap:resultados} existem apenas por causa disso e não teriam contrapartida num experimento de período único. O primeiro é a queda da carga aprovada por período ao longo da permanência, na Seção \ref{sec:progresso-conclusao}, de 71,5\% sob a ordenação pelo CR e de 66,1\% sob o leilão, que ultrapassa a linha de base a partir da sétima idade. O segundo é o piso do índice de Jain sob o leilão, consequência de o crédito não gasto por quem perdeu uma disputa aumentar o seu poder de compra na disputa seguinte, ao passo que a posição do aluno na ordenação por CR é persistente e faz a desigualdade se acumular ao longo do tempo. O terceiro é o déficit de conclusão de curso, que coexiste com carga aprovada superior e que só se manifesta porque a integralização é um evento de fim de trajetória.
 
-A escolha de realimentar o orçamento com base no desempenho acadêmico distingue este trabalho também dos desenhos dinâmicos citados. Em Combe, Nora e Tercieux, e na prática que eles descrevem na Columbia Business School, o orçamento é uma dotação vitalícia dada no ingresso e consumida ao longo do curso. Aqui o orçamento é renovável, e a regra de retorno torna a economia expansionista: o estudante encerra a permanência com 2,7 vezes o crédito com que a iniciou. Essa diferença de desenho é o que produz a recuperação da satisfação ao longo da idade, e a Seção \ref{sec:permanencia} mostra que as vantagens do leilão dependem de a janela de permanência ser longa o bastante para que a acumulação ocorra.
+A escolha de realimentar o orçamento com base no desempenho acadêmico distingue este trabalho também dos desenhos dinâmicos citados. Em Combe, Nora e Tercieux \cite{combe2025}, e na prática que eles descrevem na Columbia Business School, o orçamento é uma dotação vitalícia dada no ingresso e consumida ao longo do curso. Aqui o orçamento é renovável, e a regra de retorno torna a economia expansionista: o estudante encerra a permanência com 2,7 vezes o crédito com que a iniciou. Essa diferença de desenho é o que produz a recuperação da satisfação ao longo da idade, e a Seção \ref{sec:permanencia} mostra que as vantagens do leilão dependem de a janela de permanência ser longa o bastante para que a acumulação ocorra.
 
 A segunda contribuição é a simulação do descarte voluntário de vagas. O modelo separa dois limites de carga horária do estudante: a carga máxima $W_a$, que a universidade conhece e que a alocação respeita, e a disponibilidade $W_a^{[\text{pos}]} \leq W_a$ da Seção \ref{sec:exclusao}, que é informação privada e só se manifesta depois de decididas as rodadas, quando o aluno retém das turmas obtidas o subconjunto de maior utilidade que nela cabe. É essa separação que admite a solicitação especulativa e o desperdício que ela gera, visto que a vaga descartada só retorna à oferta no período seguinte.
 
-O desperdício, por consequência, responde ao mecanismo. Sob a ordenação pelo CR a vaga obtida e descartada não custa nada a quem a obteve, e a ocupação decresce com o CR do estudante, conforme a Figura \ref{fig:ocupacao}; sob o leilão ela consome orçamento que não volta, porque o retorno depende de cursar a disciplina, e a inclinação desaparece. Sem a exclusão \textit{ex-post} as duas regras de decisão produziriam a mesma ociosidade, e a métrica de ocupação não distinguiria mecanismo algum.
+O desperdício, por consequência, responde ao mecanismo: sob a ordenação, a vaga obtida e descartada não custa nada a quem a obteve, e a ocupação decresce com o CR do estudante, conforme a Figura \ref{fig:ocupacao}; sob o leilão ela consome orçamento que não volta, porque o retorno depende de cursar a disciplina, e a inclinação desaparece. Sem a exclusão \textit{ex-post} as duas regras de decisão produziriam a mesma ociosidade, e a métrica de ocupação não distinguiria mecanismo algum.
 
 A terceira contribuição é a regra de preço. As implementações práticas de lances por disciplina cobram o menor lance aceito: Sönmez e Ünver descrevem o preço de equilíbrio como o menor lance atendido, e zero quando sobram vagas, e registram que as escolas que adotam essa variante incluem Columbia, Haas, Kellogg, Princeton e Yale \cite{sonmezunver2010}. É uma regra de primeiro preço, no sentido de que o vencedor marginal paga exatamente o que ofereceu.
 
@@ -2197,53 +2228,47 @@ O mecanismo, portanto, é um leilão de preço uniforme por rodada com desconto 
 
 O modelo simulado é homogêneo em várias dimensões, pressupõe o estudante sincero na repartição do orçamento e reduz a saída da universidade a duas causas, e a comparação troca os dois mecanismos por inteiro. Cada simplificação delimita o alcance das conclusões acima e aponta uma expansão do trabalho.
 
-\subsection{Atribuição por componente} \label{sec:atribuicao}
+\subsection{Decomposição das diferenças entre mecanismos} \label{sec:atribuicao}
 
 Os dois mecanismos diferem em quatro componentes ao mesmo tempo. A solicitação é formulada como mochila 0-1 com grafo de conflito na linha de base e como repartição do orçamento entre as turmas de interesse no leilão; a restrição \textit{ex-ante} é a carga horária máxima de um lado e o orçamento do outro; a cobrança existe apenas no leilão; e o estoque de crédito atravessa os períodos. As diferenças medidas no Capítulo \ref{cap:resultados} são o efeito desse pacote, e a parcela devida a cada componente fica em aberto.
 
 A decomposição exige braços intermediários que compartilhem a informação de entrada e alterem um componente por vez: a determinação exata de vencedores com prioridade de CR em lugar dos lances, a varredura gulosa sobre os mesmos lances e preços do leilão, e a ordenação pelo CR recebendo solicitações cuja viabilidade seja tratada no servidor. Os três, juntos, diriam quanto de cada diferença medida vem da moeda e quanto vem do modo de formular a solicitação.
 
-\subsection{Alcance das métricas}
-
-A satisfação soma as utilidades das turmas deferidas, inclusive as que o estudante exclui depois por indisponibilidade, de modo que ela mede o resultado da alocação antes da exclusão \textit{ex-post}. A ocupação mede o complemento, e as duas lidas em conjunto cobrem a diferença. Uma métrica de utilidade efetivamente cursada tornaria a leitura direta e favoreceria o leilão, cuja ocupação é maior em todas as idades a partir da segunda.
-
-O índice de Jain mede a igualdade entre as satisfações simuladas, e sobe tanto quando a distribuição se nivela por cima quanto quando se nivela por baixo. Aqui a satisfação média sobe junto com ele, o que identifica o sentido do nivelamento, e é por isso que o índice precisa ser lido ao lado da média.
-
-\subsection{Desistência}
+\subsection{Desistência de alunos}
 
 O modelo tem apenas duas saídas para os alunos: a conclusão e o jubilamento. O estudante cuja integralização já se tornou inalcançável permanece disputando vagas até o limite de permanência, quando o jubilamento o remove, e consome ao longo desse percurso vagas que não se convertem em diploma.
 
 Essa ausência tensiona a premissa do funil descrita na Seção \ref{sec:configuracoes}. O afunilamento da oferta se justifica porque a demanda por turmas avançadas é menor, e uma das razões para ela ser menor é a desistência; na simulação, contudo, o afinamento da demanda acontece apenas por jubilamento, que é involuntário e se concentra ao fim da permanência. A aritmética do último nível torna a lacuna explícita: com 1\,\allowbreak500 vagas por período e probabilidade de aprovação de 75\%, cada estudante precisa em média de oito vagas de nível 6 para ser aprovado nas suas seis disciplinas, de modo que a oferta daquele nível comporta 187 estudantes por coorte, e a geometria da grade pressupõe que o restante tenha deixado a universidade antes de chegar ali.
 
-A escolha do gatilho é a parte delicada, visto que um gatilho mal escolhido mede o próprio mecanismo. Uma regra que removesse o estudante após períodos consecutivos sem obter vaga incidiria de maneira desigual sobre os dois mecanismos, porque ficar sem vaga é precisamente aquilo em que eles diferem. Uma regra de viabilidade, que compare a carga pendente com a que o estudante ainda pode aprovar nos períodos restantes, incide de maneira comparável nos dois e é a formulação a investigar.
-
-O desempenho passado não serve de insumo para esse gatilho neste modelo. A probabilidade de aprovação é um parâmetro global e o quantil da nota é sorteado a cada tentativa, de maneira que o histórico de notas não informa a chance futura de aprovar; além disso, o ganho por repetição eleva a probabilidade nas disciplinas já tentadas, e uma heurística ancorada na média das notas apontaria para a desistência justamente quando as chances melhoraram. Um gatilho baseado em autoavaliação de capacidade depende, portanto, da heterogeneidade de desempenho tratada adiante.
+Dentre os possíveis gatilhos para a desistência, pode-se imaginar um que removesse o estudante após períodos consecutivos sem obter vaga, ou então uma projeção de viabilidade, que compare a carga pendente com a que o estudante ainda pode aprovar nos períodos restantes e, ao constatar que não é mais possível obter o diploma, efetuar a desistência do curso.
 
 \subsection{Heterogeneidade de desempenho}
 
-O modelo não distingue estudantes por desempenho. A probabilidade de aprovação é um parâmetro global, igual em toda disciplina, e o quantil da nota é sorteado novo a cada tentativa com a mesma distribuição para toda a população, de modo que o gargalo vem apenas do funil da oferta. Atribuir dificuldade própria a cada disciplina acrescentaria um gargalo acadêmico ao da oferta e permitiria investigar se o leilão continua a compensar o estudante de baixo desempenho quando parte da dificuldade dele decorre de mérito. Atribuir média e desvio próprios a cada estudante produziria o desempenho consistente, o fraco e o instável, que o modelo atual trata como um só.
+O modelo não distingue \textit{a priori} estudantes por desempenho. A probabilidade de aprovação é um parâmetro global, igual em toda disciplina, e o quantil da nota é sorteado novo a cada tentativa com a mesma distribuição para toda a população, de modo que o gargalo vem apenas do funil da oferta. Atribuir dificuldade própria a cada disciplina acrescentaria um gargalo acadêmico ao da oferta e permitiria investigar se o leilão continua a compensar o estudante de baixo desempenho quando parte da dificuldade dele decorre de mérito. Atribuir média e desvio próprios a cada estudante produziria o desempenho consistente, o fraco e o instável, que o modelo atual trata como um só.
 
 A homogeneidade atual faz o CR medir realização sem informar capacidade, e torna o CR final independente, por construção, da seletividade, do interesse e da disponibilidade, de maneira que qualquer inclinação da satisfação sobre o CR é atribuível ao mecanismo. Introduzir heterogeneidade reabre essa independência e exige um desenho novo para separar capacidade de mecanismo. Em compensação, é ela que viabiliza a desistência por autoavaliação discutida acima.
 
-\subsection{Exclusão entre rodadas} \label{sec:exclusao-rodadas}
+\subsection{Exclusão entre rodadas e oferta progressiva de vagas} \label{sec:exclusao-rodadas}
 
 A exclusão \textit{ex-post} ocorre depois que todas as rodadas de alocação terminam, de maneira que a vaga descartada só volta a ficar disponível no período seguinte. Entretanto, diversas instituições permitem que o estudante descarte a vaga entre as rodadas de alocação, de forma que ela retorna ao conjunto disputado e outro estudante pode obtê-la no mesmo período.
 
 Uma possível expansão deste trabalho que inclua esse comportamento mediria quanto da ociosidade registrada aqui é artefato do momento da exclusão. A linha de base descarta proporção maior da oferta que o leilão, sobretudo nas optativas, de modo que devolver a vaga entre rodadas reduziria a vantagem medida do mecanismo proposto.
 
-Formalizar esse comportamento exigiria rever a estrutura multi-rodadas da Seção \ref{sec:multirodadas}, visto que a capacidade deixaria de decrescer monotonicamente ao longo das rodadas. A equação de capacidade entre rodadas desconta da oferta as unidades alocadas na rodada anterior, e o descarte entre rodadas a tornaria também função das devoluções declaradas no intervalo, de modo que a instância $P^{(r + 1)}$ passaria a depender de decisões dos agentes tomadas depois da alocação $z^{(r)}$. Seria preciso um estágio de declaração por rodada, e o mecanismo deixaria de ser uma sequência de instâncias do mesmo problema estático. O critério de parada da Seção \ref{sec:periodos} cairia junto, visto que a rodada sem concessão deixaria de reproduzir a seguinte quando uma devolução pode alterar a oferta no intervalo.
+Formalizar esse comportamento exigiria rever a estrutura multi-rodadas da Seção \ref{sec:multirodadas}, visto que a capacidade deixaria de decrescer monotonicamente ao longo das rodadas. A equação de capacidade entre rodadas desconta da oferta as unidades alocadas na rodada anterior, e o descarte entre rodadas a tornaria também função das devoluções declaradas no intervalo, de modo que a instância $P^{(r + 1)}$ passaria a depender de decisões dos agentes tomadas depois da alocação $z^{(r)}$. 
 
-\subsection{Heterogeneidade de curso e vieses ao lance}
+A liberação gradual da oferta, a outra prática apontada na Seção \ref{sec:rodadas-alocacao}, mexe na mesma equação de capacidade. O acréscimo ali é exógeno, fixado pelo calendário da instituição antes do início da matrícula, de maneira que $P^{(r + 1)}$ seguiria determinada pela alocação anterior e o mecanismo seguiria sendo uma sequência de instâncias do mesmo problema estático; o critério de parada, porém, cairia pela mesma razão, visto que a rodada sem concessão pode ser seguida de outra com oferta nova. O que as duas práticas têm em comum é permitir que a capacidade cresça de uma rodada para a seguinte.
+
+\subsection{Múltiplos cursos e vieses ao lance}
 
 A universidade simulada tem grade única, com um mesmo conjunto de obrigatórias e de optativas para toda a população. Admitir vários cursos, com grades distintas que compartilham parte das disciplinas, reproduziria a disputa real por disciplinas de serviço, em que estudantes de cursos diferentes concorrem pela mesma turma com integralizações distintas em jogo.
 
 Sobre uma população heterogênea passa a fazer sentido a regulação do lance. Uma regra de priorização universitária pode ser emulada por um termo somado ao lance ao definir a prioridade de cada solicitação dentro do resolvedor global, o que permitiria comparar o leilão puro com leilões regulados e medir quanto de prioridade administrativa cabe no mecanismo antes que ele volte a se comportar como uma ordenação.
 
-Os vieses mais interessantes de testar são \textbf{horizontais}, isto é, ancorados na posição do estudante na grade em lugar do desempenho dele. Dois exemplos diretos são priorizar o lance de quem disputa uma disciplina obrigatória do próprio curso, que é a exigência em que o déficit de conclusão se forma, e despriorizar o lance de quem busca optativa fora da área principal do curso, que é a disputa em que o estudante de outra grade desloca o titular da disciplina. Um viés \textbf{vertical}, atrelado ao desempenho, reintroduz o critério da linha de base dentro do leilão, e a proximidade da integralização fica entre os dois, visto que depende da trajetória do aluno sem medir mérito. O resultado da Seção \ref{sec:progresso-conclusao} sugere que o termo de proximidade da integralização seria a primeira regulação a testar, e a saturação dos níveis intermediários da grade indica onde ele incidiria.
+Dois exemplos de vieses são priorizar o lance de quem disputa uma disciplina obrigatória do próprio curso, que é a exigência em que o déficit de conclusão se forma, e despriorizar o lance de quem busca optativa fora da área principal do curso, que é a disputa em que o estudante de outra grade desloca o titular da disciplina.
 
 \subsection{Evolução de estratégias}
 
-Por fim, uma das expansões mais ambiciosas que se pode fazer a partir deste trabalho é dotar o estudante de comportamento estratégico aprendido. O simulador atual pressupõe que ele é sincero, repartindo o orçamento segundo a própria utilidade, sem antecipar preços nem o comportamento dos demais. É uma hipótese forte, e os resultados de equidade e de ocupação dependem dela.
+Por fim, uma das expansões mais ambiciosas que se pode fazer a partir deste trabalho é dotar o estudante de comportamento estratégico aprendido. O simulador atual pressupõe que ele é sincero, repartindo o orçamento segundo a própria utilidade, sem antecipar preços nem o comportamento dos demais. É uma pressuposição forte, e os resultados de equidade e de ocupação dependem dela.
 
 A economia de créditos medida na Seção \ref{sec:economia} indica que a hipótese sustenta peso considerável. O preço de uma vaga é baixo em relação ao orçamento, e o desconto de segundo preço devolve ao estudante parte do que ele comprometeu, de modo que o custo de uma solicitação que venha a ser descartada é pequeno. Um estudante que antecipasse preços teria margem para explorar essa folga, e a sinceridade imposta está, portanto, contendo uma classe de comportamento que o mecanismo real enfrentaria.
 
@@ -2253,11 +2278,11 @@ Dotar o estudante de aprendizado entre períodos, de modo que ele ajuste o lance
 
 Dentre as potenciais implicações deste trabalho no contexto de aplicações práticas de mecanismos de alocação de vagas em disciplinas universitárias, podem-se destacar três.
 
-A primeira é que o ganho do mecanismo proposto vem de o estudante abrir mão de menos vagas. Em $g_a = 1$, em que a matrícula é garantida e nenhum mecanismo decide nada, a ocupação é idêntica nos dois lados; a partir dali o aluno do leilão descarta parcela menor do que recebe, porque a vaga descartada custou orçamento, e a diferença se acumula período a período, à medida que o descarte de um lado se converte em escassez para os demais. A redistribuição que o mecanismo promove incide sobretudo sobre esse excedente: sob a ordenação pelo CR, 63,0\% das vagas optativas deferidas vão para alunos de CR acima de 7, que descartam 24,1\% do que recebem; sob o leilão esses alunos ficam com 48,4\% das vagas e descartam 13,6\%. O que muda de mãos é, em boa parte, vaga que antes era deferida e descartada.
+A primeira é que o ganho do mecanismo proposto vem de o estudante abrir mão de menos vagas. Em $g_a = 1$, em que a matrícula é garantida e nenhum mecanismo decide nada, a ocupação é idêntica nos dois lados; a partir dali o aluno do leilão descarta parcela menor do que recebe, porque a vaga descartada custou orçamento, e a diferença se acumula período a período, à medida que o descarte de um aluno se converte em escassez para os demais. A redistribuição que o mecanismo promove incide sobretudo sobre esse excedente: sob a ordenação pelo CR, 63,0\% das vagas optativas deferidas vão para alunos de CR acima de 7, que descartam 24,1\% do que recebem; sob o leilão esses alunos ficam com 48,4\% das vagas e descartam 13,6\%. O que muda de mãos é, em boa parte, vaga que antes era deferida e descartada.
 
 A segunda é que o leilão permite ao estudante recuperar-se de uma disputa perdida. O crédito que ele não gastou continua com ele na rodada e no período seguintes, de modo que perder uma vaga aumenta o poder de compra na disputa subsequente, e 23,9\% dos deferimentos do leilão ocorrem depois da primeira rodada. Na ordenação pelo CR a posição na fila é a mesma em todas as rodadas do período e se move pouco entre períodos, de maneira que 2,7\% dos deferimentos ocorrem depois da primeira rodada e o aluno recusado só volta a obter aquela vaga se outro estudante a descartar antes da rodada seguinte, comportamento que a Seção \ref{sec:exclusao-rodadas} discute como expansão. O excesso de 0,209 rodada que a métrica $\bar{r}$ cobra do leilão é o preço dessa segunda chance, e a Seção \ref{sec:rodadas-alocacao} mostra que ele se extingue ao fim da vida acadêmica.
 
-A terceira é uma advertência de implantação. O mecanismo só supera a fila onde há escassez a racionar: os experimentos de sensibilidade mostram a satisfação invertendo de sinal quando os ingressantes por turma de entrada caem de 25 para 15, de modo que uma adoção seletiva, restrita às disciplinas e aos períodos efetivamente disputados, preservaria o ganho e evitaria o custo. Onde houver escassez, a universidade que adotasse o leilão deveria esperar uma coorte mais homogênea em carga cursada e um diploma que sai mais tarde, e precisaria acompanhar o cumprimento da carga obrigatória, que é a exigência em que o déficit de conclusão se forma.
+A terceira é uma advertência de implantação. O mecanismo só supera a fila onde há escassez a racionar: os experimentos de sensibilidade mostram a diferença em satisfação trocando de sinal quando os ingressantes por período caem de 250 para 150. Portanto, o mecanismo de leilão é mais proveitoso para universidades que possuem maior escassez de vagas por turma em relação ao total de alunos matriculados.
 
 %-------------Bibliografia------------------
 \newpage
