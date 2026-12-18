@@ -1,0 +1,1272 @@
+%%%% Template UFBA (não-oficial)
+%%%% Por https://github.com/10ge6
+%% main.tex
+%% Copyright 2024 10ge6
+%
+% This work may be distributed and/or modified under the
+% conditions of the LaTeX Project Public License, either version 1.3
+% of this license or (at your option) any later version.
+% The latest version of this license is in
+%   http://www.latex-project.org/lppl.txt
+% and version 1.3 or later is part of all distributions of LaTeX
+% version 2003/12/01 or later.
+%
+% This work has the LPPL maintenance status "maintained".
+%
+% This Current Maintainer of this work is 10ge6.
+%
+% This work consists of all the *.tex and *.sty files in
+%   https://github.com/10ge6/UFBA-Beamer
+%
+% ---------------------------------------------------------------------
+% Adaptado para a apresentação do TCC de Thales Brito Rodrigues (2026).
+% Conteúdo convertido da apresentação "Apresentação TCC" (Google Slides).
+% Compila em pdfLaTeX, LuaLaTeX ou XeLaTeX (o rodapé do tema é redefinido abaixo).
+% Substitui o main.tex do template; não depende de contents/1_example.tex
+% nem de reference.bib.
+% ---------------------------------------------------------------------
+
+\documentclass[aspectratio=169]{beamer}
+
+\usepackage[brazilian]{babel}
+\usepackage{caption}
+\usepackage{csquotes}
+\usepackage{graphicx}
+\graphicspath{ {contents/figure} }
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta}
+
+\setbeamertemplate{caption}[numbered]
+
+\usetheme{ufba}
+
+% ---------------------------------------------------------------------
+% Rodapé independente do motor de compilação
+% ---------------------------------------------------------------------
+% O footline de beamerouterthemeufba.sty calcula o semestre e a numeração
+% por capítulo com \directlua, que só existe no LuaTeX; em pdfLaTeX o código
+% Lua é impresso como texto. Estas são as mesmas contas em \numexpr.
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[ht=2.5ex, dp=1.125ex, leftskip=.3cm, rightskip=.3cm]{subtitle in head/foot}%
+    \insertshortsubtitle\;-\;\the\year.\ifnum\month>6 2\else1\fi%
+    \hfill
+    (\the\numexpr\insertpagenumber-\insertsectionstartpage+1\relax/%
+     \the\numexpr\insertsectionendpage-\insertsectionstartpage+1\relax)%
+    \,\insertframenumber/\inserttotalframenumber%
+  \end{beamercolorbox}%
+}
+
+% ---------------------------------------------------------------------
+% Atalhos
+% ---------------------------------------------------------------------
+
+% Caixa de destaque com a borda azul do tema
+\newcommand{\destaque}[2]{%
+  \begin{tcolorbox}[colframe=ufba_blue, colback=white, title=#1,
+    fonttitle=\bfseries, boxrule=0.6pt, left=4pt, right=4pt, top=3pt, bottom=3pt]
+  \raggedright #2
+  \end{tcolorbox}}
+
+% Slide divisor de capítulo: \capitulo{número}{nome curto (barra lateral)}{nome completo}
+\newcommand{\capitulo}[3]{%
+  \section[#2]{#3}
+  \begin{frame}[c]
+    \centering
+    {\usebeamercolor[fg]{title}\normalsize Capítulo #1 / 7\par}
+    \vspace{0.4em}
+    {\usebeamercolor[fg]{title}\LARGE\bfseries #3\par}
+  \end{frame}}
+
+% Estilo dos diagramas de fluxo
+\tikzset{
+  etapa/.style={draw=ufba_blue, line width=0.6pt, rounded corners=2pt,
+    fill=ufba_blue!6, align=center, text width=2.15cm, minimum height=2.6cm,
+    inner sep=4pt, font=\scriptsize},
+  seta/.style={-{Stealth[length=5pt]}, line width=0.8pt, draw=ufba_blue}
+}
+
+\definecolor{corAlta}{HTML}{2E7D32}
+\definecolor{corBaixa}{HTML}{C62828}
+
+% Cartões de frase-chave
+\tikzset{
+  cartao/.style={draw=ufba_blue, line width=0.6pt, rounded corners=2pt,
+    fill=ufba_blue!6, align=left, inner sep=5pt, font=\scriptsize,
+    text width=2.6cm, minimum height=1.7cm},
+  realce/.style={cartao, fill=ufba_blue!18, line width=1pt},
+  apagado/.style={cartao, fill=black!5, draw=black!45},
+  elo/.style={etapa, text width=2.3cm, minimum height=0.8cm, font=\scriptsize},
+  eloalto/.style={elo, fill=corAlta!10, draw=corAlta},
+  elobaixo/.style={elo, fill=corBaixa!10, draw=corBaixa},
+  setaalta/.style={seta, draw=corAlta},
+  setabaixo/.style={seta, draw=corBaixa}
+}
+
+% Rótulo em negrito seguido de uma linha curta, dentro de um cartão
+\newcommand{\chave}[2]{{\bfseries #1}\\[2pt]#2}
+
+% Número central em destaque
+\newcommand{\cifra}[2]{{\usebeamercolor[fg]{title}\large\bfseries #1}\\[1pt]{\scriptsize #2}}
+
+% ---------------------------------------------------------------------
+% Gráficos (mesmos estilos da monografia, redimensionados para o slide)
+% ---------------------------------------------------------------------
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{/pgf/number format/.cd, use comma, 1000 sep={}}
+
+% Azul da barra de título e da barra lateral do tema
+\usebeamercolor{structure}
+\colorlet{ufba_barra}{structure.fg}
+
+\definecolor{corBase}{HTML}{2A78D6}
+\definecolor{corLeilao}{HTML}{EB6834}
+
+\tikzset{limiar/.style={color=black!55, line width=0.5pt, densely dashed}}
+
+\pgfplotsset{
+  grafico/.style={
+    width=0.26\textwidth, height=3.2cm, scale only axis,
+    tick label style={font=\tiny},
+    label style={font=\tiny},
+    ylabel style={rotate=-90, at={(axis description cs:0,1)}, anchor=south west, yshift=2pt},
+    legend style={font=\scriptsize, draw=none, fill=none, /tikz/every even column/.append style={column sep=0.4cm}},
+    grid=major,
+    grid style={line width=0.3pt, draw=black!12},
+    axis line style={line width=0.4pt, draw=black!55},
+    tick style={line width=0.4pt, draw=black!55},
+    enlarge x limits=0.06,
+  },
+  serieBase/.style={color=corBase, line width=0.9pt, dashed, mark=square*, mark size=1.1pt, mark options={solid}},
+  serieLeilao/.style={color=corLeilao, line width=0.9pt, mark=*, mark size=1.1pt, mark options={solid}},
+  extremoA/.style={color=black!65, line width=0.8pt, dashed, mark=square*, mark size=1pt, mark options={solid}},
+  extremoB/.style={color=black!65, line width=0.8pt, densely dotted, mark=triangle*, mark size=1.2pt, mark options={solid}},
+  cenarioAlto/.style={color=black!35, line width=0.9pt, densely dotted, mark=triangle*, mark size=1.2pt, mark options={solid}},
+  cenarioMeio/.style={color=black!60, line width=0.9pt, dashed, mark=square*, mark size=1.1pt, mark options={solid}},
+  cenarioBaixo/.style={color=black!85, line width=1pt, mark=*, mark size=1.1pt},
+  zero/.style={limiar, mark=none, forget plot},
+}
+
+% ---------------------------------------------------------------------
+% Dados da capa
+% ---------------------------------------------------------------------
+
+% O título curto entre colchetes aparece na barra lateral
+\title[Leilão por créditos na matrícula]{Modelagem e simulação computacional de mecanismo de leilão por créditos aplicadas à matrícula universitária}
+% O título curto entre colchetes aparece no rodapé, seguido do semestre
+\subtitle[TCC]{Trabalho de Conclusão de Curso}
+\setbeamerfont{author}{size=\footnotesize}
+\author[Thales B. Rodrigues]{%
+  Thales Brito Rodrigues\\[2pt]
+  {\scriptsize Orientador: Prof. Dr. Rafael Augusto de Melo}}
+\institute[IC-UFBA]{%
+  Bacharelado em Ciência da Computação\\
+  Departamento de Ciência da Computação, Instituto de Computação\\
+  Universidade Federal da Bahia}
+\date{\today} % troque pela data da defesa
+
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\footnotesize
+
+% =====================================================================
+\capitulo{1}{Introdução}{Introdução}
+% =====================================================================
+
+\begin{frame}{Problema de alocação de vagas universitárias}
+  Quando a oferta não comporta a demanda, o sistema de matrícula decide quais solicitações deferir.
+  \medskip
+
+  \begin{columns}[c]
+    \column{.42\textwidth}
+    \centering
+    \begin{tikzpicture}[y=-0.52cm,
+        ped/.style={draw=black!45, line width=0.45pt, rounded corners=2pt, fill=white,
+          minimum width=1.7cm, minimum height=0.42cm, inner sep=0pt, font=\tiny},
+        defer/.style={ped, fill=ufba_blue!18, draw=ufba_blue, line width=0.6pt},
+        turma/.style={draw=ufba_blue, line width=0.7pt, rounded corners=2pt, fill=ufba_blue!6,
+          text width=1.4cm, align=center, minimum height=1.5cm, inner sep=3pt, font=\tiny},
+        liga/.style={draw=ufba_blue, line width=0.5pt, -{Stealth[length=4pt]},
+          shorten >=2pt, shorten <=2pt},
+        nega/.style={draw=black!40, line width=0.45pt, densely dashed,
+          shorten >=2pt, shorten <=2pt}]
+      \foreach \i in {1,...,6} { \node[ped] (s\i) at (0,\i) {Solicitação}; }
+      \foreach \i in {2,4,5} { \node[defer] at (s\i) {Solicitação}; }
+      \node[turma] (t) at (3.1,3.5) {\textbf{Turma}\\[2pt]3 vagas};
+      \foreach \i in {1,3,6} { \draw[nega] (s\i) -- (t); }
+      \foreach \i in {2,4,5} { \draw[liga] (s\i) -- (t); }
+    \end{tikzpicture}
+    \column{.54\textwidth}
+    \centering
+    {\scriptsize\bfseries Restrições de viabilidade}
+
+    \smallskip
+    \begin{tikzpicture}[node distance=0.14cm]
+      \tikzset{viab/.style={cartao, text width=5.0cm, minimum height=0.7cm}}
+      \node[viab] (r1) {\chave{Teto de carga horária}{Limite de carga que o aluno cursa no período}};
+      \node[viab, below=of r1] (r2) {\chave{Sem choque de horários}{Nenhum aluno recebe turmas sobrepostas}};
+      \node[viab, below=of r2] (r3) {\chave{Turma única por disciplina}{O aluno cursa no máximo uma turma de cada disciplina}};
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ordenação por CR: contexto e limitações}
+  Ditadura serial, fila por prioridade atrelada ao Coeficiente de Rendimento (CR).
+  \medskip
+
+  \centering
+  \begin{tikzpicture}[node distance=0.4cm]
+    \tikzset{lim/.style={cartao, text width=3.5cm, minimum height=1.9cm}}
+    \node[lim, anchor=north west] (c1) at (0,0) {\chave{Baixa expressividade}{A viabilidade é resolvida pelo próprio aluno, que se autorrestringe antes de pedir}};
+    \node[lim, anchor=north west] (c2) at ([xshift=0.4cm]c1.north east) {\chave{Solicitação especulativa}{Sem custo de oportunidade: pede-se o máximo e descarta-se o excedente}};
+    \node[lim, anchor=north west] (c3) at ([xshift=0.4cm]c2.north east) {\chave{Retroalimentação positiva}{Quem tem CR alto leva mais vagas e assim mantém o CR alto}};
+  \end{tikzpicture}
+
+  \medskip
+  \begin{tikzpicture}[node distance=0.3cm and 0.45cm]
+    \node[eloalto] (a) {CR alto};
+    \node[eloalto, right=of a] (b) {Mais vagas};
+    \node[eloalto, right=of b] (c) {Mais aprovações};
+    \node[eloalto, right=of c] (d) {CR alto};
+    \draw[setaalta] (a) -- (b);
+    \draw[setaalta] (b) -- (c);
+    \draw[setaalta] (c) -- (d);
+    \node[elobaixo, below=of a] (e) {CR baixo};
+    \node[elobaixo, right=of e] (f) {Menos vagas};
+    \node[elobaixo, right=of f] (g) {Menos aprovações};
+    \node[elobaixo, right=of g] (h) {CR baixo};
+    \draw[setabaixo] (e) -- (f);
+    \draw[setabaixo] (f) -- (g);
+    \draw[setabaixo] (g) -- (h);
+  \end{tikzpicture}
+
+  \medskip
+  \raggedright
+  \scriptsize
+  \textit{``O aluno só deve se matricular em componente que realmente tem a intenção de cursar até o final, para não tirar vaga de outros alunos.''} --- UFBA, orientação acadêmica 2024.1
+\end{frame}
+
+\begin{frame}{Proposta: leilão por créditos resolvido por PLI}
+
+\destaque{O que muda}{A prioridade passa a ser declarada por solicitação através dos créditos do lance. A escassez do orçamento desestimula a especulação e promove um \textit{trade-off} entre quantidade e prioridade dos lances.}
+\medskip
+  \centering
+  \begin{tikzpicture}[node distance=0.35cm]
+    \tikzset{prop/.style={cartao, text width=2.6cm, minimum height=2.1cm}}
+    \node[prop, anchor=north west] (p1) at (0,0) {\chave{Orçamento de créditos}{Custo de oportunidade explícito em cada lance}};
+    \node[prop, anchor=north west] (p2) at ([xshift=0.35cm]p1.north east) {\chave{Decisão global por PLI}{Carga horária e exclusão mútua tratadas no resolvedor}};
+    \node[prop, anchor=north west] (p3) at ([xshift=0.35cm]p2.north east) {\chave{Desconto de segundo preço}{O vencedor retém a folga entre lance e preço}};
+    \node[prop, anchor=north west] (p4) at ([xshift=0.35cm]p3.north east) {\chave{Orçamento realimentado}{A disciplina aprovada devolve créditos}};
+  \end{tikzpicture}
+
+  \smallskip
+  \raggedright
+  \scriptsize
+  Mecanismos análogos em uso: Chicago Booth, Kellogg, Berkeley Haas e MIT Sloan.
+\end{frame}
+
+\begin{frame}{Objetivo e hipótese}
+  \destaque{Objetivo}{Propor, formalizar e avaliar comparativamente um mecanismo de alocação de vagas em disciplinas baseado em leilão por créditos artificiais, frente à ordenação pelo CR, por modelagem matemática e simulação multi-período.}
+
+  \smallskip
+  \centering
+  \begin{tikzpicture}[node distance=0.35cm]
+    \tikzset{hip/.style={cartao, text width=2.6cm, minimum height=1.5cm}}
+    \node[hip, anchor=north west] (h1) at (0,0) {\chave{H1 · Bem-estar}{Satisfação média $\uparrow$}};
+    \node[hip, anchor=north west] (h2) at ([xshift=0.35cm]h1.north east) {\chave{H2 · Equidade}{Diferença entre faixas de CR $\downarrow$}};
+    \node[hip, anchor=north west] (h3) at ([xshift=0.35cm]h2.north east) {\chave{H3 · Desperdício}{Descarte da carga obtida $\downarrow$}};
+    \node[hip, anchor=north west] (h4) at ([xshift=0.35cm]h3.north east) {\chave{H4 · Rodadas}{Vagas preenchidas em menos rodadas}};
+  \end{tikzpicture}
+
+  \medskip
+  \raggedright
+  \scriptsize
+  Mesma população, mesma grade e mesmos sorteios nos dois mecanismos, de modo que a diferença seja atribuível ao mecanismo.
+\end{frame}
+
+% =====================================================================
+\capitulo{2}{Fundamentação teórica}{Fundamentação teórica}
+% =====================================================================
+
+\begin{frame}{Desenho de Mecanismos e Teoria dos Leilões}
+    \vspace{0.5em}
+  O Desenho de Mecanismos estuda a criação de sistemas que alcancem resultado socialmente desejável mesmo quando os participantes possuem informações privadas ou interesses conflitantes.
+
+  \medskip
+  Leilões combinatórios são um mecanismo comum de alocação de recursos disputados por múltiplos agentes, e já foram aplicados na matrícula de universidades:
+
+  \begin{itemize}
+    \item Booth School of Business, Universidade de Chicago
+    \item Kellogg School of Management, Universidade Northwestern
+    \item Haas School of Business, Universidade da Califórnia em Berkeley
+    \item Sloan School of Management, MIT
+    \item Columbia, Princeton e Yale
+  \end{itemize}
+
+  \smallskip
+  \destaque{Mercado de moeda artificial}{O teto estrito do orçamento desfavorece o uso de modelos como o Leilão VCG, e a alocação do leilão combinatório é modelada como o Problema de Determinação de Vencedores.}
+\end{frame}
+
+\begin{frame}{Problemas da Mochila e Programação Linear Inteira}
+  \centering
+  \begin{tikzpicture}[node distance=0.45cm]
+    \tikzset{variante/.style={etapa, text width=2.6cm, minimum height=1.9cm}}
+    \node[variante] (kp) {\textbf{Mochila 0-1}\\[2pt]Itens com peso e benefício, capacidade única};
+    \node[variante, right=of kp] (dkp) {\textbf{Multidimensional}\\[2pt]Vários agentes e bens com várias unidades};
+    \node[variante, right=of dkp] (cg) {\textbf{Grafo de conflito}\\[2pt]Exclusão mútua entre turmas};
+    \node[variante, right=of cg, fill=ufba_blue!18, line width=1pt] (np) {\textbf{NP-difícil}\\[2pt]Sem algoritmo exato polinomial (assumindo $P \neq NP$)};
+    \draw[seta] (kp) -- (dkp);
+    \draw[seta] (dkp) -- (cg);
+    \draw[seta] (cg) -- (np);
+  \end{tikzpicture}
+
+  \medskip
+  \destaque{Viabilidade computacional da PLI}{A PLI soluciona a mochila através da relaxação linear e do \textit{branch-and-bound}. O teto do orçamento reduz o espaço de busca do algoritmo, tornando seu tempo de execução viável apesar de sua natureza não-polinomial.}
+\end{frame}
+
+% =====================================================================
+\capitulo{3}{Formalização matemática}{Formalização matemática}
+% =====================================================================
+
+\begin{frame}{Problema central de alocação}
+  \begin{columns}[T]
+    \column{.54\textwidth}
+    \destaque{Modelo}{%
+      \vspace{-0.6em}
+      \begin{align*}
+        \max \quad & Z = \sum_{(a,x) \in D} p_{a,x} \cdot z_{a,x} \\
+        \text{s.a.} \quad
+        & \textstyle\sum_{a \in A} z_{a,x} \le q_x && \forall x \in B \\
+        & \textstyle\sum_{x \in B} w_x \cdot z_{a,x} \le W_a && \forall a \\
+        & \textstyle\sum_{x \in X} z_{a,x} \le 1 && \forall a, \forall X \in E
+      \end{align*}
+      \vspace{-1.2em}}
+    \column{.42\textwidth}
+    \destaque{Na matrícula}{%
+      \scriptsize
+      \setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.4cm}@{}}
+        $a \in A$ & Estudante \\
+        $x \in B$ & Turma ofertada \\
+        $(a,x) \in D$ & Solicitação \\
+        $z_{a,x} \in \{0,1\}$ & Vaga concedida \\
+        $p_{a,x}$ & Prioridade \\
+        $q_x$ & Vagas da turma \\
+        $w_x$ & Carga horária \\
+        $W_a$ & Carga máxima \\
+        $X \in E$ & Mesma disciplina ou horário \\
+      \end{tabular}}
+  \end{columns}
+
+  \medskip
+  \raggedright
+  \scriptsize
+  Em rodadas sucessivas, a oferta e a capacidade descontam o que foi alocado, e o bem recebido sai da demanda junto com os seus excludentes.
+\end{frame}
+
+\begin{frame}{Dois mecanismos, uma formulação}
+  \centering
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{>{\bfseries}lXX}
+    \toprule
+     & \textbf{Leilão por créditos} & \textbf{Ordenação pelo CR} \\
+    \midrule
+    Prioridade $p_{a,x}$ & Lance $c_{a,x}$ por solicitação, com $\sum_x c_{a,x} \le C_a$ & Escalar $P_a$ por aluno, igual em todas as suas demandas \\
+    Resolvedor & PLI: determinação exata de vencedores & Ditadura serial (gulosa) \\
+    Viabilidade & Verificada no resolvedor global & Exigida do aluno antes de pedir \\
+    \bottomrule
+  \end{tabularx}
+
+  \medskip
+  \raggedright
+  \scriptsize
+  No leilão o preço é uniforme na turma e vale o maior lance recusado, limitado pelo menor aceito. O vencedor retém a folga entre o que ofertou e o que pagou, e segue disputando outras vagas com o saldo.
+\end{frame}
+
+% =====================================================================
+\capitulo{4}{Modelo de simulação}{Modelo de simulação}
+% =====================================================================
+
+\begin{frame}{Universidade sintética}
+  \centering
+    \begin{tikzpicture}[x=1.2cm, y=-0.70cm,
+      disc/.style={draw=black!40, line width=0.4pt, rounded corners=1.5pt, fill=white,
+        minimum width=0.82cm, minimum height=0.32cm, inner sep=0pt, font=\tiny},
+      alcancada/.style={disc, fill=black!12, draw=black!60},
+      raiz/.style={disc, fill=corLeilao!25, draw=corLeilao, line width=0.7pt},
+      seta/.style={draw=black!50, line width=0.35pt, ->, shorten >=1.5pt, shorten <=1.5pt}]
+    \foreach \k in {1,...,6} {
+      \foreach \i in {1,...,6} { \node[disc] (n\k\i) at (\k,\i) {\i\,h}; }
+    }
+    \foreach \k/\turmas in {1/10, 2/9, 3/8, 4/7, 5/6, 6/5} {
+      \node[font=\tiny] at (\k,0.05) {Nível \k};
+      \node[font=\tiny, text=black!60] at (\k,6.95) {\turmas{} turmas};
+    }
+    \foreach \x/\turmas in {7.6/{4 turmas}, 8.6/{3 turmas}, 9.6/{2 turmas}, 10.6/{1 turma}} {
+      \foreach \i in {1,...,6} { \node[disc] at (\x,\i) {\i\,h}; }
+      \node[font=\tiny, text=black!60] at (\x,6.95) {\turmas};
+    }
+    \node[font=\tiny] at (9.1,0.05) {Optativas};
+    \foreach \o/\d in {n11/n22, n11/n23,
+        n22/n33, n22/n34, n23/n34, n23/n35,
+        n33/n44, n33/n45, n34/n45, n34/n46, n35/n46, n35/n41,
+        n44/n55, n44/n56, n45/n56, n45/n51, n46/n51, n46/n52, n41/n52, n41/n53,
+        n55/n66, n55/n61, n56/n61, n56/n62, n51/n62, n51/n63, n52/n63, n52/n64,
+        n53/n64, n53/n65}
+      { \draw[seta] (\o) -- (\d); }
+    \foreach \k/\i in {2/2, 2/3, 3/3, 3/4, 3/5, 4/4, 4/5, 4/6, 4/1,
+        5/5, 5/6, 5/1, 5/2, 5/3, 6/1, 6/2, 6/3, 6/4, 6/5, 6/6}
+      { \node[alcancada] at (n\k\i) {\i\,h}; }
+    \node[raiz] at (n11) {1\,h};
+    \end{tikzpicture}
+
+  \medskip
+  \scriptsize
+  \textbf{Conclusão do curso:} aprovação nas 36 obrigatórias (126 h) e em 24 h de optativas, dentro de 15 períodos.
+  \smallskip
+  \textbf{Vagas por turma:} 50
+\end{frame}
+
+\begin{frame}{O ciclo de um período letivo}
+  \centering
+  \begin{tikzpicture}[node distance=0.75cm and 0.5cm]
+    \tikzset{ciclo/.style={etapa, text width=2.5cm, minimum height=1.95cm, font=\tiny}}
+    \node[ciclo] (i) {\textbf{Interesse}\\[2pt]Produto do interesse pela disciplina e pelo horário da turma};
+    \node[ciclo, right=of i] (u) {\textbf{Utilidade}\\[2pt]Interesse normalizado; a inelegível passa o valor aos seus pré-requisitos};
+    \node[ciclo, right=of u] (s) {\textbf{Seletividade}\\[2pt]A utilidade de reserva corta o que vale menos que a opção externa};
+    \node[ciclo, right=of s] (p) {\textbf{Pedido}\\[2pt]Mochila que o aluno resolve: lances no leilão, grade viável na ordenação};
+    \node[ciclo, below=of p] (al) {\textbf{Alocação}\\[2pt]As rodadas decidem as vagas: PLI no leilão, fila por CR na ordenação};
+    \node[ciclo, left=of al] (de) {\textbf{Descarte}\\[2pt]O que não cabe na disponibilidade do aluno vira vaga desperdiçada};
+    \node[ciclo, left=of de] (no) {\textbf{Notas}\\[2pt]A turma cursada é aprovada ou não, o CR do aluno se atualiza e, no leilão, ele ganha créditos de volta};
+    \node[ciclo, left=of no] (fl) {\textbf{Flutuação}\\[2pt]Interesse, seletividade e disponibilidade variam em torno da âncora};
+    \draw[seta] (i) -- (u);
+    \draw[seta] (u) -- (s);
+    \draw[seta] (s) -- (p);
+    \draw[seta] (p) -- (al);
+    \draw[seta] (al) -- (de);
+    \draw[seta] (de) -- (no);
+    \draw[seta] (no) -- (fl);
+    \draw[seta] (fl) -- (i);
+  \end{tikzpicture}
+
+  \medskip
+  {\scriptsize Os dois mecanismos percorrem o mesmo ciclo, e diferem apenas no pedido e na alocação.}
+\end{frame}
+
+% =====================================================================
+\capitulo{5}{Desenho experimental}{Desenho experimental}
+% =====================================================================
+
+\begin{frame}{Cenário do experimento principal}
+  \begin{columns}[c]
+    \column{.44\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=0.5cm]
+      \tikzset{fase/.style={etapa, align=left, text width=4.0cm, minimum height=0.95cm, font=\scriptsize}}
+      \node[fase] (pre) {\textbf{Pré-população}\\[2pt]14 períodos simulados, fora da medição};
+      \node[fase, below=of pre, fill=ufba_blue!18, line width=1pt] (obs) {\textbf{Observação}\\[2pt]20 coortes de calouros entram e são medidas};
+      \node[fase, below=of obs] (fim) {\textbf{Finalização}\\[2pt]Termina com a saída do último observado};
+      \draw[seta] (pre) -- (obs);
+      \draw[seta] (obs) -- (fim);
+    \end{tikzpicture}
+    \column{.52\textwidth}
+    \centering
+    \scriptsize
+    \setlength{\tabcolsep}{6pt}
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabular}{lc}
+      \toprule
+      Parâmetro & Valor \\
+      \midrule
+      Sementes por mecanismo & 50 \\
+      Coortes observadas ($m$) & 20 \\
+      Permanência máxima ($j$) & 15 \\
+      Horizonte ($|T| = 2(j-1) + m$) & 48 \\
+      Rodadas por período (máx.) & 10 \\
+      Alunos observados por semente & 5\,000 \\
+      Calouros por período & 250 \\
+      Probabilidade de aprovação & 0,75 \\
+      Orçamento inicial / mín. / máx. & 6 / 5 / 30 \\
+      Horários disponíveis & 11 \\
+      \bottomrule
+    \end{tabular}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Comparação pareada por semente}
+  \begin{columns}[c]
+    \column{.56\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=0.45cm and 0.45cm]
+      \tikzset{braco/.style={etapa, text width=2.05cm, minimum height=0.9cm, font=\scriptsize}}
+      \node[braco, fill=white, draw=black!55] (sem) {\textbf{Semente $k$}};
+      \node[braco, above right=of sem] (ord) {Ordenação pelo CR};
+      \node[braco, below right=of sem] (lei) {Leilão por créditos};
+      \node[braco, right=1.95cm of sem, fill=ufba_blue!18, line width=1pt] (dif) {$d_k = f_k^{[L]} - f_k^{[O]}$};
+      \draw[seta] (sem) -- (ord);
+      \draw[seta] (sem) -- (lei);
+      \draw[seta] (ord) -- (dif);
+      \draw[seta] (lei) -- (dif);
+    \end{tikzpicture}
+
+    \smallskip
+    {\scriptsize A semente fixa população, grade, interesses, flutuações e notas nos dois braços.}
+    \column{.40\textwidth}
+    \destaque{Inferência}{%
+      \vspace{-0.8em}
+      \begin{align*}
+        \bar{d} &= \frac{1}{n} \sum_{k=1}^{n} d_k \\
+        \text{IC}_{95\%} &= \bar{d} \pm 1{,}96 \cdot \frac{\sigma_d}{\sqrt{n}}
+      \end{align*}
+      \vspace{-1.1em}
+      \par
+      {\scriptsize Teste do sinal sobre as $n$ sementes.}}
+  \end{columns}
+
+  \medskip
+  \raggedright
+  \scriptsize
+  A rodada de alocação é o único ponto em que os mecanismos diferem. A unidade de réplica é a semente: 50 observações independentes no experimento principal.
+\end{frame}
+
+\begin{frame}{Métricas de comparação}
+  \centering
+  \renewcommand{\arraystretch}{1.35}
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.3cm}X}
+    \toprule
+    \textbf{Grandeza} & \textbf{Definição} \\
+    \midrule
+    Satisfação $\psi$ & Soma das utilidades das turmas deferidas no período, com utilidade total igual a 1 por aluno \\
+    Equidade $\phi$ & Índice de Jain sobre as satisfações dos alunos observados \\
+    Ocupação $\theta$ & Fração da carga horária obtida que o aluno de fato cursou \\
+    Rodada média $\bar{r}$ & Rodada de alocação média das vagas deferidas no período \\
+    Progresso $\rho$ & Fração da exigência do curso já cumprida \\
+    Taxa de conclusão $\kappa$ & Parcela dos observados que integraliza dentro da permanência \\
+    \bottomrule
+  \end{tabularx}
+
+  \medskip
+  \raggedright
+  \scriptsize
+  Todas medidas sobre os alunos observados, com séries pela idade do aluno. A equidade é grandeza do conjunto e a taxa de conclusão é um número por execução.
+\end{frame}
+
+\begin{frame}{Implementação e execução}
+  \begin{columns}[T]
+    \column{.47\textwidth}
+    \centering
+    \begin{tikzpicture}[node distance=0.2cm]
+      \tikzset{pilha/.style={cartao, text width=4.2cm, minimum height=0.85cm, font=\scriptsize}}
+      \node[pilha] (q2) {\chave{Alocação}{PLI no PuLP, resolvida pelo CBC; varredura gulosa na linha de base}};
+      \node[pilha, below=of q2] (q3) {\chave{Mochilas do estudante}{SciPy com HiGHS}};
+      \node[pilha, below=of q3] (q4) {\chave{Sorteios}{NumPy a partir da semente, na inicialização}};
+      \node[pilha, below=of q4] (q5) {\chave{Persistência e interface}{SQLite por experimento, API FastAPI, interface React}};
+    \end{tikzpicture}
+    \column{.49\textwidth}
+    \centering
+    \scriptsize
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{ll}
+      \toprule
+      Processador & Ryzen 5 7600, 6 núcleos \\
+      Memória & 16 GB \\
+      Resolvedor da PLI & CBC, via PuLP 3.3.2 \\
+      \midrule
+      Experimentos & 14 (1 principal, 13 de sens.) \\
+      Execução & 81,32 h de relógio \\
+      Dados brutos & 63,93 GiB em SQLite \\
+      Aluno-período & 7,4 milhões \\
+      Solicitações & 52,7 milhões \\
+      PLI do leilão & 3,54 h, 39\% do custo \\
+      Rodada da PLI & 0,89 s média, 20,8 s máx. \\
+      \bottomrule
+    \end{tabular}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\capitulo{6}{Resultados e discussão}{Resultados e discussão}
+% =====================================================================
+
+\begin{frame}{Verificação da hipótese: diferença pareada}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{lccccl}
+    \toprule
+    Grandeza & Ordenação & Leilão & $\bar{d}$ & $L > O$ & Hipótese \\
+    \midrule
+    Satisfação ($\bar{\psi}$) & $0{,}3837$ & $0{,}4118$ & $+0{,}0280$ & 50/50 & Sustenta \\
+    Equidade ($\phi$) & $0{,}7991$ & $0{,}8882$ & $+0{,}0891$ & 50/50 & Sustenta \\
+    Ocupação ($\bar{\theta}$) & $0{,}9068$ & $0{,}9254$ & $+0{,}0186$ & 50/50 & Sustenta \\
+    Rodada média ($\bar{r}$) & $1{,}0306$ & $1{,}2399$ & $+0{,}2093$ & 50/50 & \textbf{Não sustenta} \\
+    \midrule
+    Progresso ($\bar{\rho}$) & $0{,}5753$ & $0{,}5771$ & $+0{,}0018$ & 49/50 & Fora da hipótese \\
+    Taxa de conclusão ($\kappa$) & $0{,}2892$ & $0{,}2227$ & $\boldsymbol{-0{,}0666}$ & 0/50 & Fora da hipótese \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Bem-estar: satisfação ao longo da idade}
+  \begin{columns}[T]
+    \column{.49\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[grafico, width=5.3cm, height=4.1cm, xlabel={Idade ($g_a$)}, ylabel={Satisfação média ($\bar{\psi}$)}, xmin=1, xmax=15, xtick={1,3,5,7,9,11,13,15}, enlarge x limits=false, legend to name=sleg:satisfacao, legend columns=1, legend entries={Ordenação pelo CR, Leilão por créditos}]
+          \addplot[serieBase]   coordinates {(1,0.2845) (2,0.4329) (3,0.4210) (4,0.4119) (5,0.3963) (6,0.3746) (7,0.3537) (8,0.3403) (9,0.3396) (10,0.3546) (11,0.3803) (12,0.4061) (13,0.4239) (14,0.4284) (15,0.4208)};
+          \addplot[serieLeilao] coordinates {(1,0.2845) (2,0.4158) (3,0.3979) (4,0.3871) (5,0.3756) (6,0.3627) (7,0.3523) (8,0.3485) (9,0.3581) (10,0.3879) (11,0.4366) (12,0.4845) (13,0.5225) (14,0.5420) (15,0.5464)};
+      \end{axis}
+    \end{tikzpicture}
+
+    \smallskip
+    \pgfplotslegendfromname{sleg:satisfacao}
+    \column{.49\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[grafico, width=5.3cm, height=4.1cm, xlabel={Idade ($g_a$)}, ylabel={Orçamento ($C_a$)}, xmin=1, xmax=15, xtick={1,3,5,7,9,11,13,15}, ymin=0, ymax=32, ytick={0,5,10,15,20,25,30}, enlarge x limits=false, legend to name=sleg:orcamento, legend columns=3, legend entries={Médio, Mínimo, Máximo}]
+          \addplot[serieLeilao] coordinates {(1,6.00) (2,6.52) (3,7.44) (4,8.26) (5,9.06) (6,9.87) (7,10.74) (8,11.60) (9,12.43) (10,13.21) (11,13.95) (12,14.62) (13,15.21) (14,15.66) (15,15.98)};
+          \addplot[extremoA] coordinates {(1,6) (2,5) (3,5) (4,5) (5,5) (6,5) (7,5) (8,5) (9,5) (10,5) (11,5) (12,5) (13,5) (14,5) (15,5)};
+          \addplot[extremoB] coordinates {(1,6) (2,12) (3,16) (4,19) (5,23) (6,23) (7,26) (8,29) (9,29) (10,30) (11,30) (12,30) (13,30) (14,30) (15,30)};
+      \end{axis}
+    \end{tikzpicture}
+
+    \smallskip
+    \pgfplotslegendfromname{sleg:orcamento}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Equidade: índice de Jain}
+  \begin{columns}[T]
+    \column{.49\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[grafico, width=5.3cm, height=4.1cm, xlabel={Idade ($g_a$)}, ylabel={Equidade ($\phi$)}, xmin=1, xmax=15, xtick={1,3,5,7,9,11,13,15}, enlarge x limits=false, legend to name=sleg:equidade, legend columns=1, legend entries={Ordenação pelo CR, Leilão por créditos}]
+          \addplot[serieBase]   coordinates {(1,0.9265) (2,0.9536) (3,0.9496) (4,0.9446) (5,0.9342) (6,0.9087) (7,0.8619) (8,0.8010) (9,0.7352) (10,0.6931) (11,0.6720) (12,0.6629) (13,0.6504) (14,0.6299) (15,0.5996)};
+          \addplot[serieLeilao] coordinates {(1,0.9265) (2,0.9529) (3,0.9501) (4,0.9470) (5,0.9446) (6,0.9387) (7,0.9270) (8,0.9015) (9,0.8641) (10,0.8342) (11,0.8257) (12,0.8333) (13,0.8368) (14,0.8248) (15,0.8011)};
+      \end{axis}
+    \end{tikzpicture}
+
+    \smallskip
+    \pgfplotslegendfromname{sleg:equidade}
+    \column{.49\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[grafico, width=5.3cm, height=4.1cm, xlabel={Idade ($g_a$)}, ylabel={CR médio ($\bar{N}$)}, xmin=1, xmax=15, xtick={1,3,5,7,9,11,13,15}, ymin=6.2, ymax=7.2, ytick={6.3,6.5,6.7,6.9,7.1}, scaled y ticks=false, y tick label style={/pgf/number format/fixed, /pgf/number format/precision=2}, enlarge x limits=false, legend to name=sleg:cr, legend columns=1, legend entries={Ordenação pelo CR, Leilão por créditos}]
+          \addplot[serieBase]   coordinates {(1,6.2752) (2,6.7665) (3,6.8610) (4,6.9235) (5,6.9595) (6,6.9840) (7,6.9919) (8,6.9957) (9,7.0017) (10,7.0094) (11,7.0182) (12,7.0289) (13,7.0357) (14,7.0377) (15,7.0321)};
+          \addplot[serieLeilao] coordinates {(1,6.2752) (2,6.7681) (3,6.8659) (4,6.9274) (5,6.9649) (6,6.9918) (7,7.0084) (8,7.0226) (9,7.0357) (10,7.0446) (11,7.0509) (12,7.0602) (13,7.0716) (14,7.0837) (15,7.0933)};
+      \end{axis}
+    \end{tikzpicture}
+
+    \smallskip
+    \pgfplotslegendfromname{sleg:cr}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Por faixa de CR: satisfação, equidade e ocupação}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.23\textwidth, height=4.2cm, group style={group size=3 by 1, horizontal sep=1.4cm}, xlabel={Faixa de CR}, xmin=0.4, xmax=6.6, xtick={1,2,3,4,5,6}, xticklabels={{0,0--5,0},{5,0--6,0},{6,0--6,5},{6,5--7,0},{7,0--7,5},{7,5--10,0}}, x tick label style={font=\tiny, rotate=45, anchor=east}, enlarge x limits=false]
+        \nextgroupplot[ylabel={Satisfação média ($\bar{\psi}$)}, ymin=0, legend to name=sleg:faixas, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[serieBase]   coordinates {(1,0.2970) (2,0.4119) (3,0.2547) (4,0.3237) (5,0.4753) (6,0.4680)};
+        \addplot[serieLeilao] coordinates {(1,0.2967) (2,0.4123) (3,0.3868) (4,0.4160) (5,0.4368) (6,0.4078)};
+        \nextgroupplot[ylabel={Equidade ($\phi$)}, ymin=0.6, ymax=1.0]
+        \addplot[serieBase]   coordinates {(1,0.9287) (2,0.9439) (3,0.6882) (4,0.7366) (5,0.8590) (6,0.9024)};
+        \addplot[serieLeilao] coordinates {(1,0.9288) (2,0.9525) (3,0.9276) (4,0.8817) (5,0.8707) (6,0.8985)};
+        \nextgroupplot[ylabel={Ocupação média ($\bar{\theta}$)}, ymin=0.8, ymax=1.0]
+        \addplot[serieBase]   coordinates {(1,0.8244) (2,0.8974) (3,0.9446) (4,0.9348) (5,0.8999) (6,0.8581)};
+        \addplot[serieLeilao] coordinates {(1,0.8249) (2,0.8921) (3,0.9059) (4,0.9370) (5,0.9446) (6,0.9119)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:faixas}
+\end{frame}
+
+\begin{frame}{Desperdício: solicitações e deferimentos}
+  \begin{columns}[c]
+    \column{.64\textwidth}
+    \centering
+    \fontsize{8}{10}\selectfont
+    \setlength{\tabcolsep}{3pt}
+    \renewcommand{\arraystretch}{1.1}
+    \begin{tabular}{lcccccc}
+    \toprule
+     & \multicolumn{3}{c}{Ordenação pelo CR} & \multicolumn{3}{c}{Leilão por créditos} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    Faixa de CR & Solicita & Defere & Taxa & Solicita & Defere & Taxa \\
+    \midrule
+    \multicolumn{7}{l}{\textit{Obrigatórias}} \\
+    0,0--5,0   & 5,86 & 5,86 & 99,9\% & 6,31 & 5,85 & 92,7\% \\
+    6,0--6,5   & 4,20 & 2,66 & 63,3\% & 8,45 & 3,61 & 42,8\% \\
+    7,0--7,5   & 2,92 & 2,92 & 100,0\% & 6,95 & 2,62 & 37,7\% \\
+    7,5--10,0  & 3,56 & 3,56 & 100,0\% & 9,01 & 3,30 & 36,6\% \\
+    \midrule
+    \multicolumn{7}{l}{\textit{Optativas}} \\
+    6,0--6,5   & 2,65 & 0,37 & 14,1\% & 1,78 & 0,89 & 50,1\% \\
+    7,5--10,0  & 1,40 & 1,40 & 100,0\% & 2,02 & 0,94 & 46,4\% \\
+    \bottomrule
+  \end{tabular}
+    \column{.34\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[grafico, width=3.7cm, height=3.6cm, xlabel={Idade ($g_a$)}, ylabel={Ocupação média ($\bar{\theta}$)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, enlarge x limits=false, legend to name=sleg:ocupacao, legend columns=1, legend entries={Ordenação pelo CR, Leilão por créditos}]
+          \addplot[serieBase]   coordinates {(1,0.8188) (2,0.8733) (3,0.8538) (4,0.8553) (5,0.8624) (6,0.8767) (7,0.8874) (8,0.8980) (9,0.9115) (10,0.9280) (11,0.9455) (12,0.9634) (13,0.9775) (14,0.9871) (15,0.9918)};
+          \addplot[serieLeilao] coordinates {(1,0.8188) (2,0.8936) (3,0.8780) (4,0.8774) (5,0.8850) (6,0.9052) (7,0.9181) (8,0.9260) (9,0.9373) (10,0.9517) (11,0.9643) (12,0.9744) (13,0.9826) (14,0.9891) (15,0.9938)};
+      \end{axis}
+    \end{tikzpicture}
+
+    \smallskip
+    \pgfplotslegendfromname{sleg:ocupacao}
+  \end{columns}
+
+  \smallskip
+  \raggedright
+  \scriptsize
+  \begin{itemize}
+    \item A ordenação defere tudo que vem das faixas mais altas e raciona nas intermediárias;
+    \item \textbf{O leilão raciona em todas as faixas, em proporção próxima.}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Rodadas de alocação: a hipótese que falha}
+  \begin{columns}[T]
+    \column{.49\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[grafico, width=5.3cm, height=4.1cm, xlabel={Idade ($g_a$)}, ylabel={Rodada média ($\bar{r}$)}, xmin=1, xmax=15, xtick={1,3,5,7,9,11,13,15}, ymin=1.0, ymax=1.75, enlarge x limits=false, legend to name=sleg:rodadas, legend columns=1, legend entries={Ordenação pelo CR, Leilão por créditos}]
+          \addplot[serieBase]   coordinates {(1,1.0000) (2,1.0216) (3,1.0243) (4,1.0359) (5,1.0366) (6,1.0317) (7,1.0277) (8,1.0277) (9,1.0301) (10,1.0353) (11,1.0389) (12,1.0396) (13,1.0379) (14,1.0360) (15,1.0350)};
+          \addplot[serieLeilao] coordinates {(1,1.0000) (2,1.6935) (3,1.6255) (4,1.5102) (5,1.4307) (6,1.3400) (7,1.2615) (8,1.1931) (9,1.1401) (10,1.1017) (11,1.0768) (12,1.0607) (13,1.0506) (14,1.0412) (15,1.0343)};
+      \end{axis}
+    \end{tikzpicture}
+
+    \smallskip
+    \pgfplotslegendfromname{sleg:rodadas}
+    \column{.49\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[grafico, width=5.3cm, height=4.1cm, xlabel={Idade ($g_a$)}, ylabel={Orçamento ($C_a$)}, xmin=1, xmax=15, xtick={1,3,5,7,9,11,13,15}, ymin=0, ymax=32, ytick={0,5,10,15,20,25,30}, enlarge x limits=false, legend to name=sleg:orcamentor, legend columns=3, legend entries={Médio, Mínimo, Máximo}]
+          \addplot[serieLeilao] coordinates {(1,6.00) (2,6.52) (3,7.44) (4,8.26) (5,9.06) (6,9.87) (7,10.74) (8,11.60) (9,12.43) (10,13.21) (11,13.95) (12,14.62) (13,15.21) (14,15.66) (15,15.98)};
+          \addplot[extremoA] coordinates {(1,6) (2,5) (3,5) (4,5) (5,5) (6,5) (7,5) (8,5) (9,5) (10,5) (11,5) (12,5) (13,5) (14,5) (15,5)};
+          \addplot[extremoB] coordinates {(1,6) (2,12) (3,16) (4,19) (5,23) (6,23) (7,26) (8,29) (9,29) (10,30) (11,30) (12,30) (13,30) (14,30) (15,30)};
+      \end{axis}
+    \end{tikzpicture}
+
+    \smallskip
+    \pgfplotslegendfromname{sleg:orcamentor}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Progresso curricular e conclusão do curso}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.23\textwidth, height=4.2cm, group style={group size=3 by 1, horizontal sep=1.3cm}, xlabel={Idade ($g_a$)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, enlarge x limits=false]
+        \nextgroupplot[ylabel={Progresso médio ($\bar{\rho}$)}, ymin=0, legend to name=sleg:progresso, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[serieBase]   coordinates {(1,0.0860) (2,0.1684) (3,0.2518) (4,0.3346) (5,0.4154) (6,0.4920) (7,0.5635) (8,0.6294) (9,0.6886) (10,0.7417) (11,0.7879) (12,0.8271) (13,0.8586) (14,0.8831) (15,0.9021)};
+        \addplot[serieLeilao] coordinates {(1,0.0860) (2,0.1661) (3,0.2469) (4,0.3277) (5,0.4073) (6,0.4837) (7,0.5572) (8,0.6259) (9,0.6868) (10,0.7408) (11,0.7896) (12,0.8340) (13,0.8723) (14,0.9041) (15,0.9291)};
+        \nextgroupplot[ylabel={Carga aprovada no período}, ymin=0]
+        \addplot[serieBase]   coordinates {(1,12.89) (2,12.36) (3,12.50) (4,12.42) (5,12.13) (6,11.52) (7,10.85) (8,10.07) (9,9.25) (10,8.40) (11,7.39) (12,6.30) (13,5.25) (14,4.35) (15,3.67)};
+        \addplot[serieLeilao] coordinates {(1,12.89) (2,12.03) (3,12.12) (4,12.10) (5,11.93) (6,11.49) (7,11.14) (8,10.60) (9,9.76) (10,8.80) (11,7.92) (12,7.07) (13,6.16) (14,5.22) (15,4.37)};
+        \nextgroupplot[ylabel={Taxa de conclusão ($\kappa$)}, ymin=0]
+        \addplot[serieBase]   coordinates {(1,0.0000) (2,0.0000) (3,0.0000) (4,0.0000) (5,0.0000) (6,0.0000) (7,0.0000) (8,0.0000) (9,0.0002) (10,0.0020) (11,0.0131) (12,0.0444) (13,0.1041) (14,0.1898) (15,0.2892)};
+        \addplot[serieLeilao] coordinates {(1,0.0000) (2,0.0000) (3,0.0000) (4,0.0000) (5,0.0000) (6,0.0000) (7,0.0000) (8,0.0000) (9,0.0000) (10,0.0003) (11,0.0030) (12,0.0160) (13,0.0520) (14,0.1219) (15,0.2227)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:progresso}
+\end{frame}
+
+\begin{frame}{Compressão da distribuição da carga}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.27\textwidth, height=2.7cm, group style={group size=2 by 1, horizontal sep=1.5cm}, ylabel={Alunos observados}, ymin=0, enlarge x limits=0.1, y tick label style={/pgf/number format/fixed}, yticklabel={\pgfmathprintnumber{\tick}\%}]
+        \nextgroupplot[ybar, bar width=3.2pt, xlabel={Carga obrigatória aprovada}, xtick={1,2,3,4,5,6,7}, xticklabels={{$<$78},{78--89},{90--101},{102--113},{114--119},{120--125},{126}}, x tick label style={font=\tiny, rotate=40, anchor=east}, ymax=40, legend to name=sleg:histogramas, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[fill=corBase!35, draw=corBase, line width=0.4pt] coordinates {(1,4.77) (2,5.23) (3,8.11) (4,17.74) (5,16.47) (6,18.52) (7,29.17)};
+        \addplot[fill=corLeilao!35, draw=corLeilao, line width=0.4pt] coordinates {(1,0.19) (2,1.27) (3,7.83) (4,26.26) (5,21.56) (6,20.62) (7,22.28)};
+        \draw[limiar] ({axis cs:6.5,0}|-{rel axis cs:0,0}) -- ({axis cs:6.5,0}|-{rel axis cs:0,1});
+        \nextgroupplot[ybar, bar width=3.2pt, xlabel={Carga optativa aprovada}, xtick={1,2,3,4,5,6,7}, xticklabels={{$<$6},{6--11},{12--17},{18--23},{24--29},{30--35},{$\geq$36}}, x tick label style={font=\tiny, rotate=40, anchor=east}, ymax=100]
+        \addplot[fill=corBase!35, draw=corBase, line width=0.4pt] coordinates {(1,1.48) (2,4.44) (3,7.05) (4,8.52) (5,63.68) (6,13.67) (7,1.16)};
+        \addplot[fill=corLeilao!35, draw=corLeilao, line width=0.4pt] coordinates {(1,0.06) (2,0.28) (3,0.98) (4,2.65) (5,74.60) (6,19.50) (7,1.93)};
+        \draw[limiar] ({axis cs:4.5,0}|-{rel axis cs:0,0}) -- ({axis cs:4.5,0}|-{rel axis cs:0,1});
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:histogramas}
+
+  \smallskip
+  \scriptsize
+  A exigência do diploma fica acima da mediana da coorte nos dois mecanismos, de modo que integraliza quem está na cauda superior. O leilão comprime a distribuição e esvazia as duas caudas, e a de cima produzia os diplomas.
+\end{frame}
+
+\begin{frame}{Dispersão da demanda pela grade}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.33\textwidth, height=4.3cm,
+        group style={group size=2 by 1, horizontal sep=0.8cm, y descriptions at=edge left},
+        colormap={densidade}{rgb255(0cm)=(255,255,255); rgb255(1cm)=(35,35,35)},
+        point meta min=0, point meta max=8.5, grid=none,
+        xlabel={Idade ($g_a$)}, xmin=0.5, xmax=15.5, ymin=-0.5, ymax=6.5,
+        xtick={1,3,5,7,9,11,13,15}, ytick={0,1,2,3,4,5,6}, yticklabels={Opt,1,2,3,4,5,6},
+        enlarge x limits=false, enlarge y limits=false, tick align=outside,
+        title style={font=\scriptsize, yshift=6pt}]
+        \nextgroupplot[ylabel={Nível da grade}, title={Ordenação pelo CR}]
+        \addplot[matrix plot*, mesh/cols=15, point meta=explicit] coordinates {
+          (1,0) [0.000] (2,0) [2.007] (3,0) [2.004] (4,0) [2.100] (5,0) [2.216] (6,0) [2.356] (7,0) [2.423] (8,0) [2.426] (9,0) [2.322] (10,0) [2.115] (11,0) [1.824] (12,0) [1.520] (13,0) [1.257] (14,0) [1.077] (15,0) [0.977]
+          (1,1) [6.000] (2,1) [2.145] (3,1) [0.445] (4,1) [0.063] (5,1) [0.006] (6,1) [0.001] (7,1) [0.000] (8,1) [0.000] (9,1) [0.000] (10,1) [0.000] (11,1) [0.000] (12,1) [0.000] (13,1) [0.000] (14,1) [0.000] (15,1) [0.000]
+          (1,2) [0.000] (2,2) [2.346] (3,2) [3.575] (4,2) [1.942] (5,2) [0.609] (6,2) [0.131] (7,2) [0.022] (8,2) [0.003] (9,2) [0.000] (10,2) [0.000] (11,2) [0.000] (12,2) [0.000] (13,2) [0.000] (14,2) [0.000] (15,2) [0.000]
+          (1,3) [0.000] (2,3) [0.000] (3,3) [0.527] (4,3) [2.379] (5,3) [3.028] (6,3) [1.933] (7,3) [0.780] (8,3) [0.228] (9,3) [0.055] (10,3) [0.011] (11,3) [0.003] (12,3) [0.001] (13,3) [0.000] (14,3) [0.000] (15,3) [0.000]
+          (1,4) [0.000] (2,4) [0.000] (3,4) [0.000] (4,4) [0.054] (5,4) [0.678] (6,4) [1.988] (7,4) [2.636] (8,4) [2.163] (9,4) [1.341] (10,4) [0.748] (11,4) [0.434] (12,4) [0.294] (13,4) [0.233] (14,4) [0.208] (15,4) [0.202]
+          (1,5) [0.000] (2,5) [0.000] (3,5) [0.000] (4,5) [0.000] (5,5) [0.002] (6,5) [0.071] (7,5) [0.454] (8,5) [1.179] (9,5) [1.742] (10,5) [1.807] (11,5) [1.519] (12,5) [1.143] (13,5) [0.850] (14,5) [0.668] (15,5) [0.572]
+          (1,6) [0.000] (2,6) [0.000] (3,6) [0.000] (4,6) [0.000] (5,6) [0.000] (6,6) [0.000] (7,6) [0.003] (8,6) [0.036] (9,6) [0.181] (10,6) [0.461] (11,6) [0.760] (12,6) [0.939] (13,6) [0.973] (14,6) [0.911] (15,6) [0.817]
+        };
+        \nextgroupplot[title={Leilão por créditos}, colorbar,
+            colorbar style={font=\tiny, width=0.16cm,
+            ylabel={Solicitações por aluno}, ylabel style={font=\tiny, rotate=0}}]
+        \addplot[matrix plot*, mesh/cols=15, point meta=explicit] coordinates {
+          (1,0) [0.000] (2,0) [1.170] (3,0) [1.526] (4,0) [1.904] (5,0) [2.279] (6,0) [2.674] (7,0) [2.989] (8,0) [3.128] (9,0) [2.896] (10,0) [2.317] (11,0) [1.611] (12,0) [1.012] (13,0) [0.593] (14,0) [0.330] (15,0) [0.182]
+          (1,1) [6.000] (2,1) [5.013] (3,1) [1.215] (4,1) [0.219] (5,1) [0.029] (6,1) [0.003] (7,1) [0.000] (8,1) [0.000] (9,1) [0.000] (10,1) [0.000] (11,1) [0.000] (12,1) [0.000] (13,1) [0.000] (14,1) [0.000] (15,1) [0.000]
+          (1,2) [0.000] (2,2) [5.142] (3,2) [8.307] (4,2) [5.060] (5,2) [1.906] (6,2) [0.512] (7,2) [0.106] (8,2) [0.018] (9,2) [0.003] (10,2) [0.000] (11,2) [0.000] (12,2) [0.000] (13,2) [0.000] (14,2) [0.000] (15,2) [0.000]
+          (1,3) [0.000] (2,3) [0.000] (3,3) [1.073] (4,3) [4.962] (5,3) [6.782] (6,3) [4.903] (7,3) [2.319] (8,3) [0.794] (9,3) [0.215] (10,3) [0.049] (11,3) [0.011] (12,3) [0.003] (13,3) [0.001] (14,3) [0.000] (15,3) [0.000]
+          (1,4) [0.000] (2,4) [0.000] (3,4) [0.000] (4,4) [0.114] (5,4) [1.356] (6,4) [4.094] (7,4) [5.802] (8,4) [5.033] (9,4) [3.059] (10,4) [1.422] (11,4) [0.537] (12,4) [0.181] (13,4) [0.060] (14,4) [0.022] (15,4) [0.010]
+          (1,5) [0.000] (2,5) [0.000] (3,5) [0.000] (4,5) [0.000] (5,5) [0.003] (6,5) [0.095] (7,5) [0.684] (8,5) [2.110] (9,5) [3.710] (10,5) [4.488] (11,5) [4.200] (12,5) [3.256] (13,5) [2.205] (14,5) [1.353] (15,5) [0.784]
+          (1,6) [0.000] (2,6) [0.000] (3,6) [0.000] (4,6) [0.000] (5,6) [0.000] (6,6) [0.000] (7,6) [0.001] (8,6) [0.019] (9,6) [0.135] (10,6) [0.480] (11,6) [1.071] (12,6) [1.696] (13,6) [2.081] (14,6) [2.144] (15,6) [1.980]
+        };
+    \end{groupplot}
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Dispersão da demanda pela grade}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.35\textwidth, height=4.4cm, group style={group size=2 by 1, horizontal sep=1.6cm}, xlabel={Idade ($g_a$)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, enlarge x limits=false]
+        \nextgroupplot[ylabel={Nível médio solicitado}, ymin=0.6, ymax=6.4, ytick={1,2,3,4,5,6}, legend to name=sleg:nivel, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[serieBase]   coordinates {(1,1.000) (2,1.500) (3,2.003) (4,2.520) (5,2.996) (6,3.467) (7,3.894) (8,4.273) (9,4.610) (10,4.896) (11,5.133) (12,5.317) (13,5.443) (14,5.513) (15,5.545)};
+        \addplot[serieLeilao] coordinates {(1,1.000) (2,1.475) (3,1.959) (4,2.445) (5,2.909) (6,3.361) (7,3.778) (8,4.160) (9,4.512) (10,4.810) (11,5.048) (12,5.252) (13,5.430) (14,5.580) (15,5.696)};
+        \nextgroupplot[ylabel={Desvio padrão do nível}, ymin=0, ymax=0.68, ytick={0,0.2,0.4,0.6}, scaled y ticks=false, y tick label style={/pgf/number format/fixed, /pgf/number format/precision=1}]
+        \addplot[serieBase]   coordinates {(1,0.000) (2,0.268) (3,0.275) (4,0.353) (5,0.382) (6,0.429) (7,0.440) (8,0.466) (9,0.498) (10,0.532) (11,0.566) (12,0.584) (13,0.591) (14,0.594) (15,0.600)};
+        \addplot[serieLeilao] coordinates {(1,0.000) (2,0.282) (3,0.285) (4,0.368) (5,0.402) (6,0.444) (7,0.451) (8,0.471) (9,0.476) (10,0.444) (11,0.424) (12,0.440) (13,0.454) (14,0.453) (15,0.428)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:nivel}
+\end{frame}
+
+\begin{frame}{Economia de créditos observada}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.19\textwidth, height=2.7cm, group style={group size=3 by 1, horizontal sep=1.3cm}, enlarge x limits=false]
+        \nextgroupplot[xlabel={Idade ($g_a$)}, ylabel={Lance ($c_{a, x}$)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, ymode=log, ymin=0.9, ymax=26, ytick={1,2,5,10,20}, yticklabels={1,2,5,10,20}, log ticks with fixed point, legend to name=sleg:creditos, legend columns=3, legend entries={Médio, Máximo do aluno, Máximo geral}]
+        \addplot[serieLeilao] coordinates {(1,1.000) (2,1.021) (3,1.031) (4,1.047) (5,1.063) (6,1.083) (7,1.105) (8,1.127) (9,1.147) (10,1.164) (11,1.183) (12,1.200) (13,1.211) (14,1.210) (15,1.200)};
+        \addplot[extremoA] coordinates {(1,1.000) (2,1.172) (3,1.268) (4,1.388) (5,1.509) (6,1.648) (7,1.780) (8,1.882) (9,1.922) (10,1.900) (11,1.852) (12,1.776) (13,1.679) (14,1.553) (15,1.432)};
+        \addplot[extremoB] coordinates {(1,1) (2,7) (3,8) (4,9) (5,12) (6,16) (7,15) (8,15) (9,16) (10,16) (11,22) (12,17) (13,16) (14,16) (15,22)};
+        \nextgroupplot[xlabel={Idade ($g_a$)}, ylabel={Consumo ($\delta_{a, x}$)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, ymode=log, ymin=0.9, ymax=7, ytick={1,2,5}, yticklabels={1,2,5}, log ticks with fixed point]
+        \addplot[serieLeilao] coordinates {(1,1.0000) (2,1.0002) (3,1.0003) (4,1.0003) (5,1.0008) (6,1.0020) (7,1.0027) (8,1.0025) (9,1.0016) (10,1.0010) (11,1.0004) (12,1.0002) (13,1.0001) (14,1.0001) (15,1.0000)};
+        \addplot[extremoA] coordinates {(1,1.0000) (2,1.0010) (3,1.0013) (4,1.0017) (5,1.0042) (6,1.0095) (7,1.0126) (8,1.0108) (9,1.0063) (10,1.0033) (11,1.0013) (12,1.0006) (13,1.0002) (14,1.0001) (15,1.0000)};
+        \addplot[extremoB] coordinates {(1,1) (2,4) (3,3) (4,4) (5,4) (6,5) (7,6) (8,5) (9,5) (10,5) (11,4) (12,4) (13,3) (14,3) (15,2)};
+        \nextgroupplot[xlabel={Idade ($g_a$)}, ylabel={Retorno ($\gamma_{a, x}$)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, ymode=log, ymin=0.9, ymax=11, ytick={1,2,5,10}, yticklabels={1,2,5,10}, log ticks with fixed point]
+        \addplot[serieLeilao] coordinates {(1,1.075) (2,1.175) (3,1.152) (4,1.149) (5,1.157) (6,1.177) (7,1.188) (8,1.195) (9,1.204) (10,1.216) (11,1.230) (12,1.246) (13,1.262) (14,1.279) (15,1.291)};
+        \addplot[extremoA] coordinates {(1,1.815) (2,1.822) (3,1.815) (4,1.814) (5,1.811) (6,1.806) (7,1.794) (8,1.767) (9,1.729) (10,1.682) (11,1.639) (12,1.598) (13,1.552) (14,1.509) (15,1.465)};
+        \addplot[extremoB] coordinates {(1,2) (2,6) (3,5) (4,6) (5,8) (6,7) (7,8) (8,8) (9,9) (10,7) (11,6) (12,6) (13,6) (14,5) (15,4)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:creditos}
+\end{frame}
+
+\begin{frame}{Experimentos de sensibilidade}
+  \scriptsize
+  Treze experimentos de sensibilidade acompanham o principal, cada um alterando um único fator, com 20 sementes por mecanismo. Entre parênteses, em quantas delas o leilão superou a linha de base.
+
+  \smallskip
+  \centering
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lcccccc}
+    \toprule
+    Cenário & $\bar{\psi}$ & $\bar{\theta}$ & $\phi$ & $\bar{r}$ & $\bar{\rho}$ & $\kappa$ \\
+    \midrule
+    Referência            & $0{,}0284$ (20) & $0{,}0188$ (20) & $0{,}0895$ (20) & $0{,}2089$ (20) & $0{,}0017$ (19) & $-0{,}0681$ (0) \\
+    Congestão baixa       & $\boldsymbol{-0{,}0228}$ (0) & $0{,}0146$ (20) & $0{,}0032$ (20) & $0{,}3380$ (20) & $\boldsymbol{-0{,}0111}$ (0) & $-0{,}0531$ (0) \\
+    Congestão alta        & $0{,}0227$ (20) & $0{,}0515$ (20) & $0{,}1953$ (20) & $0{,}0548$ (20) & $\boldsymbol{-0{,}0342}$ (0) & $-0{,}1508$ (0) \\
+    Aprovação alta        & $0{,}0177$ (20) & $0{,}0067$ (20) & $0{,}0564$ (20) & $0{,}1820$ (20) & $\boldsymbol{-0{,}0002}$ (7) & $\boldsymbol{0{,}0242}$ (20) \\
+    Aprovação baixa       & $0{,}0291$ (20) & $0{,}0294$ (20) & $0{,}1092$ (20) & $0{,}2181$ (20) & $0{,}0033$ (20) & $-0{,}0583$ (0) \\
+    Interesse concentrado & $0{,}0326$ (20) & $0{,}0057$ (20) & $0{,}0587$ (20) & $0{,}3752$ (20) & $0{,}0005$ (16) & $-0{,}0064$ (0) \\
+    Interesse diluído     & $0{,}0337$ (20) & $0{,}0336$ (20) & $0{,}1009$ (20) & $0{,}1545$ (20) & $\boldsymbol{-0{,}0025}$ (0) & $-0{,}1057$ (0) \\
+    Orçamento restrito    & $0{,}0284$ (20) & $0{,}0199$ (20) & $0{,}0891$ (20) & $0{,}2173$ (20) & $0{,}0009$ (18) & $-0{,}0632$ (0) \\
+    Orçamento ampliado    & $0{,}0260$ (20) & $0{,}0170$ (20) & $0{,}0892$ (20) & $0{,}1082$ (20) & $0{,}0008$ (17) & $-0{,}0792$ (0) \\
+    Disponib. baixa       & $0{,}0404$ (20) & $0{,}0382$ (20) & $0{,}1205$ (20) & $0{,}2237$ (20) & $0{,}0183$ (20) & $-0{,}0282$ (0) \\
+    Disponib. alta        & $0{,}0090$ (20) & $0{,}0076$ (20) & $0{,}0607$ (20) & $0{,}1839$ (20) & $\boldsymbol{-0{,}0108}$ (0) & $-0{,}0872$ (0) \\
+    Permanência curta     & $\boldsymbol{-0{,}0075}$ (0) & $0{,}0101$ (20) & $0{,}0154$ (20) & $0{,}3776$ (20) & $\boldsymbol{-0{,}0053}$ (0) & $-0{,}0016$ (0) \\
+    Permanência longa     & $0{,}0407$ (20) & $0{,}0234$ (20) & $0{,}1208$ (20) & $0{,}1582$ (20) & $\boldsymbol{-0{,}0001}$ (7) & $-0{,}0809$ (0) \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Congestão}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.19\textwidth, height=2.7cm, group style={group size=3 by 1, horizontal sep=1.35cm}, xlabel={Calouros por período}, xmin=150, xmax=350, xtick={150,250,350}, enlarge x limits=false, scaled y ticks=false, y tick label style={/pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2}]
+        \nextgroupplot[ylabel={Satisfação média ($\bar{\psi}$)}, ymin=0.26, ymax=0.49, ytick={0.30,0.35,0.40,0.45}, legend to name=sleg:sensibilidade, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[serieBase]   coordinates {(150,0.4668) (250,0.3835) (350,0.2841)};
+        \addplot[serieLeilao] coordinates {(150,0.4440) (250,0.4118) (350,0.3068)};
+        \nextgroupplot[ylabel={Equidade ($\phi$)}, ymin=0.60, ymax=0.93, ytick={0.60,0.70,0.80,0.90}]
+        \addplot[serieBase]   coordinates {(150,0.8846) (250,0.7988) (350,0.6339)};
+        \addplot[serieLeilao] coordinates {(150,0.8878) (250,0.8884) (350,0.8292)};
+        \nextgroupplot[ylabel={Rodada média ($\bar{r}$)}, ymin=0.98, ymax=1.40, ytick={1.00,1.10,1.20,1.30,1.40}]
+        \addplot[serieBase]   coordinates {(150,1.0145) (250,1.0308) (350,1.0226)};
+        \addplot[serieLeilao] coordinates {(150,1.3525) (250,1.2398) (350,1.0774)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:sensibilidade}
+
+  \smallskip
+  \raggedright
+  \scriptsize
+  \begin{itemize}
+    \item \textbf{Quanto mais disputada a oferta, maior o ganho do leilão e menor o seu custo em rodadas;}
+    \item A diferença de satisfação troca de sinal na congestão baixa, com as 20 sementes de acordo.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Congestão}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.19\textwidth, height=2.7cm, group style={group size=3 by 1, horizontal sep=1.2cm}, xlabel={Calouros por período}, xmin=150, xmax=350, xtick={150,250,350}, ymin=0, ymax=0.53, ytick={0,0.1,0.2,0.3,0.4,0.5}, y tick label style={/pgf/number format/fixed, /pgf/number format/precision=1}, enlarge x limits=false]
+        \nextgroupplot[ylabel={Correlação com o CR final}, legend to name=sleg:mobilidade, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[serieBase]   coordinates {(150,0.125) (250,0.143) (350,0.471)};
+        \addplot[serieLeilao] coordinates {(150,0.124) (250,0.134) (350,0.207)};
+        \nextgroupplot[ylabel={Correlação com o progresso}]
+        \addplot[serieBase]   coordinates {(150,0.031) (250,0.133) (350,0.483)};
+        \addplot[serieLeilao] coordinates {(150,0.039) (250,0.073) (350,0.356)};
+        \nextgroupplot[ylabel={Correlação com a conclusão}]
+        \addplot[serieBase]   coordinates {(150,0.037) (250,0.090) (350,0.243)};
+        \addplot[serieLeilao] coordinates {(150,0.047) (250,0.055) (350,0.071)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:mobilidade}
+
+  \smallskip
+  \raggedright
+  \scriptsize
+  Correlação de Pearson entre o CR de ingresso e o resultado ao fim da permanência. \textbf{A desvantagem de iniciar a trajetória com CR baixo depende do quanto as vagas são disputadas, e é mais severa sob a ordenação.}
+\end{frame}
+
+\begin{frame}{Probabilidade de aprovação}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.35\textwidth, height=4.4cm, group style={group size=2 by 1, horizontal sep=1.6cm}, xlabel={Probabilidade de aprovação ($P_\text{apr}$)}, xmin=0.62, xmax=0.88, x dir=reverse, xtick={0.65,0.75,0.85}, x tick label style={/pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2}, enlarge x limits=false]
+        \nextgroupplot[ylabel={Ocupação média ($\bar{\theta}$)}, ymin=0.895, ymax=0.945, ytick={0.90,0.91,0.92,0.93,0.94}, y tick label style={/pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2}, legend to name=sleg:ocupaprov, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[serieBase]   coordinates {(0.65,0.9074) (0.75,0.9070) (0.85,0.9016)};
+        \addplot[serieLeilao] coordinates {(0.65,0.9367) (0.75,0.9259) (0.85,0.9083)};
+        \nextgroupplot[ylabel={Taxa de conclusão ($\kappa$)}, ymin=0, ymax=62, ytick={0,20,40,60}, y tick label style={/pgf/number format/fixed}, yticklabel={\pgfmathprintnumber{\tick}\%}]
+        \addplot[serieBase]   coordinates {(0.65,11.70) (0.75,28.82) (0.85,51.98)};
+        \addplot[serieLeilao] coordinates {(0.65,5.87) (0.75,22.00) (0.85,54.40)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:ocupaprov}
+\end{frame}
+
+\begin{frame}{Probabilidade de aprovação}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.27\textwidth, height=3.8cm, group style={group size=3 by 1, horizontal sep=0.6cm, ylabels at=edge left, yticklabels at=edge left}, xlabel={Carga obrigatória}, ylabel={Alunos observados}, ymin=0, ymax=58, enlarge x limits=0.12, xtick={1,2,3,4,5,6,7}, xticklabels={{$<$78},{78--89},{90--101},{102--113},{114--119},{120--125},{126}}, x tick label style={font=\tiny, rotate=50, anchor=east}, y tick label style={/pgf/number format/fixed}, yticklabel={\pgfmathprintnumber{\tick}\%}, title style={font=\scriptsize, yshift=4pt}]
+        \nextgroupplot[ybar, bar width=3.0pt, title={$P_\text{apr} = 0{,}85$}, legend to name=sleg:histaprov, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[fill=corBase!35, draw=corBase, line width=0.4pt] coordinates {(1,0.10) (2,1.25) (3,5.74) (4,11.36) (5,12.60) (6,16.80) (7,52.15)};
+        \addplot[fill=corLeilao!35, draw=corLeilao, line width=0.4pt] coordinates {(1,0.13) (2,0.53) (3,2.29) (4,9.82) (5,13.67) (6,19.15) (7,54.41)};
+        \draw[limiar] ({axis cs:6.5,0}|-{rel axis cs:0,0}) -- ({axis cs:6.5,0}|-{rel axis cs:0,1});
+        \nextgroupplot[ybar, bar width=3.0pt, title={$P_\text{apr} = 0{,}75$}]
+        \addplot[fill=corBase!35, draw=corBase, line width=0.4pt] coordinates {(1,4.72) (2,5.23) (3,8.20) (4,17.73) (5,16.56) (6,18.48) (7,29.08)};
+        \addplot[fill=corLeilao!35, draw=corLeilao, line width=0.4pt] coordinates {(1,0.19) (2,1.26) (3,7.76) (4,26.55) (5,21.74) (6,20.48) (7,22.02)};
+        \draw[limiar] ({axis cs:6.5,0}|-{rel axis cs:0,0}) -- ({axis cs:6.5,0}|-{rel axis cs:0,1});
+        \nextgroupplot[ybar, bar width=3.0pt, title={$P_\text{apr} = 0{,}65$}]
+        \addplot[fill=corBase!35, draw=corBase, line width=0.4pt] coordinates {(1,14.25) (2,6.55) (3,10.86) (4,24.84) (5,17.10) (6,14.44) (7,11.97)};
+        \addplot[fill=corLeilao!35, draw=corLeilao, line width=0.4pt] coordinates {(1,0.98) (2,6.54) (3,21.90) (4,37.05) (5,16.67) (6,10.94) (7,5.91)};
+        \draw[limiar] ({axis cs:6.5,0}|-{rel axis cs:0,0}) -- ({axis cs:6.5,0}|-{rel axis cs:0,1});
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:histaprov}
+\end{frame}
+
+\begin{frame}{Probabilidade de aprovação}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.35\textwidth, height=3.9cm, group style={group size=2 by 1, horizontal sep=1.6cm}, xlabel={Idade ($g_a$)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, enlarge x limits=false]
+        \nextgroupplot[ylabel={Exigência optativa cumprida}, ymin=0, ymax=92, ytick={0,20,40,60,80}, y tick label style={/pgf/number format/fixed}, yticklabel={\pgfmathprintnumber{\tick}\%}, legend to name=sleg:optativas, legend columns=3, legend entries={$P_\text{apr} = 0{,}85$, $P_\text{apr} = 0{,}75$, $P_\text{apr} = 0{,}65$}]
+        \addplot[cenarioAlto]  coordinates {(1,0.00) (2,0.00) (3,0.00) (4,0.00) (5,0.16) (6,1.43) (7,5.94) (8,15.79) (9,30.61) (10,47.44) (11,62.19) (12,72.39) (13,78.50) (14,81.43) (15,82.53)};
+        \addplot[cenarioMeio] coordinates {(1,0.00) (2,0.00) (3,0.00) (4,0.00) (5,0.06) (6,0.53) (7,2.35) (8,6.97) (9,15.01) (10,26.19) (11,38.63) (12,50.29) (13,59.42) (14,65.27) (15,68.42)};
+        \addplot[cenarioBaixo] coordinates {(1,0.00) (2,0.00) (3,0.00) (4,0.00) (5,0.02) (6,0.19) (7,0.89) (8,2.69) (9,6.46) (10,12.26) (11,20.39) (12,29.88) (13,39.44) (14,47.89) (15,54.11)};
+        \nextgroupplot[ylabel={Disciplinas elegíveis}, ymin=0, ymax=32, ytick={0,10,20,30}]
+        \addplot[cenarioAlto]  coordinates {(1,30.00) (2,28.76) (3,28.09) (4,27.43) (5,26.57) (6,25.54) (7,23.89) (8,21.38) (9,18.05) (10,14.39) (11,11.12) (12,8.71) (13,7.16) (14,6.32) (15,5.94)};
+        \addplot[cenarioMeio] coordinates {(1,30.00) (2,28.58) (3,28.29) (4,27.69) (5,27.07) (6,26.35) (7,25.34) (8,23.79) (9,21.70) (10,19.14) (11,16.38) (12,13.78) (13,11.65) (14,10.19) (15,9.32)};
+        \addplot[cenarioBaixo] coordinates {(1,30.00) (2,28.49) (3,28.45) (4,27.93) (5,27.52) (6,26.94) (7,26.27) (8,25.39) (9,24.14) (10,22.55) (11,20.61) (12,18.46) (13,16.30) (14,14.36) (15,12.85)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:optativas}
+
+  \smallskip
+  \raggedright
+  \scriptsize
+  Medido sob a ordenação pelo CR. As 24 optativas saem do conjunto elegível em bloco, quando o aluno cumpre a exigência.
+\end{frame}
+
+\begin{frame}{Dispersão do interesse}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.23\textwidth, height=4.2cm, group style={group size=3 by 1, horizontal sep=1.4cm}, xlabel={Dispersão do interesse}, xmode=log, xmin=0.42, xmax=2.4, xtick={0.5,1,2}, xticklabels={{0,5}, {1,0}, {2,0}}, enlarge x limits=false, scaled y ticks=false, y tick label style={/pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2}]
+        \nextgroupplot[ylabel={Ocupação média ($\bar{\theta}$)}, ymin=0.885, ymax=0.937, ytick={0.89,0.90,0.91,0.92,0.93}, legend to name=sleg:interesse, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[serieBase]   coordinates {(0.5,0.8962) (1,0.9070) (2,0.9171)};
+        \addplot[serieLeilao] coordinates {(0.5,0.9298) (1,0.9259) (2,0.9228)};
+        \nextgroupplot[ylabel={Equidade ($\phi$)}, ymin=0.755, ymax=0.905, ytick={0.78,0.82,0.86,0.90}]
+        \addplot[serieBase]   coordinates {(0.5,0.7730) (1,0.7988) (2,0.7836)};
+        \addplot[serieLeilao] coordinates {(0.5,0.8739) (1,0.8884) (2,0.8423)};
+        \nextgroupplot[ylabel={Rodada média ($\bar{r}$)}, ymin=1.00, ymax=1.45, ytick={1.00,1.10,1.20,1.30,1.40}]
+        \addplot[serieBase]   coordinates {(0.5,1.0425) (1,1.0308) (2,1.0459)};
+        \addplot[serieLeilao] coordinates {(0.5,1.1970) (1,1.2398) (2,1.4211)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:interesse}
+\end{frame}
+
+\begin{frame}{Limites de orçamento}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.23\textwidth, height=4.2cm, group style={group size=3 by 1, horizontal sep=1.3cm}, xlabel={Idade ($g_a$)}, ylabel={Rodada média ($\bar{r}$)}, xmin=1, xmax=15, xtick={1,4,7,10,13}, ymin=1.0, ymax=1.75, enlarge x limits=false, title style={font=\scriptsize, yshift=6pt}]
+        \nextgroupplot[title={$C_{\min} = 3$, $C_{\max} = 15$}, legend to name=sleg:rodasorc, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[serieBase]   coordinates {(1,1.0000) (2,1.0213) (3,1.0245) (4,1.0357) (5,1.0364) (6,1.0319) (7,1.0279) (8,1.0277) (9,1.0296) (10,1.0352) (11,1.0390) (12,1.0409) (13,1.0389) (14,1.0360) (15,1.0360)};
+        \addplot[serieLeilao] coordinates {(1,1.0000) (2,1.6963) (3,1.6290) (4,1.5179) (5,1.4392) (6,1.3507) (7,1.2760) (8,1.2074) (9,1.1532) (10,1.1120) (11,1.0861) (12,1.0688) (13,1.0570) (14,1.0470) (15,1.0383)};
+        \nextgroupplot[title={$C_{\min} = 5$, $C_{\max} = 30$}]
+        \addplot[serieBase]   coordinates {(1,1.0000) (2,1.0213) (3,1.0245) (4,1.0357) (5,1.0364) (6,1.0319) (7,1.0279) (8,1.0277) (9,1.0296) (10,1.0352) (11,1.0390) (12,1.0409) (13,1.0389) (14,1.0360) (15,1.0360)};
+        \addplot[serieLeilao] coordinates {(1,1.0000) (2,1.6918) (3,1.6229) (4,1.5099) (5,1.4303) (6,1.3388) (7,1.2615) (8,1.1932) (9,1.1410) (10,1.1018) (11,1.0769) (12,1.0618) (13,1.0503) (14,1.0408) (15,1.0342)};
+        \nextgroupplot[title={$C_{\min} = 10$, $C_{\max} = 60$}]
+        \addplot[serieBase]   coordinates {(1,1.0000) (2,1.0213) (3,1.0245) (4,1.0357) (5,1.0364) (6,1.0319) (7,1.0279) (8,1.0277) (9,1.0296) (10,1.0352) (11,1.0390) (12,1.0409) (13,1.0389) (14,1.0360) (15,1.0360)};
+        \addplot[serieLeilao] coordinates {(1,1.0000) (2,1.4062) (3,1.3714) (4,1.3052) (5,1.2566) (6,1.1961) (7,1.1446) (8,1.1010) (9,1.0710) (10,1.0509) (11,1.0401) (12,1.0350) (13,1.0326) (14,1.0292) (15,1.0248)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:rodasorc}
+\end{frame}
+
+\begin{frame}{Disponibilidade do estudante}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.19\textwidth, height=2.7cm, group style={group size=3 by 1, horizontal sep=1.35cm}, xlabel={Disponibilidade média}, xmin=15, xmax=22, xtick={15.8,18.5,21.1}, xticklabels={15{,}8 h, 18{,}5 h, 21{,}1 h}, enlarge x limits=false, scaled y ticks=false, y tick label style={/pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2}]
+        \nextgroupplot[ylabel={Satisfação média ($\bar{\psi}$)}, ymin=0.30, ymax=0.47, ytick={0.32,0.36,0.40,0.44}, legend to name=sleg:disponibilidade, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[serieBase]   coordinates {(15.8,0.3241) (18.5,0.3835) (21.1,0.4362)};
+        \addplot[serieLeilao] coordinates {(15.8,0.3645) (18.5,0.4118) (21.1,0.4452)};
+        \nextgroupplot[ylabel={Equidade ($\phi$)}, ymin=0.74, ymax=0.92, ytick={0.76,0.80,0.84,0.88}]
+        \addplot[serieBase]   coordinates {(15.8,0.7637) (18.5,0.7988) (21.1,0.8268)};
+        \addplot[serieLeilao] coordinates {(15.8,0.8842) (18.5,0.8884) (21.1,0.8875)};
+        \nextgroupplot[ylabel={Rodada média ($\bar{r}$)}, ymin=1.00, ymax=1.30, ytick={1.00,1.10,1.20,1.30}]
+        \addplot[serieBase]   coordinates {(15.8,1.0293) (18.5,1.0308) (21.1,1.0353)};
+        \addplot[serieLeilao] coordinates {(15.8,1.2530) (18.5,1.2398) (21.1,1.2192)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:disponibilidade}
+
+  \smallskip
+  \raggedright
+  \scriptsize
+  \begin{itemize}
+    \item \textbf{É o único eixo em que as seis grandezas se ordenam monotonicamente;}
+    \item Quanto menor a disponibilidade, maior a vantagem do leilão e maior o seu excesso de rodada média.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Disponibilidade do estudante}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.19\textwidth, height=2.7cm, group style={group size=3 by 1, horizontal sep=1.35cm}, xlabel={Disponibilidade média}, xmin=15, xmax=22, xtick={15.8,18.5,21.1}, xticklabels={15{,}8 h, 18{,}5 h, 21{,}1 h}, enlarge x limits=false, scaled y ticks=false, y tick label style={/pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2}]
+        \nextgroupplot[ylabel={Ocupação média ($\bar{\theta}$)}, ymin=0.82, ymax=0.98, ytick={0.84,0.88,0.92,0.96}, legend to name=sleg:disponibilidade2, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[serieBase]   coordinates {(15.8,0.8330) (18.5,0.9070) (21.1,0.9564)};
+        \addplot[serieLeilao] coordinates {(15.8,0.8712) (18.5,0.9259) (21.1,0.9640)};
+        \nextgroupplot[ylabel={Progresso médio ($\bar{\rho}$)}, ymin=0.48, ymax=0.65, ytick={0.50,0.54,0.58,0.62}]
+        \addplot[serieBase]   coordinates {(15.8,0.5008) (18.5,0.5753) (21.1,0.6265)};
+        \addplot[serieLeilao] coordinates {(15.8,0.5190) (18.5,0.5770) (21.1,0.6157)};
+        \nextgroupplot[ylabel={Taxa de conclusão ($\kappa$)}, ymin=0, ymax=47, ytick={0,10,20,30,40}, y tick label style={/pgf/number format/fixed, /pgf/number format/fixed zerofill=false, /pgf/number format/precision=0}, yticklabel={\pgfmathprintnumber{\tick}\%}]
+        \addplot[serieBase]   coordinates {(15.8,13.58) (18.5,28.82) (21.1,41.30)};
+        \addplot[serieLeilao] coordinates {(15.8,10.76) (18.5,22.00) (21.1,32.59)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:disponibilidade2}
+
+  \smallskip
+  \raggedright
+  \scriptsize
+  \textbf{A diferença em progresso troca de sinal ao longo do eixo}, com as 20 sementes de acordo nas pontas.
+\end{frame}
+
+\begin{frame}{Tempo máximo de permanência}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.23\textwidth, height=4.2cm, group style={group size=3 by 1, horizontal sep=1.4cm}, xlabel={Permanência ($j$)}, xmin=9, xmax=21, xtick={10,15,20}, enlarge x limits=false]
+        \nextgroupplot[ylabel={Vagas obtidas}, ymin=2.8, ymax=5.6, ytick={3,4,5}, legend to name=sleg:permanencia, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[serieBase]   coordinates {(10,5.21) (15,3.97) (20,3.37)};
+        \addplot[serieLeilao] coordinates {(10,5.08) (15,3.93) (20,3.14)};
+        \nextgroupplot[ylabel={Taxa de conclusão ($\kappa$)}, ymin=0, ymax=68, ytick={0,20,40,60}, yticklabel={\pgfmathprintnumber{\tick}\%}]
+        \addplot[serieBase]   coordinates {(10,0.36) (15,28.82) (20,59.59)};
+        \addplot[serieLeilao] coordinates {(10,0.20) (15,22.00) (20,51.50)};
+        \nextgroupplot[ylabel={Desvio da CH obrigatória}, ymin=5, ymax=18, ytick={6,9,12,15,18}, yticklabel={\pgfmathprintnumber{\tick} h}]
+        \addplot[serieBase]   coordinates {(10,11.3) (15,15.1) (20,16.0)};
+        \addplot[serieLeilao] coordinates {(10,11.1) (15,9.7) (20,7.1)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:permanencia}
+\end{frame}
+
+\begin{frame}{Tempo máximo de permanência}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.23\textwidth, height=4.2cm, group style={group size=3 by 1, horizontal sep=1.15cm}, xlabel={Idade ($g_a$)}, ylabel={Satisfação média ($\bar{\psi}$)}, xmin=1, ymin=0.25, ymax=0.57, enlarge x limits=false, title style={font=\scriptsize, yshift=6pt}]
+        \nextgroupplot[title={$j = 10$}, xmax=10, xtick={1,4,7,10}, legend to name=sleg:satperm, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[serieBase]   coordinates {(1,0.2846) (2,0.4385) (3,0.4275) (4,0.4200) (5,0.4088) (6,0.3955) (7,0.3879) (8,0.3926) (9,0.4120) (10,0.4428)};
+        \addplot[serieLeilao] coordinates {(1,0.2846) (2,0.4207) (3,0.4039) (4,0.3952) (5,0.3875) (6,0.3826) (7,0.3847) (8,0.3978) (9,0.4221) (10,0.4555)};
+        \nextgroupplot[title={$j = 15$}, xmax=15, xtick={1,5,10,15}]
+        \addplot[serieBase]   coordinates {(1,0.2850) (2,0.4335) (3,0.4212) (4,0.4119) (5,0.3964) (6,0.3748) (7,0.3538) (8,0.3403) (9,0.3394) (10,0.3538) (11,0.3793) (12,0.4045) (13,0.4241) (14,0.4276) (15,0.4174)};
+        \addplot[serieLeilao] coordinates {(1,0.2850) (2,0.4163) (3,0.3984) (4,0.3871) (5,0.3757) (6,0.3627) (7,0.3526) (8,0.3480) (9,0.3572) (10,0.3869) (11,0.4366) (12,0.4839) (13,0.5225) (14,0.5424) (15,0.5465)};
+        \nextgroupplot[title={$j = 20$}, xmax=20, xtick={1,5,10,15,20}]
+        \addplot[serieBase]   coordinates {(1,0.2843) (2,0.4319) (3,0.4200) (4,0.4099) (5,0.3942) (6,0.3709) (7,0.3482) (8,0.3299) (9,0.3250) (10,0.3341) (11,0.3529) (12,0.3734) (13,0.3895) (14,0.3917) (15,0.3810) (16,0.3653) (17,0.3386) (18,0.3110) (19,0.2900) (20,0.2679)};
+        \addplot[serieLeilao] coordinates {(1,0.2843) (2,0.4161) (3,0.3977) (4,0.3860) (5,0.3752) (6,0.3616) (7,0.3473) (8,0.3305) (9,0.3167) (10,0.3224) (11,0.3490) (12,0.3839) (13,0.4178) (14,0.4448) (15,0.4676) (16,0.4880) (17,0.5044) (18,0.5134) (19,0.5140) (20,0.5157)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:satperm}
+\end{frame}
+
+\begin{frame}{Tempo máximo de permanência}
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[grafico, width=0.23\textwidth, height=4.2cm, group style={group size=3 by 1, horizontal sep=1.15cm}, xlabel={Idade ($g_a$)}, ylabel={Taxa de conclusão ($\kappa$)}, xmin=1, ymin=0, ymax=65, ytick={0,20,40,60}, y tick label style={/pgf/number format/fixed}, yticklabel={\pgfmathprintnumber{\tick}\%}, enlarge x limits=false, title style={font=\scriptsize, yshift=6pt}]
+        \nextgroupplot[title={$j = 10$}, xmax=10, xtick={1,4,7,10}, legend to name=sleg:concperm, legend columns=2, legend entries={Ordenação pelo CR, Leilão por créditos}]
+        \addplot[serieBase]   coordinates {(1,0.00) (2,0.00) (3,0.00) (4,0.00) (5,0.00) (6,0.00) (7,0.00) (8,0.00) (9,0.02) (10,0.36)};
+        \addplot[serieLeilao] coordinates {(1,0.00) (2,0.00) (3,0.00) (4,0.00) (5,0.00) (6,0.00) (7,0.00) (8,0.00) (9,0.01) (10,0.20)};
+        \nextgroupplot[title={$j = 15$}, xmax=15, xtick={1,5,10,15}]
+        \addplot[serieBase]   coordinates {(1,0.00) (2,0.00) (3,0.00) (4,0.00) (5,0.00) (6,0.00) (7,0.00) (8,0.00) (9,0.01) (10,0.20) (11,1.29) (12,4.49) (13,10.50) (14,19.08) (15,28.81)};
+        \addplot[serieLeilao] coordinates {(1,0.00) (2,0.00) (3,0.00) (4,0.00) (5,0.00) (6,0.00) (7,0.00) (8,0.00) (9,0.00) (10,0.03) (11,0.29) (12,1.53) (13,5.00) (14,11.96) (15,22.00)};
+        \nextgroupplot[title={$j = 20$}, xmax=20, xtick={1,5,10,15,20}]
+        \addplot[serieBase]   coordinates {(1,0.00) (2,0.00) (3,0.00) (4,0.00) (5,0.00) (6,0.00) (7,0.00) (8,0.00) (9,0.01) (10,0.18) (11,1.08) (12,3.72) (13,9.04) (14,16.64) (15,25.41) (16,34.51) (17,42.58) (18,49.35) (19,55.02) (20,59.59)};
+        \addplot[serieLeilao] coordinates {(1,0.00) (2,0.00) (3,0.00) (4,0.00) (5,0.00) (6,0.00) (7,0.00) (8,0.00) (9,0.00) (10,0.00) (11,0.00) (12,0.02) (13,0.18) (14,0.92) (15,3.09) (16,8.07) (17,16.18) (18,27.30) (19,39.48) (20,51.50)};
+    \end{groupplot}
+  \end{tikzpicture}
+
+  \smallskip
+  \pgfplotslegendfromname{sleg:concperm}
+\end{frame}
+
+\begin{frame}{Síntese dos experimentos}
+  \begin{columns}[T]
+    \column{.31\textwidth}
+    \destaque{Redução da dispersão}{
+      O efeito que mais se repete. O índice de Jain sobe nos treze cenários e o desvio padrão da carga obrigatória cai nos treze.
+    }
+    \column{.31\textwidth}
+    \destaque{Orçamento de crédito}{
+      O que distingue os mecanismos ao longo dos períodos. A prioridade da linha de base é recalculada a cada período.
+    }
+    \column{.31\textwidth}
+    \destaque{Restrição dos pedidos}{
+      Grade viável na linha de base, orçamento no leilão. Qual dos dois é o mais apertado decide a satisfação.
+    }
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\capitulo{7}{Conclusão}{Conclusão}
+% =====================================================================
+
+\begin{frame}{Veredito sobre a hipótese}
+  \centering
+  \begin{tikzpicture}[node distance=0.35cm]
+    \tikzset{ver/.style={cartao, text width=2.6cm, minimum height=1.7cm}}
+    \node[ver, fill=corAlta!10, draw=corAlta, anchor=north west] (v1) at (0,0) {\chave{H1 · Bem-estar}{Satisfação $+0{,}028$\\[2pt]\textit{Sustentada}}};
+    \node[ver, fill=corAlta!10, draw=corAlta, anchor=north west] (v2) at ([xshift=0.35cm]v1.north east) {\chave{H2 · Equidade}{Jain $+0{,}089$\\[2pt]\textit{Sustentada}}};
+    \node[ver, fill=corAlta!10, draw=corAlta, anchor=north west] (v3) at ([xshift=0.35cm]v2.north east) {\chave{H3 · Desperdício}{Ocupação $+0{,}019$\\[2pt]\textit{Sustentada}}};
+    \node[ver, fill=corLeilao!15, draw=corLeilao, anchor=north west] (v4) at ([xshift=0.35cm]v3.north east) {\chave{H4 · Rodadas}{$+0{,}209$ rodada por vaga\\[2pt]\textit{Não sustentada}}};
+  \end{tikzpicture}
+
+  \medskip
+  \begin{columns}[T]
+    \column{.48\textwidth}
+    \destaque{Progresso curricular}{Marginalmente superior sob o leilão: a menor diferença do experimento e a única em que uma semente discorda do sinal.}
+    \column{.48\textwidth}
+    \destaque{Taxa de conclusão}{Cai de 28,9\% para 22,3\%, com as 50 sementes de acordo. É o custo do mecanismo.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Contribuições}
+  \begin{columns}[T]
+    \column{.32\textwidth}
+    \destaque{Avaliação multi-período}{A literatura trata predominantemente de um único período, e o Course Match declara não transferir orçamento entre semestres. Aqui ele atravessa os períodos, realimentado pelas aprovações.}
+    \column{.32\textwidth}
+    \destaque{Descarte voluntário}{O modelo separa a carga máxima $W_a$, que a universidade conhece, da disponibilidade $W_a^{[\text{pos}]}$, que é privada e só se manifesta depois de decididas as rodadas.}
+    \column{.32\textwidth}
+    \destaque{Regra de preço}{As implementações práticas cobram o menor lance aceito. Aqui se cobra o maior lance recusado, limitado pelo menor aceito, sem ser um leilão de Vickrey.}
+  \end{columns}
+
+  \destaque{Do orçamento multi-período decorrem}{O piso do índice de Jain, a queda mais lenta da carga aprovada ao longo da permanência e o próprio déficit de conclusão.}
+\end{frame}
+
+\begin{frame}{Limitações e trabalhos futuros}
+  \centering
+  \begin{tikzpicture}[node distance=0.4cm]
+    \tikzset{lim/.style={cartao, text width=3.5cm, minimum height=1.8cm}}
+    \node[lim, anchor=north west] (f1) at (0,0) {\chave{Decomposição}{Braços intermediários isolam a moeda e a formulação do pedido}};
+    \node[lim, anchor=north west] (f2) at ([xshift=0.4cm]f1.north east) {\chave{Desistência}{As únicas saídas do modelo são a conclusão e o jubilamento}};
+    \node[lim, anchor=north west] (f3) at ([xshift=0.4cm]f2.north east) {\chave{Desempenho heterogêneo}{Dificuldade por disciplina e aptidão por estudante}};
+    \node[lim, anchor=north west] (f4) at ([yshift=-0.4cm]f1.south west) {\chave{Estratégias}{O estudante simulado é sincero e não antecipa preços}};
+    \node[lim, anchor=north west] (f5) at ([xshift=0.4cm]f4.north east) {\chave{Descarte entre rodadas}{Devolver a vaga descartada reduziria a vantagem medida}};
+    \node[lim, anchor=north west] (f6) at ([xshift=0.4cm]f5.north east) {\chave{Múltiplos cursos}{Grades que compartilham disciplinas admitem leilões regulados}};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Implicações práticas}
+  \centering
+  \begin{tikzpicture}[node distance=0.4cm]
+    \tikzset{imp/.style={cartao, text width=3.5cm, minimum height=2.0cm}}
+    \node[imp, fill=corAlta!10, draw=corAlta, anchor=north west] (i1) at (0,0) {\chave{Ganho}{Menos vagas descartadas, e quem perde uma disputa se recupera na seguinte}};
+    \node[imp, fill=corLeilao!15, draw=corLeilao, anchor=north west] (i2) at ([xshift=0.4cm]i1.north east) {\chave{Custo}{Janela de matrícula mais longa e atraso nas primeiras conclusões}};
+    \node[imp, fill=ufba_blue!18, draw=ufba_blue, line width=1pt, anchor=north west] (i3) at ([xshift=0.4cm]i2.north east) {\chave{Quando adotar}{Oferta disputada; com folga de vagas a ordenação rende mais}};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}[c]{Conclusão}
+  \begin{tcolorbox}[colframe=ufba_blue, colback=white, boxrule=0.8pt,
+    left=10pt, right=10pt, top=10pt, bottom=10pt]
+    \large O leilão por créditos é uma alternativa viável e computacionalmente tratável à ordenação pelo CR em ambientes congestionados, com ganho substancial em bem-estar e em equidade, porém com um custo em integralização que uma adoção real precisaria levar em consideração.
+  \end{tcolorbox}
+\end{frame}
+
+\end{document}
